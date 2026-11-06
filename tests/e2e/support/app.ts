@@ -1,0 +1,118 @@
+import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
+
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const fakeClaude = fileURLToPath(new URL('./fake-claude.mjs', import.meta.url));
+
+export interface Harness {
+  root: string;
+  userData: string;
+  claudeLog: string;
+  folder(name: string): string;
+  link(name: string, target: string): string;
+  cleanup(): void;
+}
+
+export function createHarness(): Harness {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'fidget-e2e-')));
+  return {
+    root,
+    userData: path.join(root, 'user-data'),
+    claudeLog: path.join(root, 'claude.log'),
+    folder(name) {
+      const folder = path.join(root, name);
+      mkdirSync(folder, { recursive: true });
+      return folder;
+    },
+    link(name, target) {
+      const link = path.join(root, name);
+      symlinkSync(target, link);
+      return link;
+    },
+    cleanup: () => rmSync(root, { recursive: true, force: true }),
+  };
+}
+
+interface LaunchOptions {
+  claudePath?: string;
+  env?: Record<string, string>;
+}
+
+export async function launch(
+  harness: Harness,
+  { claudePath = fakeClaude, env = {} }: LaunchOptions = {},
+): Promise<ElectronApplication> {
+  return electron.launch({
+    args: ['.', `--user-data-dir=${harness.userData}`],
+    env: {
+      ...(process.env as Record<string, string>),
+      FIDGET_CLAUDE_PATH: claudePath,
+      FAKE_CLAUDE_LOG: harness.claudeLog,
+      ...env,
+    },
+  });
+}
+
+/** Answers the native folder dialog, which tests cannot click. */
+export async function stubFolderDialog(app: ElectronApplication, folder: string): Promise<void> {
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showOpenDialog = (async () => ({
+      canceled: false,
+      filePaths: [filePath],
+    })) as typeof dialog.showOpenDialog;
+  }, folder);
+}
+
+export async function openFromLauncher(
+  app: ElectronApplication,
+  launcher: Page,
+  folder: string,
+): Promise<Page> {
+  await stubFolderDialog(app, folder);
+  const [project] = await Promise.all([
+    app.waitForEvent('window'),
+    launcher.getByRole('button', { name: 'Open folder' }).click(),
+  ]);
+  await project.waitForLoadState();
+  return project;
+}
+
+export async function openTrusted(
+  app: ElectronApplication,
+  launcher: Page,
+  folder: string,
+): Promise<Page> {
+  const project = await openFromLauncher(app, launcher, folder);
+  await project.getByRole('button', { name: 'Trust and open' }).click();
+  await project.getByRole('tablist').waitFor();
+  return project;
+}
+
+export function claudeLog(harness: Harness): Record<string, unknown>[] {
+  if (!existsSync(harness.claudeLog)) return [];
+  return readFileSync(harness.claudeLog, 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+/** Collects browser-side failures, including CSP violations. */
+export function trackPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  return errors;
+}

@@ -9,7 +9,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
-    files: ['src/main/**', 'src/preload/**', '*.config.*'],
+    files: ['src/main/**', 'src/preload/**', 'tests/**', '*.config.*'],
     languageOptions: { globals: globals.node },
   },
   {

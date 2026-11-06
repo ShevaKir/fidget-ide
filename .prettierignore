@@ -2,4 +2,6 @@ docs/
 out/
 dist/
 tests/fixtures/
+test-results/
+playwright-report/
 package-lock.json

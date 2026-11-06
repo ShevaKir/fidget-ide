@@ -23,10 +23,12 @@ npm run preview    # run the production build
 npm run typecheck
 npm run lint
 npm run format
-npm test
+npm test           # unit tests
+npm run test:e2e   # end-to-end tests with a fake CLI
+npm run test:e2e:live  # one test with the real claude, uses the subscription
 ```
 
-Before finishing a stage, run `typecheck`, `lint`, `test` and `build`.
+Before finishing a stage, run `typecheck`, `lint`, `test` and `test:e2e`. Every stage adds end-to-end tests for what its "Как проверить" block describes, in `tests/e2e/`. Tests never call the real CLI, except `live.spec.ts`.
 
 ## Architecture
 
