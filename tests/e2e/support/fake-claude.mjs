@@ -162,12 +162,10 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     return;
   }
   if (mode === 'working') {
-    // A tool finishes while the turn goes on, so nothing here ends with a result.
+    // A long tool: it has started, and neither its result nor the turn's end has come.
     const toolInput = { command: 'sleep 60' };
     const content = [{ type: 'tool_use', id: `tool-${turn}`, name: 'Bash', input: toolInput }];
     emit({ type: 'assistant', message: { id: `msg_work_${turn}`, content } });
-    const result = { type: 'tool_result', tool_use_id: `tool-${turn}`, content: 'ok' };
-    emit({ type: 'user', message: { content: [result] } });
     return;
   }
   if (mode === 'broken-queries') {

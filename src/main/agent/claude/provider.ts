@@ -95,6 +95,8 @@ const INTERRUPT_TIMEOUT_MS = 5000;
 const QUERY_TIMEOUT_MS = 5000;
 const INSPECTOR_REFRESH_MS = 1000;
 const REFRESHING_EVENTS = new Set<AgentEvent['type']>([
+  // A long tool sends nothing until it ends, so the context must update when it starts.
+  'tool_call',
   'tool_result',
   'turn_finished',
   'context_compacted',
