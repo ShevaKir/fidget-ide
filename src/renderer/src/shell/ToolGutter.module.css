@@ -1,0 +1,12 @@
+.gutter {
+  position: relative;
+  display: flex;
+  flex: 0 0 78px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.settings {
+  position: absolute;
+  bottom: 10px;
+}

@@ -1,0 +1,33 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 16px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.languages {
+  display: flex;
+  gap: 6px;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+}
+
+.link:hover {
+  color: var(--text-primary);
+}
+
+.link[aria-pressed='true'] {
+  color: var(--text-primary);
+}

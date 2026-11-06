@@ -1,0 +1,22 @@
+.center {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-base);
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.welcome {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px;
+  color: var(--text-muted);
+}

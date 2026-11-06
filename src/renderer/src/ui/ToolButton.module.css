@@ -5,7 +5,8 @@
   width: 68px;
   padding: 4px;
   border-radius: var(--radius-capsule);
-  background: var(--bg-selected);
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
 }
 
 .button {
@@ -21,13 +22,20 @@
   color: var(--text-muted);
 }
 
-.button:hover {
+.button:hover:enabled {
+  background: var(--bg-selected);
   color: var(--text-primary);
 }
 
-.button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--bg-base);
+.button[aria-pressed='true'],
+.button[aria-pressed='true']:hover:enabled {
+  background: var(--accent-surface);
+  color: var(--accent-strong);
+  box-shadow: inset 0 0 0 1px var(--accent-surface-border);
+}
+
+.button:disabled {
+  color: var(--text-faint);
 }
 
 .icon {
@@ -36,7 +44,7 @@
 }
 
 .label {
-  font-size: 10px;
+  font-size: var(--text-xs);
   line-height: 1.2;
   text-align: center;
 }
@@ -49,11 +57,11 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  outline: 2px solid var(--bg-selected);
+  outline: 2px solid var(--bg-panel);
 }
 
 .button[aria-pressed='true'] .indicator {
-  outline-color: var(--accent);
+  outline-color: var(--accent-surface);
 }
 
 .waiting {

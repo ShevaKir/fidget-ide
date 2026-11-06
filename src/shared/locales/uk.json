@@ -17,19 +17,33 @@
   "session": {
     "count": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}"
   },
-  "diagnostics": {
-    "electron": "Electron",
-    "platform": "Платформа",
-    "claude": "claude",
-    "claudeNotFound": "не знайдено",
-    "openKit": "Відкрити UI-кіт"
-  },
   "toolWindow": {
     "sessions": "Сесії",
     "files": "Файли",
     "inspector": "Під капотом",
     "changes": "Зміни",
     "git": "Git",
-    "terminal": "Термінал"
+    "terminal": "Термінал",
+    "artifacts": "Артефакти"
+  },
+  "shell": {
+    "tools": {
+      "left": "Інструменти ліворуч",
+      "right": "Інструменти праворуч"
+    },
+    "comingIn": "Зʼявиться у версії {version}",
+    "openTabs": "Відкриті вкладки",
+    "welcome": "Тут відкриватимуться сесії.",
+    "tab": {
+      "welcome": "Вітаємо",
+      "kit": "UI-кіт"
+    },
+    "settings": "Опції",
+    "settingsGroup": "Налаштування Claude Code"
+  },
+  "statusBar": {
+    "uiKit": "UI-кіт",
+    "claudeFound": "Claude Code ✓",
+    "claudeMissing": "Claude Code не знайдено"
   }
 }

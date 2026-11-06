@@ -17,7 +17,7 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 900,
     minHeight: 600,
     show: false,
-    backgroundColor: '#0C0D10',
+    backgroundColor: '#08090C',
     webPreferences: {
       preload: path.join(moduleDirectory, '../preload/index.cjs'),
       contextIsolation: true,

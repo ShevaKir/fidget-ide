@@ -17,19 +17,33 @@
   "session": {
     "count": "{count, plural, one {# session} other {# sessions}}"
   },
-  "diagnostics": {
-    "electron": "Electron",
-    "platform": "Platform",
-    "claude": "claude",
-    "claudeNotFound": "not found",
-    "openKit": "Open UI kit"
-  },
   "toolWindow": {
     "sessions": "Sessions",
     "files": "Files",
     "inspector": "Under the hood",
     "changes": "Changes",
     "git": "Git",
-    "terminal": "Terminal"
+    "terminal": "Terminal",
+    "artifacts": "Artifacts"
+  },
+  "shell": {
+    "tools": {
+      "left": "Left tools",
+      "right": "Right tools"
+    },
+    "comingIn": "Coming in version {version}",
+    "openTabs": "Open tabs",
+    "welcome": "Sessions will open here.",
+    "tab": {
+      "welcome": "Welcome",
+      "kit": "UI kit"
+    },
+    "settings": "Settings",
+    "settingsGroup": "Claude Code settings"
+  },
+  "statusBar": {
+    "uiKit": "UI kit",
+    "claudeFound": "Claude Code ✓",
+    "claudeMissing": "Claude Code not found"
   }
 }

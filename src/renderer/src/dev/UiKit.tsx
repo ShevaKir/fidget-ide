@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { languages, type Language } from '../../../shared/i18n';
 import {
   Button,
   Dialog,
@@ -38,7 +37,7 @@ const pluralSamples = [1, 2, 5, 21];
 
 // Dev-only gallery. Sample content is not translated; real keys prove language switching.
 export function UiKit() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [mode, setMode] = useState('3d');
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -46,15 +45,6 @@ export function UiKit() {
     <main className={styles.page}>
       <header className={styles.header}>
         <h1>UI kit</h1>
-        <Segmented<Language>
-          label={t('common.language')}
-          value={i18n.language as Language}
-          options={languages.map((language) => ({
-            value: language,
-            label: language.toUpperCase(),
-          }))}
-          onChange={(language) => void i18n.changeLanguage(language)}
-        />
       </header>
 
       <Section title="Status">

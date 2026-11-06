@@ -1,0 +1,43 @@
+.column {
+  height: 100%;
+}
+
+.window {
+  height: 100%;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+}
+
+.stub {
+  margin: 8px 0 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+/* The gap between cards is the resize handle. */
+.separator {
+  position: relative;
+  min-height: 8px;
+}
+
+.separator::after {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  content: '';
+}
+
+.separator:hover::after,
+.separator:focus-visible::after,
+.separator[data-separator='active']::after {
+  background: var(--accent);
+}
+
+.separator:focus-visible {
+  outline: none;
+}

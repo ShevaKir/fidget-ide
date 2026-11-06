@@ -1,0 +1,43 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.columns {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The gap between cards is the resize handle. */
+.separator {
+  position: relative;
+  min-width: 8px;
+}
+
+.separator::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  border-radius: 1px;
+  content: '';
+}
+
+.separator:hover::after,
+.separator:focus-visible::after,
+.separator[data-separator='active']::after {
+  background: var(--accent);
+}
+
+.separator:focus-visible {
+  outline: none;
+}

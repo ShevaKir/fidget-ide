@@ -1,13 +1,12 @@
 :root {
   color-scheme: dark;
 
-  /* Background */
-  --bg-inset: #0a0b0e;
-  --bg-base: #0c0d10;
-  --bg-rail: #0e0f13;
-  --bg-panel: #111318;
-  --bg-input: #13151a;
-  --bg-selected: #1b1f27;
+  /* Surfaces, from the window frame up */
+  --bg-app: #08090c;
+  --bg-panel: #101217;
+  --bg-base: #171a20;
+  --bg-input: #1d2027;
+  --bg-selected: #242833;
 
   /* Borders */
   --border-subtle: #1d2026;
@@ -25,6 +24,8 @@
   --accent: #9db4ff;
   --accent-strong: #c3d1ff;
   --accent-bg: #1b2340;
+  --accent-surface: #2a3766;
+  --accent-surface-border: #5a70be;
   --accent-badge: #3a4a78;
 
   /* Status */
