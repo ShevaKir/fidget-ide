@@ -1,0 +1,105 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--status-waiting-border);
+  border-radius: var(--radius-md);
+  background: var(--status-waiting-bg);
+}
+
+.card h3 {
+  margin: 0;
+  color: var(--status-waiting-text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.card p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.target {
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.preview {
+  max-height: 200px;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.removed {
+  color: var(--git-deleted);
+}
+
+.added {
+  color: var(--git-added);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions kbd {
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  opacity: 0.6;
+}
+
+.hint {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.resolved {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.question legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--status-waiting-text);
+  font-weight: 600;
+}
+
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.option small {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}

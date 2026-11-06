@@ -14,6 +14,23 @@ test.beforeEach(() => {
 });
 test.afterEach(() => harness.cleanup());
 
+function responses(harness: Harness) {
+  return claudeLog(harness)
+    .map((entry) => entry['message'] as Record<string, never> | undefined)
+    .filter((message) => message?.['type'] === 'control_response')
+    .map(
+      (message) =>
+        (message?.['response'] as unknown as { response: Record<string, unknown> }).response,
+    );
+}
+
+function controls(harness: Harness) {
+  return claudeLog(harness)
+    .map((entry) => entry['message'] as Record<string, never> | undefined)
+    .filter((message) => message?.['type'] === 'control_request')
+    .map((message) => message?.['request'] as unknown as Record<string, unknown>);
+}
+
 async function send(page: Page, text: string) {
   const prompt = page.getByRole('textbox', { name: 'Message to agent' });
   await prompt.fill(text);
@@ -47,7 +64,7 @@ test('keeps one process across messages, in the project folder', async () => {
   const spawns = log.filter((entry) => entry['event'] === 'spawn');
   expect(spawns).toHaveLength(1);
   expect(spawns[0]?.['cwd']).toBe(folder);
-  expect(spawns[0]?.['args']).toEqual(expect.arrayContaining(['--permission-mode', 'plan']));
+  expect(spawns[0]?.['args']).toEqual(expect.arrayContaining(['--permission-mode', 'manual']));
   expect(log.filter((entry) => entry['event'] === 'message')).toHaveLength(2);
   await app.close();
 });
@@ -214,5 +231,197 @@ test('keeps a long stream light and does not fight manual scrolling', async () =
   });
   await page.waitForTimeout(150);
   await expect(stream(page).getByText('line 0', { exact: true })).toBeVisible();
+  await app.close();
+});
+
+test.describe('permissions', () => {
+  const card = (page: Page) => page.getByRole('region', { name: 'Allow Bash?' });
+
+  async function askPermission() {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'permission' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await send(page, 'make a folder');
+    await expect(card(page)).toBeVisible();
+    await expect(statusDot(page)).toHaveClass(/waiting/);
+    return { app, page };
+  }
+
+  test('allow continues the work', async () => {
+    const { app, page } = await askPermission();
+    await card(page)
+      .getByRole('button', { name: /^Allow/ })
+      .click();
+
+    await expect(stream(page).getByText('finished after approval')).toBeVisible();
+    await expect(statusDot(page)).toHaveClass(/done/);
+    const [response] = responses(harness);
+    expect(response).toMatchObject({
+      behavior: 'allow',
+      updatedInput: { command: 'mkdir dir-one' },
+    });
+    expect(response).not.toHaveProperty('updatedPermissions');
+    await app.close();
+  });
+
+  test('always allow sends only the rule, never a mode change', async () => {
+    const { app, page } = await askPermission();
+    await card(page)
+      .getByRole('button', { name: /Always allow/ })
+      .click();
+
+    await expect(stream(page).getByText('finished after approval')).toBeVisible();
+    const updates = responses(harness)[0]?.['updatedPermissions'] as { type: string }[];
+    expect(updates.map((update) => update.type)).toEqual(['addRules']);
+    await app.close();
+  });
+
+  test('deny passes the comment to the agent', async () => {
+    const { app, page } = await askPermission();
+    await expect(card(page).getByRole('textbox')).toBeHidden();
+    await card(page).getByRole('button', { name: 'Deny with comment' }).click();
+    await card(page).getByRole('textbox').fill('use another folder');
+    await card(page).getByRole('button', { name: 'Send denial' }).click();
+
+    await expect(stream(page).getByText('agent saw: use another folder')).toBeVisible();
+    expect(responses(harness)[0]).toEqual({ behavior: 'deny', message: 'use another folder' });
+    await app.close();
+  });
+
+  test('keys answer outside text fields only', async () => {
+    const { app, page } = await askPermission();
+
+    await page.getByRole('textbox', { name: 'Message to agent' }).focus();
+    await page.keyboard.press('KeyY');
+    await expect(page.getByRole('textbox', { name: 'Message to agent' })).toHaveValue('y');
+    expect(responses(harness)).toEqual([]);
+
+    await page.getByRole('textbox', { name: 'Message to agent' }).blur();
+    await page.keyboard.press('KeyN');
+    await expect(stream(page).getByText('agent saw:')).toBeVisible();
+    expect(responses(harness)[0]).toMatchObject({ behavior: 'deny' });
+    await app.close();
+  });
+
+  test('Y approves from the keyboard', async () => {
+    const { app, page } = await askPermission();
+    await page.getByRole('textbox', { name: 'Message to agent' }).press('Escape');
+    await page.keyboard.press('KeyY');
+    await expect(stream(page).getByText('finished after approval')).toBeVisible();
+    await app.close();
+  });
+
+  test('Stop withdraws an open request', async () => {
+    const { app, page } = await askPermission();
+    await page.getByRole('button', { name: 'Stop' }).click();
+
+    await expect(stream(page).getByText('No longer needed')).toBeVisible();
+    await expect(stream(page).getByText('Stopped')).toBeVisible();
+    expect(responses(harness)).toEqual([]);
+    await app.close();
+  });
+});
+
+test('asks the agent question with options', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'question' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'ask me');
+  const card = page.getByRole('region', { name: 'Which color?' });
+  await expect(card.getByRole('button', { name: 'Answer' })).toBeDisabled();
+  await card.getByRole('radio', { name: 'Blue' }).check();
+  await card.getByRole('button', { name: 'Answer' }).click();
+
+  await expect(stream(page).getByText('Answered')).toBeVisible();
+  expect(responses(harness)[0]).toMatchObject({
+    updatedInput: { answers: { 'Which color?': 'Blue' } },
+  });
+  await app.close();
+});
+
+test('shows the plan for approval', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'plan' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'plan this');
+  await expect(stream(page).getByRole('heading', { name: 'The plan' })).toBeVisible();
+  await page.getByRole('button', { name: /Approve plan/ }).click();
+  await expect(stream(page).getByText('finished after approval')).toBeVisible();
+  await app.close();
+});
+
+test('starts with the chosen mode and model', async () => {
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  const errors = trackPageErrors(page);
+
+  await page.getByRole('button', { name: 'Model' }).click();
+  await page.getByRole('menuitem', { name: 'sonnet' }).click();
+  await page.getByRole('button', { name: 'Permission mode' }).click();
+  await page.getByRole('menuitem', { name: /^Accept edits/ }).click();
+  await send(page, 'ping');
+  await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+  const spawn = claudeLog(harness).find((entry) => entry['event'] === 'spawn');
+  expect(spawn?.['args']).toEqual(
+    expect.arrayContaining(['--permission-mode', 'acceptEdits', '--model', 'sonnet']),
+  );
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('changes mode and model during a session and follows the CLI', async () => {
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  await send(page, 'ping');
+  await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Permission mode' }).click();
+  await page.getByRole('menuitem', { name: /^Plan/ }).click();
+  await page.getByRole('button', { name: 'Model' }).click();
+  await page.getByRole('menuitem', { name: 'opus' }).click();
+  await page.getByRole('button', { name: 'Model' }).click();
+  await page.getByRole('menuitem', { name: /^Default/ }).click();
+
+  await expect
+    .poll(() => controls(harness))
+    .toEqual([
+      { subtype: 'set_permission_mode', mode: 'plan' },
+      { subtype: 'set_model', model: 'opus' },
+      { subtype: 'set_model' },
+    ]);
+  await expect(page.getByRole('button', { name: 'Permission mode' })).toContainText('Accept edits');
+  await app.close();
+});
+
+test('marks the tool call that waits and previews the change', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'write-request' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'write it');
+  await expect(stream(page).getByRole('button', { name: /Write.*Waiting for you/ })).toBeVisible();
+
+  const card = page.getByRole('region', { name: 'Allow Write?' });
+  await expect(card.getByText('new file content')).toBeVisible();
+  await expect(card.getByRole('button', { name: /Always allow/ })).toBeHidden();
+  await expect(card.getByText('press Esc first, then Y, N.')).toBeVisible();
+  await expect(card.getByText('note.txt', { exact: true })).toBeHidden();
+  await app.close();
+});
+
+test('shows the real model behind the default choice', async () => {
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  const model = page.getByRole('button', { name: 'Model' });
+
+  await expect(model).toHaveText('Default model');
+  await send(page, 'ping');
+  await expect(model).toContainText('Default · sonnet-5-5');
+
+  await model.click();
+  await expect(page.getByRole('menuitem', { name: /^Default/ })).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await expect(page.getByRole('menuitem', { name: /^Default/ }).locator('svg')).toBeVisible();
   await app.close();
 });

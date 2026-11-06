@@ -1,20 +1,29 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TranscriptItem } from '../../../shared/agent/transcript';
+import { waitingToolIds, type TranscriptItem } from '../../../shared/agent/transcript';
 import { useSession } from '../store/session';
 import { Markdown } from './Markdown';
+import { PermissionCard } from './PermissionCard';
 import { PromptBox } from './PromptBox';
+import { QuestionCard } from './QuestionCard';
 import styles from './SessionView.module.css';
 import { ThinkingRow } from './ThinkingRow';
 import { ToolRow } from './ToolRow';
+import { usePermissionHotkeys } from './usePermissionHotkeys';
 
 /** Within this distance of the end, the stream keeps following new output. */
 const FOLLOW_THRESHOLD_PX = 48;
 const ESTIMATED_ROW_PX = 40;
 const STREAM_PADDING_PX = 16;
 
-function Item({ item, streaming }: { item: TranscriptItem; streaming: boolean }) {
+interface ItemProps {
+  item: TranscriptItem;
+  streaming: boolean;
+  waiting: boolean;
+}
+
+function Item({ item, streaming, waiting }: ItemProps) {
   const { t } = useTranslation();
   switch (item.kind) {
     case 'user':
@@ -24,7 +33,11 @@ function Item({ item, streaming }: { item: TranscriptItem; streaming: boolean })
     case 'thinking':
       return <ThinkingRow text={item.text} durationMs={item.durationMs} />;
     case 'tool':
-      return <ToolRow item={item} />;
+      return <ToolRow item={item} waiting={waiting} />;
+    case 'permission':
+      return <PermissionCard item={item} />;
+    case 'question':
+      return <QuestionCard item={item} />;
     case 'stopped':
       return <div className={styles.stopped}>{t('session.stopped')}</div>;
     case 'error':
@@ -38,6 +51,8 @@ export function SessionView() {
   const turnActive = useSession((state) => state.turnActive);
   const send = useSession((state) => state.send);
   const interrupt = useSession((state) => state.interrupt);
+
+  usePermissionHotkeys();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -66,6 +81,7 @@ export function SessionView() {
   }
 
   const lastId = items.at(-1)?.id;
+  const waitingTools = waitingToolIds(items);
 
   return (
     <div className={styles.session}>
@@ -96,7 +112,11 @@ export function SessionView() {
                   data-kind={item.kind}
                   className={styles.row}
                 >
-                  <Item item={item} streaming={turnActive && item.id === lastId} />
+                  <Item
+                    item={item}
+                    streaming={turnActive && item.id === lastId}
+                    waiting={waitingTools.has(item.id)}
+                  />
                 </div>
               );
             })}

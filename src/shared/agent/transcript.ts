@@ -1,4 +1,11 @@
-import type { AgentEvent, SessionStatus } from './events';
+import type {
+  AgentEvent,
+  PermissionMode,
+  PermissionRequest,
+  Question,
+  RequestResponse,
+  SessionStatus,
+} from './events';
 
 export interface ToolItem {
   kind: 'tool';
@@ -9,12 +16,29 @@ export interface ToolItem {
   isError: boolean;
 }
 
+export type RequestState = 'pending' | 'allowed' | 'denied' | 'answered' | 'cancelled';
+
+export interface PermissionItem extends PermissionRequest {
+  kind: 'permission';
+  id: string;
+  state: RequestState;
+}
+
+export interface QuestionItem {
+  kind: 'question';
+  id: string;
+  questions: Question[];
+  state: RequestState;
+}
+
 export type TranscriptItem =
   | { kind: 'user'; id: string; text: string }
   | { kind: 'assistant'; id: string; text: string }
   | { kind: 'thinking'; id: string; text: string; durationMs?: number }
   | { kind: 'error'; id: string; text: string }
   | { kind: 'stopped'; id: string }
+  | PermissionItem
+  | QuestionItem
   | ToolItem;
 
 export interface Transcript {
@@ -23,6 +47,9 @@ export interface Transcript {
   /** True from sending a message until its turn ends. */
   turnActive: boolean;
   backgroundTasks: number;
+  mode: PermissionMode;
+  /** The model that actually answered; the init message can be wrong. */
+  activeModel: string | null;
 }
 
 export const emptyTranscript: Transcript = {
@@ -30,6 +57,8 @@ export const emptyTranscript: Transcript = {
   status: 'idle',
   turnActive: false,
   backgroundTasks: 0,
+  mode: 'manual',
+  activeModel: null,
 };
 
 export function addUserMessage(state: Transcript, id: string, text: string): Transcript {
@@ -55,9 +84,71 @@ function appendAssistantText(state: Transcript, id: string, update: (text: strin
   return { ...state, items };
 }
 
+function isRequest(item: TranscriptItem): item is PermissionItem | QuestionItem {
+  return item.kind === 'permission' || item.kind === 'question';
+}
+
+function hasPendingRequest(items: TranscriptItem[]): boolean {
+  return items.some((item) => isRequest(item) && item.state === 'pending');
+}
+
+function withRequestState(
+  state: Transcript,
+  requestId: string,
+  requestState: RequestState,
+): Transcript {
+  const items = state.items.map((item) =>
+    isRequest(item) && item.id === requestId && item.state === 'pending'
+      ? { ...item, state: requestState }
+      : item,
+  );
+  const status = state.turnActive
+    ? hasPendingRequest(items)
+      ? 'waiting'
+      : 'running'
+    : state.status;
+  return { ...state, items, status };
+}
+
+/** A finished turn cannot use an answer any more. */
+function cancelPending(items: TranscriptItem[]): TranscriptItem[] {
+  return items.map((item) =>
+    isRequest(item) && item.state === 'pending' ? { ...item, state: 'cancelled' } : item,
+  );
+}
+
+/** Tool calls that are stopped on a permission request. */
+export function waitingToolIds(items: TranscriptItem[]): Set<string> {
+  const ids = items.flatMap((item) =>
+    item.kind === 'permission' && item.state === 'pending' && item.toolUseId
+      ? [item.toolUseId]
+      : [],
+  );
+  return new Set(ids);
+}
+
+export function resolveRequest(
+  state: Transcript,
+  requestId: string,
+  response: RequestResponse,
+): Transcript {
+  const resolved: Record<RequestResponse['kind'], RequestState> = {
+    allow: 'allowed',
+    allowAlways: 'allowed',
+    deny: 'denied',
+    answer: 'answered',
+  };
+  return withRequestState(state, requestId, resolved[response.kind]);
+}
+
 function addError(state: Transcript, text: string): Transcript {
   const item: TranscriptItem = { kind: 'error', id: `error-${state.items.length}`, text };
-  return { ...state, items: [...state.items, item], status: 'error', turnActive: false };
+  return {
+    ...state,
+    items: [...cancelPending(state.items), item],
+    status: 'error',
+    turnActive: false,
+  };
 }
 
 /** Subagents keep working after a turn ends, so "done" must wait for them (D-022). */
@@ -109,6 +200,35 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
       return { ...state, items };
     }
 
+    case 'permission_request': {
+      const item: PermissionItem = {
+        ...event.request,
+        kind: 'permission',
+        id: event.request.requestId,
+        state: 'pending',
+      };
+      return { ...state, items: [...state.items, item], status: 'waiting' };
+    }
+
+    case 'question_request': {
+      const item: QuestionItem = {
+        kind: 'question',
+        id: event.requestId,
+        questions: event.questions,
+        state: 'pending',
+      };
+      return { ...state, items: [...state.items, item], status: 'waiting' };
+    }
+
+    case 'request_cancelled':
+      return withRequestState(state, event.requestId, 'cancelled');
+
+    case 'mode_changed':
+      return { ...state, mode: event.mode };
+
+    case 'model_observed':
+      return { ...state, activeModel: event.model };
+
     case 'tasks_changed': {
       const next = { ...state, backgroundTasks: event.count };
       return state.turnActive || state.status === 'idle'
@@ -118,12 +238,17 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
 
     case 'turn_finished': {
       if (event.outcome === 'error') return addError(state, event.message ?? '');
-      const finished = { ...state, status: 'running' as SessionStatus, turnActive: false };
+      const finished = {
+        ...state,
+        items: cancelPending(state.items),
+        status: 'running' as SessionStatus,
+        turnActive: false,
+      };
       if (event.outcome === 'success') return { ...finished, status: settledStatus(finished) };
       const stopped: TranscriptItem = { kind: 'stopped', id: `stopped-${state.items.length}` };
       return {
         ...finished,
-        items: [...state.items, stopped],
+        items: [...finished.items, stopped],
         status: settledStatus(finished),
       };
     }

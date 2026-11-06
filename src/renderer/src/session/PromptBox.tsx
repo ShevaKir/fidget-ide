@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui';
 import styles from './PromptBox.module.css';
+import { SessionControls } from './SessionControls';
 
 interface PromptBoxProps {
   busy: boolean;
@@ -15,6 +16,7 @@ export function PromptBox({ busy, onSend, onStop }: PromptBoxProps) {
   const [text, setText] = useState('');
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Escape') event.currentTarget.blur();
     // isComposing keeps Enter from sending while an IME is active.
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
@@ -37,6 +39,7 @@ export function PromptBox({ busy, onSend, onStop }: PromptBoxProps) {
           onKeyDown={handleKeyDown}
         />
         <div className={styles.toolbar}>
+          <SessionControls />
           {busy && (
             <Button variant="danger" onClick={onStop}>
               <Square size={12} aria-hidden />

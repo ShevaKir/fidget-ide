@@ -2,11 +2,12 @@ import log from 'electron-log/main';
 import { execa } from 'execa';
 import { createInterface } from 'node:readline';
 import treeKill from 'tree-kill';
+import type { RequestResponse } from '../../../shared/agent/events';
 import { detectClaude } from '../claude-detect';
 import type { AgentProvider, SessionHandle, SessionOptions } from '../provider';
-import { ClaudeNormalizer } from './normalizer';
+import { ClaudeNormalizer, type PendingRequest } from './normalizer';
 
-const ARGS = [
+const BASE_ARGS = [
   '-p',
   '--input-format',
   'stream-json',
@@ -14,16 +15,45 @@ const ARGS = [
   'stream-json',
   '--verbose',
   '--include-partial-messages',
-  // Read-only until permission requests arrive in stage 0.1.7.
-  '--permission-mode',
-  'plan',
+  '--permission-prompt-tool',
+  'stdio',
 ];
+
+function buildArgs({ mode, model }: Pick<SessionOptions, 'mode' | 'model'>): string[] {
+  return [...BASE_ARGS, '--permission-mode', mode, ...(model ? ['--model', model] : [])];
+}
+
+/** Builds the CLI's answer to a `can_use_tool` request. */
+export function toPermissionResult(
+  pending: PendingRequest,
+  response: RequestResponse,
+): Record<string, unknown> {
+  switch (response.kind) {
+    case 'allow':
+      return { behavior: 'allow', updatedInput: pending.input };
+    case 'allowAlways':
+      // Other suggestions, such as setMode, would silently weaken the session (D-020).
+      return {
+        behavior: 'allow',
+        updatedInput: pending.input,
+        updatedPermissions: pending.suggestions.filter((item) => item.type === 'addRules'),
+      };
+    case 'deny':
+      return { behavior: 'deny', message: response.message };
+    case 'answer':
+      return {
+        behavior: 'allow',
+        updatedInput: { ...(pending.input as object), answers: response.answers },
+      };
+  }
+}
 
 const STDERR_TAIL_LINES = 5;
 const INTERRUPT_TIMEOUT_MS = 5000;
 
-function startSession(executable: string, { cwd, onEvent }: SessionOptions): SessionHandle {
-  const child = execa(executable, ARGS, {
+function startSession(executable: string, options: SessionOptions): SessionHandle {
+  const { cwd, onEvent } = options;
+  const child = execa(executable, buildArgs(options), {
     cwd,
     stdin: 'pipe',
     stdout: 'pipe',
@@ -39,6 +69,11 @@ function startSession(executable: string, { cwd, onEvent }: SessionOptions): Ses
 
   function write(message: unknown): void {
     child.stdin.write(`${JSON.stringify(message)}\n`);
+  }
+
+  function control(request: Record<string, unknown>): void {
+    requestCount += 1;
+    write({ type: 'control_request', request_id: `fidget-${requestCount}`, request });
   }
 
   function kill(): void {
@@ -78,11 +113,27 @@ function startSession(executable: string, { cwd, onEvent }: SessionOptions): Ses
     },
     interrupt() {
       normalizer.markInterruptRequested();
-      requestCount += 1;
-      const request = { subtype: 'interrupt' };
-      write({ type: 'control_request', request_id: `interrupt-${requestCount}`, request });
+      control({ subtype: 'interrupt' });
       // A stuck CLI must not leave Stop without effect.
       interruptTimer = setTimeout(kill, INTERRUPT_TIMEOUT_MS);
+    },
+    respond(requestId, response) {
+      const pending = normalizer.takePending(requestId);
+      // The CLI may have withdrawn the request while the user was answering.
+      if (!pending) return;
+      const result = {
+        subtype: 'success',
+        request_id: requestId,
+        response: toPermissionResult(pending, response),
+      };
+      write({ type: 'control_response', response: result });
+    },
+    setMode(mode) {
+      control({ subtype: 'set_permission_mode', mode });
+    },
+    setModel(model) {
+      // Without a model the CLI goes back to its configured default.
+      control({ subtype: 'set_model', ...(model ? { model } : {}) });
     },
     stop() {
       stopped = true;

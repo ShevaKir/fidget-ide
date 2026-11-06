@@ -91,6 +91,66 @@ describe('ClaudeNormalizer on recorded sessions', () => {
     expect(stopped.normalize(result)).toEqual([{ type: 'turn_finished', outcome: 'interrupted' }]);
   });
 
+  it('reads a permission request and offers only rules as lasting approval', () => {
+    const requests = eventsFrom('always-allow-interrupt-control').filter(
+      (event) => event.type === 'permission_request',
+    );
+    expect(requests[0]).toMatchObject({ request: { tool: 'Bash', canAlwaysAllow: true } });
+  });
+
+  it('cannot offer lasting approval without a rule', () => {
+    const events = eventsFrom('multi-turn-allow');
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'permission_request',
+        request: expect.objectContaining({ tool: 'Write', canAlwaysAllow: false }),
+      }),
+    );
+  });
+
+  it('turns AskUserQuestion into a question', () => {
+    const question = eventsFrom('subagent-ask-user').find(
+      (event) => event.type === 'question_request',
+    );
+    expect(question).toMatchObject({ questions: [{ multiSelect: false }] });
+  });
+
+  it('reads mode changes and maps default to manual', () => {
+    const normalizer = new ClaudeNormalizer();
+    const status = { type: 'system', subtype: 'status', permissionMode: 'default' };
+    expect(normalizer.normalize(status)).toEqual([{ type: 'mode_changed', mode: 'manual' }]);
+  });
+
+  it('withdraws a cancelled request', () => {
+    const normalizer = new ClaudeNormalizer();
+    const request = {
+      type: 'control_request',
+      request_id: 'r1',
+      request: { subtype: 'can_use_tool', tool_name: 'Bash', input: { command: 'ls' } },
+    };
+    normalizer.normalize(request);
+    expect(normalizer.normalize({ type: 'control_cancel_request', request_id: 'r1' })).toEqual([
+      { type: 'request_cancelled', requestId: 'r1' },
+    ]);
+    expect(normalizer.takePending('r1')).toBeUndefined();
+  });
+
+  it('reports the model that actually answered', () => {
+    // The recording asked for haiku in plan mode, and sonnet answered.
+    expect(eventsFrom('simple-partial')).toContainEqual({
+      type: 'model_observed',
+      model: 'claude-sonnet-5-5',
+    });
+  });
+
+  it('links a permission request to its tool call', () => {
+    const events = eventsFrom('always-allow-interrupt-control');
+    const transcript = events.reduce(applyAgentEvent, emptyTranscript);
+    const request = transcript.items.find((item) => item.kind === 'permission');
+    const tool = transcript.items.find((item) => item.kind === 'tool');
+    expect(request).toMatchObject({ toolUseId: tool?.id });
+  });
+
   it('ignores unknown messages', () => {
     const normalizer = new ClaudeNormalizer();
     expect(normalizer.normalize({ type: 'something_new' })).toEqual([]);

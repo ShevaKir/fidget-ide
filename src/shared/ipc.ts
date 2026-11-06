@@ -1,4 +1,4 @@
-import type { AgentEvent } from './agent/events';
+import type { AgentEvent, PermissionMode, RequestResponse } from './agent/events';
 import type { Language } from './i18n';
 import type { Layout } from './layout';
 
@@ -14,6 +14,9 @@ export const IpcChannel = {
   GetClaude: 'agent:get-claude',
   SendToAgent: 'agent:send',
   InterruptAgent: 'agent:interrupt',
+  RespondToAgent: 'agent:respond',
+  SetAgentMode: 'agent:set-mode',
+  SetAgentModel: 'agent:set-model',
   OpenExternal: 'app:open-external',
   AgentEvent: 'agent:event',
   SetLanguage: 'settings:set-language',
@@ -38,6 +41,12 @@ export interface RecentProject {
   missing: boolean;
 }
 
+export interface SessionConfig {
+  mode: PermissionMode;
+  /** Null keeps the model from the user's Claude Code settings. */
+  model: string | null;
+}
+
 export interface ClaudeInstall {
   path: string;
   version: string | null;
@@ -53,7 +62,10 @@ export interface FidgetApi {
   trustProject(): Promise<void>;
   saveLayout(layout: Layout): void;
   getClaude(): Promise<ClaudeInstall | null>;
-  sendToAgent(text: string): Promise<void>;
+  sendToAgent(text: string, config: SessionConfig): Promise<void>;
+  respondToAgent(requestId: string, response: RequestResponse): void;
+  setAgentMode(mode: PermissionMode): void;
+  setAgentModel(model: string | null): void;
   interruptAgent(): void;
   openExternal(url: string): void;
   onAgentEvent(listener: (event: AgentEvent) => void): () => void;

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addUserMessage, applyAgentEvent, emptyTranscript } from './transcript';
+import type { AgentEvent } from './events';
+import {
+  addUserMessage,
+  applyAgentEvent,
+  emptyTranscript,
+  resolveRequest,
+  waitingToolIds,
+} from './transcript';
 
 const running = addUserMessage(emptyTranscript, 'u1', 'hi');
 
@@ -56,5 +63,61 @@ describe('status', () => {
     });
     expect(state).toMatchObject({ status: 'error', turnActive: false });
     expect(state.items.at(-1)).toMatchObject({ kind: 'error', text: 'boom' });
+  });
+});
+
+describe('requests', () => {
+  const asked: AgentEvent = {
+    type: 'permission_request',
+    request: { requestId: 'r1', tool: 'Bash', input: {}, canAlwaysAllow: true },
+  };
+  const waiting = applyAgentEvent(running, asked);
+
+  it('waits for the user', () => {
+    expect(waiting.status).toBe('waiting');
+    expect(waiting.items.at(-1)).toMatchObject({ kind: 'permission', state: 'pending' });
+  });
+
+  it('returns to running after an answer', () => {
+    const state = resolveRequest(waiting, 'r1', { kind: 'allow' });
+    expect(state.status).toBe('running');
+    expect(state.items.at(-1)).toMatchObject({ state: 'allowed' });
+  });
+
+  it('keeps waiting while another request is open', () => {
+    const second: AgentEvent = {
+      type: 'question_request',
+      requestId: 'r2',
+      questions: [],
+    };
+    const state = resolveRequest(applyAgentEvent(waiting, second), 'r1', { kind: 'allow' });
+    expect(state.status).toBe('waiting');
+  });
+
+  it('cancels a request when the CLI withdraws it', () => {
+    const state = applyAgentEvent(waiting, { type: 'request_cancelled', requestId: 'r1' });
+    expect(state.items.at(-1)).toMatchObject({ state: 'cancelled' });
+  });
+
+  it('cancels open requests when the turn ends', () => {
+    const state = applyAgentEvent(waiting, { type: 'turn_finished', outcome: 'interrupted' });
+    expect(state.items.find((item) => item.kind === 'permission')).toMatchObject({
+      state: 'cancelled',
+    });
+  });
+
+  it('finds tool calls that wait for an answer', () => {
+    const linked = applyAgentEvent(running, {
+      type: 'permission_request',
+      request: { requestId: 'r1', toolUseId: 't1', tool: 'Bash', input: {}, canAlwaysAllow: false },
+    });
+    expect(waitingToolIds(linked.items)).toEqual(new Set(['t1']));
+    expect(waitingToolIds(resolveRequest(linked, 'r1', { kind: 'allow' }).items).size).toBe(0);
+  });
+
+  it('does not change a request twice', () => {
+    const answered = resolveRequest(waiting, 'r1', { kind: 'deny', message: 'no' });
+    const state = applyAgentEvent(answered, { type: 'request_cancelled', requestId: 'r1' });
+    expect(state.items.at(-1)).toMatchObject({ state: 'denied' });
   });
 });

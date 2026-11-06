@@ -38,7 +38,7 @@
 
 .toolbar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
   min-height: 36px;
   padding: 4px 6px 6px;
 }

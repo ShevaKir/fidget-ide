@@ -1,5 +1,6 @@
 .menu {
-  min-width: 160px;
+  min-width: 180px;
+  max-width: 320px;
   padding: 4px;
   border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
@@ -8,16 +9,44 @@
 }
 
 .item {
-  padding: 4px 8px;
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px 4px 6px;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   cursor: default;
   outline: none;
 }
 
+.item:focus-visible,
+.menu:focus-visible {
+  outline: none;
+}
+
 .item[data-highlighted] {
   background: var(--bg-selected);
   color: var(--text-primary);
+}
+
+.item[data-selected='true'] {
+  color: var(--accent-strong);
+}
+
+.check {
+  display: flex;
+  flex: 0 0 14px;
+  padding-top: 2px;
+}
+
+.itemText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.itemText small {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
 }
 
 .item[data-disabled] {

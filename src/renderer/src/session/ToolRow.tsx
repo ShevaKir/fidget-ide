@@ -11,13 +11,20 @@ function formatInput(input: unknown): string {
   return JSON.stringify(input, null, 2);
 }
 
-function Mark({ item }: { item: ToolItem }) {
+interface ToolRowProps {
+  item: ToolItem;
+  /** The agent is stopped on a permission request for this call. */
+  waiting: boolean;
+}
+
+function Mark({ item, waiting }: ToolRowProps) {
+  if (waiting) return <Circle size={9} className={styles.waiting} aria-hidden />;
   if (item.output === null) return <Circle size={9} className={styles.running} aria-hidden />;
   if (item.isError) return <X size={12} className={styles.failed} aria-hidden />;
   return <Check size={12} className={styles.ok} aria-hidden />;
 }
 
-export const ToolRow = memo(function ToolRow({ item }: { item: ToolItem }) {
+export const ToolRow = memo(function ToolRow({ item, waiting }: ToolRowProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const { target, added, removed } = summarizeTool(item.name, item.input);
@@ -33,12 +40,15 @@ export const ToolRow = memo(function ToolRow({ item }: { item: ToolItem }) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <Mark item={item} />
+        <Mark item={item} waiting={waiting} />
         <span>{item.name}</span>
         <span className={styles.target}>{target}</span>
         {added !== undefined && <span className={styles.added}>+{added}</span>}
         {removed !== undefined && <span className={styles.removed}>−{removed}</span>}
-        {item.output === null && <span className={styles.status}>{t('session.running')}</span>}
+        {waiting && <span className={styles.waitingText}>{t('status.waiting')}</span>}
+        {item.output === null && !waiting && (
+          <span className={styles.status}>{t('session.running')}</span>
+        )}
       </button>
       {open && (
         <div className={styles.details}>

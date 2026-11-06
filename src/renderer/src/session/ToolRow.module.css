@@ -48,6 +48,16 @@
   color: var(--accent);
 }
 
+.waiting {
+  flex: none;
+  color: var(--status-waiting);
+  fill: currentcolor;
+}
+
+.waitingText {
+  color: var(--status-waiting-text);
+}
+
 .added {
   color: var(--git-added);
 }

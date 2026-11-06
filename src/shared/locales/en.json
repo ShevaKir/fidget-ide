@@ -28,7 +28,47 @@
     "input": "Input",
     "output": "Output",
     "hidden": "The CLI hides thinking text.",
-    "truncated": "Output shortened to {count} characters."
+    "truncated": "Output shortened to {count} characters.",
+    "mode": {
+      "manual": "Ask",
+      "acceptEdits": "Accept edits",
+      "auto": "Auto",
+      "plan": "Plan"
+    },
+    "model": {
+      "default": "Default model",
+      "defaultWith": "Default · {model}"
+    },
+    "modeLabel": "Permission mode",
+    "modelLabel": "Model",
+    "permission": {
+      "title": "Allow {tool}?",
+      "allow": "Allow",
+      "always": "Always allow",
+      "deny": "Deny",
+      "commentLabel": "Comment for the agent",
+      "commentPlaceholder": "Why not? (optional)",
+      "denied": "Denied by you",
+      "allowed": "Allowed",
+      "cancelled": "No longer needed",
+      "planTitle": "Review the agent’s plan",
+      "planApprove": "Approve plan",
+      "planReject": "Keep planning",
+      "keyHint": "In the message field, press Esc first, then {keys}.",
+      "denyWithComment": "Deny with comment",
+      "sendDenial": "Send denial"
+    },
+    "question": {
+      "submit": "Answer",
+      "other": "Your own answer",
+      "answered": "Answered"
+    },
+    "modeHint": {
+      "manual": "Asks before edits and commands",
+      "acceptEdits": "Edits files freely, asks before commands",
+      "auto": "Claude decides what is safe to run",
+      "plan": "Reads only and proposes a plan"
+    }
   },
   "toolWindow": {
     "sessions": "Sessions",

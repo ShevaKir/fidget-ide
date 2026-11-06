@@ -1,4 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import styles from './Overlay.module.css';
 
@@ -9,7 +10,8 @@ interface MenuProps {
 
 export function Menu({ trigger, children }: MenuProps) {
   return (
-    <DropdownMenu.Root>
+    // modal={false} skips the scroll lock, whose inline <style> the CSP blocks.
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content className={styles.menu} sideOffset={4} align="start">
@@ -22,14 +24,25 @@ export function Menu({ trigger, children }: MenuProps) {
 
 interface MenuItemProps {
   children: ReactNode;
+  selected?: boolean | undefined;
+  description?: string | undefined;
   disabled?: boolean;
   onSelect?(): void;
 }
 
-export function MenuItem({ children, disabled, onSelect }: MenuItemProps) {
+export function MenuItem({ children, selected, description, disabled, onSelect }: MenuItemProps) {
   return (
-    <DropdownMenu.Item className={styles.item} disabled={disabled} onSelect={onSelect}>
-      {children}
+    <DropdownMenu.Item
+      className={styles.item}
+      data-selected={selected}
+      disabled={disabled}
+      onSelect={onSelect}
+    >
+      <span className={styles.check}>{selected && <Check size={13} aria-hidden />}</span>
+      <span className={styles.itemText}>
+        {children}
+        {description && <small>{description}</small>}
+      </span>
     </DropdownMenu.Item>
   );
 }

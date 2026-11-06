@@ -9,6 +9,7 @@ import {
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { permissionModes } from '../shared/agent/events';
 import { languages, resolveLanguage, type Language } from '../shared/i18n';
 import {
   IpcChannel,
@@ -18,7 +19,13 @@ import {
 } from '../shared/ipc';
 import { layoutSchema } from '../shared/layout';
 import { detectClaude } from './agent/claude-detect';
-import { interruptSession, sendToSession } from './agent/sessions';
+import {
+  interruptSession,
+  respondToRequest,
+  sendToSession,
+  setSessionMode,
+  setSessionModel,
+} from './agent/sessions';
 import { isExternalUrl } from './external-url';
 import { applyMenu } from './menu';
 import { removeRecent } from './projects/recents';
@@ -30,6 +37,20 @@ import {
   projectInfo,
   projectPathFor,
 } from './windows';
+
+const modeSchema = z.enum(permissionModes);
+// Aliases or full model names only: this value becomes a CLI argument.
+const modelSchema = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9.-]*$/)
+  .nullable();
+const sessionConfigSchema = z.object({ mode: modeSchema, model: modelSchema });
+const responseSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('allow') }),
+  z.object({ kind: z.literal('allowAlways') }),
+  z.object({ kind: z.literal('deny'), message: z.string() }),
+  z.object({ kind: z.literal('answer'), answers: z.record(z.string(), z.string()) }),
+]);
 
 export function currentLanguage(): Language {
   return settings.getLanguage() ?? resolveLanguage(app.getLocale());
@@ -110,13 +131,27 @@ export function registerIpc(): void {
     settings.saveLayout(requireProject(event), layoutSchema.parse(layout));
   });
   handle(IpcChannel.GetClaude, () => (claude ??= detectClaude()));
-  handle(IpcChannel.SendToAgent, (event, text: unknown) => {
+  handle(IpcChannel.SendToAgent, (event, text: unknown, config: unknown) => {
     const folder = requireProject(event);
     // The renderer gate is only UI; an untrusted folder must never start a session.
     if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
-    return sendToSession(event.sender, folder, z.string().min(1).parse(text));
+    return sendToSession(
+      event.sender,
+      folder,
+      z.string().min(1).parse(text),
+      sessionConfigSchema.parse(config),
+    );
   });
   listen(IpcChannel.InterruptAgent, (event) => interruptSession(event.sender));
+  listen(IpcChannel.RespondToAgent, (event, requestId: unknown, response: unknown) => {
+    respondToRequest(event.sender, z.string().parse(requestId), responseSchema.parse(response));
+  });
+  listen(IpcChannel.SetAgentMode, (event, mode: unknown) => {
+    setSessionMode(event.sender, modeSchema.parse(mode));
+  });
+  listen(IpcChannel.SetAgentModel, (event, model: unknown) => {
+    setSessionModel(event.sender, modelSchema.parse(model));
+  });
   listen(IpcChannel.OpenExternal, (_event, url: unknown) => {
     if (isExternalUrl(url)) void shell.openExternal(url);
   });

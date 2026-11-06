@@ -13,7 +13,11 @@ const api: FidgetApi = {
   trustProject: () => ipcRenderer.invoke(IpcChannel.TrustProject),
   saveLayout: (layout) => ipcRenderer.send(IpcChannel.SaveLayout, layout),
   getClaude: () => ipcRenderer.invoke(IpcChannel.GetClaude),
-  sendToAgent: (text) => ipcRenderer.invoke(IpcChannel.SendToAgent, text),
+  sendToAgent: (text, config) => ipcRenderer.invoke(IpcChannel.SendToAgent, text, config),
+  respondToAgent: (requestId, response) =>
+    ipcRenderer.send(IpcChannel.RespondToAgent, requestId, response),
+  setAgentMode: (mode) => ipcRenderer.send(IpcChannel.SetAgentMode, mode),
+  setAgentModel: (model) => ipcRenderer.send(IpcChannel.SetAgentModel, model),
   interruptAgent: () => ipcRenderer.send(IpcChannel.InterruptAgent),
   openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
   onAgentEvent: (listener) => {

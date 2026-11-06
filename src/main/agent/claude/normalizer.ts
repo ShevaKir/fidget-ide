@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AgentEvent } from '../../../shared/agent/events';
+import type { AgentEvent, PermissionMode, Question } from '../../../shared/agent/events';
 
 const initMessage = z.object({
   type: z.literal('system'),
@@ -39,6 +39,7 @@ const assistantMessage = z.object({
   thinking_duration_ms: z.number().optional(),
   message: z.object({
     id: z.string(),
+    model: z.string().optional(),
     content: z.array(contentBlock),
   }),
   // Subagent output arrives in the same stream; it gets its own block in stage 0.2.3.
@@ -71,6 +72,65 @@ const tasksChanged = z.object({
   tasks: z.array(z.unknown()),
 });
 
+const permissionSuggestion = z.looseObject({ type: z.string() });
+
+const canUseTool = z.object({
+  type: z.literal('control_request'),
+  request_id: z.string(),
+  request: z.object({
+    subtype: z.literal('can_use_tool'),
+    tool_name: z.string(),
+    tool_use_id: z.string().optional(),
+    input: z.unknown().optional(),
+    description: z.string().optional(),
+    permission_suggestions: z.array(permissionSuggestion).nullable().optional(),
+  }),
+});
+
+const cancelRequest = z.object({
+  type: z.literal('control_cancel_request'),
+  request_id: z.string(),
+});
+
+const statusMessage = z.object({
+  type: z.literal('system'),
+  subtype: z.literal('status'),
+  permissionMode: z.string().optional(),
+});
+
+const questionInput = z.object({
+  questions: z.array(
+    z.object({
+      question: z.string(),
+      options: z.array(z.object({ label: z.string(), description: z.string().optional() })),
+      multiSelect: z.boolean().optional(),
+    }),
+  ),
+});
+
+/** What the CLI needs back to answer a request; kept in main, not sent to the UI. */
+export interface PendingRequest {
+  input: unknown;
+  suggestions: z.infer<typeof permissionSuggestion>[];
+}
+
+function toQuestions(input: z.infer<typeof questionInput>): Question[] {
+  return input.questions.map((item) => ({
+    question: item.question,
+    options: item.options.map((option) => ({
+      label: option.label,
+      ...(option.description === undefined ? {} : { description: option.description }),
+    })),
+    multiSelect: item.multiSelect === true,
+  }));
+}
+
+function toPermissionMode(mode: string | undefined): PermissionMode | null {
+  if (mode === 'default' || mode === 'manual') return 'manual';
+  if (mode === 'acceptEdits' || mode === 'auto' || mode === 'plan') return mode;
+  return null;
+}
+
 /** Tool output is a string or a list of content blocks. */
 function toolOutputText(content: unknown): string {
   if (typeof content === 'string') return content;
@@ -86,6 +146,13 @@ export class ClaudeNormalizer {
   private messageId: string | null = null;
   private startedSessionId: string | null = null;
   private interruptRequested = false;
+  private readonly pending = new Map<string, PendingRequest>();
+
+  takePending(requestId: string): PendingRequest | undefined {
+    const request = this.pending.get(requestId);
+    this.pending.delete(requestId);
+    return request;
+  }
 
   /** The CLI reports an interrupted turn as a failure; this tells the two apart. */
   markInterruptRequested(): void {
@@ -108,6 +175,45 @@ export class ClaudeNormalizer {
       ];
     }
 
+    const permission = canUseTool.safeParse(message);
+    if (permission.success) {
+      const { request_id: requestId, request } = permission.data;
+      const suggestions = request.permission_suggestions ?? [];
+      this.pending.set(requestId, { input: request.input, suggestions });
+
+      if (request.tool_name === 'AskUserQuestion') {
+        const input = questionInput.safeParse(request.input);
+        if (input.success) {
+          return [{ type: 'question_request', requestId, questions: toQuestions(input.data) }];
+        }
+      }
+      return [
+        {
+          type: 'permission_request',
+          request: {
+            requestId,
+            ...(request.tool_use_id === undefined ? {} : { toolUseId: request.tool_use_id }),
+            tool: request.tool_name,
+            input: request.input,
+            ...(request.description === undefined ? {} : { description: request.description }),
+            canAlwaysAllow: suggestions.some((item) => item.type === 'addRules'),
+          },
+        },
+      ];
+    }
+
+    const cancelled = cancelRequest.safeParse(message);
+    if (cancelled.success) {
+      this.pending.delete(cancelled.data.request_id);
+      return [{ type: 'request_cancelled', requestId: cancelled.data.request_id }];
+    }
+
+    const status = statusMessage.safeParse(message);
+    if (status.success) {
+      const mode = toPermissionMode(status.data.permissionMode);
+      return mode ? [{ type: 'mode_changed', mode }] : [];
+    }
+
     const start = messageStart.safeParse(message);
     if (start.success) {
       this.messageId = start.data.event.message.id;
@@ -127,7 +233,9 @@ export class ClaudeNormalizer {
       if (assistant.data.parent_tool_use_id) return [];
       const { id, content } = assistant.data.message;
       const durationMs = assistant.data.thinking_duration_ms;
-      return content.flatMap((block): AgentEvent[] => {
+      const model = assistant.data.message.model;
+      const events: AgentEvent[] = model ? [{ type: 'model_observed', model }] : [];
+      const blocks = content.flatMap((block): AgentEvent[] => {
         if (block.type === 'text' && block.text) {
           return [{ type: 'assistant_text', messageId: id, text: block.text }];
         }
@@ -146,6 +254,7 @@ export class ClaudeNormalizer {
         }
         return [];
       });
+      return [...events, ...blocks];
     }
 
     const user = userMessage.safeParse(message);
