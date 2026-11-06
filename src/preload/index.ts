@@ -14,6 +14,8 @@ const api: FidgetApi = {
   saveLayout: (layout) => ipcRenderer.send(IpcChannel.SaveLayout, layout),
   getClaude: () => ipcRenderer.invoke(IpcChannel.GetClaude),
   sendToAgent: (text) => ipcRenderer.invoke(IpcChannel.SendToAgent, text),
+  interruptAgent: () => ipcRenderer.send(IpcChannel.InterruptAgent),
+  openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
   onAgentEvent: (listener) => {
     const handler = (_event: unknown, agentEvent: AgentEvent) => listener(agentEvent);
     ipcRenderer.on(IpcChannel.AgentEvent, handler);

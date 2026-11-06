@@ -1,0 +1,60 @@
+import { Check, Circle, X } from 'lucide-react';
+import { memo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ToolItem } from '../../../shared/agent/transcript';
+import { summarizeTool } from './toolSummary';
+import styles from './ToolRow.module.css';
+
+const MAX_OUTPUT_CHARS = 20_000;
+
+function formatInput(input: unknown): string {
+  return JSON.stringify(input, null, 2);
+}
+
+function Mark({ item }: { item: ToolItem }) {
+  if (item.output === null) return <Circle size={9} className={styles.running} aria-hidden />;
+  if (item.isError) return <X size={12} className={styles.failed} aria-hidden />;
+  return <Check size={12} className={styles.ok} aria-hidden />;
+}
+
+export const ToolRow = memo(function ToolRow({ item }: { item: ToolItem }) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const { target, added, removed } = summarizeTool(item.name, item.input);
+  const output = item.output ?? '';
+  const truncated = output.length > MAX_OUTPUT_CHARS;
+  const count = new Intl.NumberFormat(i18n.language).format(MAX_OUTPUT_CHARS);
+
+  return (
+    <div className={styles.row}>
+      <button
+        type="button"
+        className={styles.summary}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Mark item={item} />
+        <span>{item.name}</span>
+        <span className={styles.target}>{target}</span>
+        {added !== undefined && <span className={styles.added}>+{added}</span>}
+        {removed !== undefined && <span className={styles.removed}>−{removed}</span>}
+        {item.output === null && <span className={styles.status}>{t('session.running')}</span>}
+      </button>
+      {open && (
+        <div className={styles.details}>
+          <span className={styles.label}>{t('session.input')}</span>
+          <pre>{formatInput(item.input)}</pre>
+          {item.output !== null && (
+            <>
+              <span className={styles.label}>{t('session.output')}</span>
+              <pre>{output.slice(0, MAX_OUTPUT_CHARS)}</pre>
+              {truncated && (
+                <span className={styles.label}>{t('session.truncated', { count })}</span>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});

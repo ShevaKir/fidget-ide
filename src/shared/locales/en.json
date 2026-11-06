@@ -19,7 +19,16 @@
     "stream": "Session stream",
     "empty": "Ask the agent about this project.",
     "promptPlaceholder": "Message the agent…",
-    "promptLabel": "Message to agent"
+    "promptLabel": "Message to agent",
+    "stop": "Stop",
+    "stopped": "Stopped",
+    "thinking": "Thinking",
+    "thinkingFor": "Thought for {seconds} s",
+    "running": "running",
+    "input": "Input",
+    "output": "Output",
+    "hidden": "The CLI hides thinking text.",
+    "truncated": "Output shortened to {count} characters."
   },
   "toolWindow": {
     "sessions": "Sessions",

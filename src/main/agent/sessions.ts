@@ -29,6 +29,10 @@ export async function sendToSession(
   session.send(text);
 }
 
+export function interruptSession(contents: WebContents): void {
+  sessions.get(contents)?.interrupt();
+}
+
 function stopSession(contents: WebContents): void {
   sessions.get(contents)?.stop();
   sessions.delete(contents);

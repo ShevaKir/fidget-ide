@@ -24,8 +24,7 @@ describe('ClaudeNormalizer on recorded sessions', () => {
 
     const transcript = events.reduce(applyAgentEvent, emptyTranscript);
     expect(transcript.status).toBe('done');
-    expect(transcript.items).toHaveLength(1);
-    expect(transcript.items[0]?.text.toLowerCase()).toContain('pong');
+    expect(transcript.items.at(-1)).toMatchObject({ text: expect.stringMatching(/pong/i) });
   });
 
   it('reports one session across several turns', () => {
@@ -39,14 +38,57 @@ describe('ClaudeNormalizer on recorded sessions', () => {
   it('keeps full text when deltas are absent', () => {
     const events = eventsFrom('multi-turn-allow');
     const transcript = events.reduce(applyAgentEvent, emptyTranscript);
-    expect(transcript.items.at(-1)?.text).toBe('alive');
+    expect(transcript.items.at(-1)).toMatchObject({ text: 'alive' });
   });
 
-  it('maps an interrupted turn to an error outcome', () => {
-    const events = eventsFrom('always-allow-interrupt-control');
-    expect(events).toContainEqual(
-      expect.objectContaining({ type: 'turn_finished', outcome: 'error' }),
+  it('links tool calls to their results', () => {
+    const events = eventsFrom('multi-turn-allow');
+    const transcript = events.reduce(applyAgentEvent, emptyTranscript);
+    const tool = transcript.items.find((item) => item.kind === 'tool');
+    expect(tool).toMatchObject({ name: 'Write', isError: false });
+    expect(tool).toMatchObject({ output: expect.stringContaining('File created') });
+  });
+
+  it('records thinking even when its text is hidden', () => {
+    expect(eventsFrom('multi-turn-allow')).toContainEqual(
+      expect.objectContaining({ type: 'thinking', text: '' }),
     );
+  });
+
+  it('reads a denied tool as an error result', () => {
+    expect(eventsFrom('deny-image-context')).toContainEqual(
+      expect.objectContaining({ type: 'tool_result', isError: true }),
+    );
+  });
+
+  it('counts background tasks', () => {
+    const counts = eventsFrom('subagent-ask-user').flatMap((event) =>
+      event.type === 'tasks_changed' ? [event.count] : [],
+    );
+    expect(counts).toEqual([1, 0]);
+  });
+
+  it('skips subagent output in the main stream', () => {
+    const normalizer = new ClaudeNormalizer();
+    const message = {
+      type: 'assistant',
+      parent_tool_use_id: 'toolu_1',
+      message: { id: 'm', content: [{ type: 'text', text: 'inner' }] },
+    };
+    expect(normalizer.normalize(message)).toEqual([]);
+  });
+
+  it('tells an interrupt from a failure', () => {
+    const result = { type: 'result', is_error: true, subtype: 'error_during_execution' };
+
+    const failed = new ClaudeNormalizer();
+    expect(failed.normalize(result)).toEqual([
+      { type: 'turn_finished', outcome: 'error', message: 'error_during_execution' },
+    ]);
+
+    const stopped = new ClaudeNormalizer();
+    stopped.markInterruptRequested();
+    expect(stopped.normalize(result)).toEqual([{ type: 'turn_finished', outcome: 'interrupted' }]);
   });
 
   it('ignores unknown messages', () => {

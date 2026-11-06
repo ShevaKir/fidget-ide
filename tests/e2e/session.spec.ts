@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { claudeLog, createHarness, launch, openTrusted, type Harness } from './support/app';
+import {
+  claudeLog,
+  createHarness,
+  launch,
+  openTrusted,
+  trackPageErrors,
+  type Harness,
+} from './support/app';
 
 let harness: Harness;
 test.beforeEach(() => {
@@ -14,6 +21,7 @@ async function send(page: Page, text: string) {
 }
 
 const stream = (page: Page) => page.getByRole('log', { name: 'Session stream' });
+const statusDot = (page: Page) => page.getByRole('tab').locator('span').first();
 
 test('shows the agent reply', async () => {
   const app = await launch(harness);
@@ -88,5 +96,123 @@ test('reports a missing CLI', async () => {
   const page = await openTrusted(app, launcher, harness.folder('a'));
   await send(page, 'ping');
   await expect(stream(page).getByText('Claude Code is not installed')).toBeVisible();
+  await app.close();
+});
+
+test('shows tool calls collapsed and expands them', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'tools' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'write a file');
+  const row = stream(page).getByRole('button', { name: /Write.*hello\.txt/ });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('+1');
+  await expect(stream(page).getByText('File created successfully')).toBeHidden();
+
+  await row.click();
+  await expect(stream(page).getByText('File created successfully')).toBeVisible();
+  await expect(stream(page).getByRole('button', { name: /Thought for/ })).toBeVisible();
+  await app.close();
+});
+
+test('renders Markdown, colors code and keeps raw HTML inert', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'markdown' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  const errors = trackPageErrors(page);
+
+  await send(page, 'markdown');
+  await expect(stream(page).getByRole('heading', { name: 'Result' })).toBeVisible();
+  await expect(stream(page).locator('img')).toHaveCount(0);
+  await expect(stream(page).locator('pre code span').first()).toBeVisible();
+
+  const colored = await stream(page)
+    .locator('pre code span')
+    .evaluateAll((spans) => new Set(spans.map((span) => getComputedStyle(span).color)).size);
+  expect(colored).toBeGreaterThan(1);
+  expect(await page.evaluate(() => 'pwned' in window)).toBe(false);
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('opens links outside the app only for safe protocols', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'markdown' } });
+  await app.evaluate(({ shell }) => {
+    const opened: string[] = [];
+    (globalThis as { opened?: string[] }).opened = opened;
+    shell.openExternal = async (url) => {
+      opened.push(url);
+    };
+  });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'markdown');
+  await stream(page).getByRole('link', { name: 'the docs' }).click();
+  await page.evaluate(() => window.fidget.openExternal('file:///etc/passwd'));
+
+  await expect
+    .poll(() => app.evaluate(() => (globalThis as { opened?: string[] }).opened))
+    .toEqual(['https://example.com/docs']);
+  await app.close();
+});
+
+test('Stop ends the turn and keeps the session', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'hang' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'long task');
+  await expect(stream(page).getByText('working on it')).toBeVisible();
+  await page.getByRole('button', { name: 'Stop' }).click();
+
+  await expect(stream(page).getByText('Stopped')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
+
+  const log = claudeLog(harness);
+  expect(log.filter((entry) => entry['event'] === 'spawn')).toHaveLength(1);
+  expect(log.some((entry) => entry['event'] === 'sigterm')).toBe(false);
+  await app.close();
+});
+
+test('Stop kills a CLI that ignores the interrupt', async () => {
+  test.slow();
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'ignore-interrupt' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'long task');
+  await expect(stream(page).getByText('working on it')).toBeVisible();
+  await page.getByRole('button', { name: 'Stop' }).click();
+
+  await expect
+    .poll(() => claudeLog(harness).some((entry) => entry['event'] === 'sigterm'), {
+      timeout: 10_000,
+    })
+    .toBe(true);
+  await app.close();
+});
+
+test('stays running until background tasks finish', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'background' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'spawn a subagent');
+  await expect(stream(page).getByText('started a subagent')).toBeVisible();
+  await expect(statusDot(page)).toHaveClass(/running/);
+  await expect(statusDot(page)).toHaveClass(/done/);
+  await app.close();
+});
+
+test('keeps a long stream light and does not fight manual scrolling', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'long' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'long output');
+  await expect(stream(page).getByText('line 2999')).toBeVisible();
+  expect(await stream(page).locator('[data-index]').count()).toBeLessThan(100);
+
+  const scroller = page.locator('[role=log]').locator('..');
+  await scroller.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await page.waitForTimeout(150);
+  await expect(stream(page).getByText('line 0', { exact: true })).toBeVisible();
   await app.close();
 });

@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { isExternalUrl } from './external-url';
+
+describe('isExternalUrl', () => {
+  it('allows web and mail links', () => {
+    expect(isExternalUrl('https://example.com/a')).toBe(true);
+    expect(isExternalUrl('mailto:a@example.com')).toBe(true);
+  });
+
+  it('rejects anything that could run or open local content', () => {
+    expect(isExternalUrl('file:///etc/passwd')).toBe(false);
+    expect(isExternalUrl('javascript:alert(1)')).toBe(false);
+    expect(isExternalUrl('vscode://file/x')).toBe(false);
+    expect(isExternalUrl('not a url')).toBe(false);
+    expect(isExternalUrl(1)).toBe(false);
+  });
+});

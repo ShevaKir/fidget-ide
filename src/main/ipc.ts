@@ -1,4 +1,11 @@
-import { app, BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  shell,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent,
+} from 'electron';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -11,7 +18,8 @@ import {
 } from '../shared/ipc';
 import { layoutSchema } from '../shared/layout';
 import { detectClaude } from './agent/claude-detect';
-import { sendToSession } from './agent/sessions';
+import { interruptSession, sendToSession } from './agent/sessions';
+import { isExternalUrl } from './external-url';
 import { applyMenu } from './menu';
 import { removeRecent } from './projects/recents';
 import { settings } from './settings';
@@ -107,6 +115,10 @@ export function registerIpc(): void {
     // The renderer gate is only UI; an untrusted folder must never start a session.
     if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
     return sendToSession(event.sender, folder, z.string().min(1).parse(text));
+  });
+  listen(IpcChannel.InterruptAgent, (event) => interruptSession(event.sender));
+  listen(IpcChannel.OpenExternal, (_event, url: unknown) => {
+    if (isExternalUrl(url)) void shell.openExternal(url);
   });
   handle(IpcChannel.SetLanguage, async (_event, value: unknown) => {
     const language = z.enum(languages).parse(value);

@@ -9,6 +9,7 @@ import {
 
 interface SessionState extends Transcript {
   send(text: string): void;
+  interrupt(): void;
   receive(event: AgentEvent): void;
 }
 
@@ -22,6 +23,8 @@ export const useSession = create<SessionState>((set, get) => ({
       get().receive({ type: 'error', message });
     });
   },
+
+  interrupt: () => window.fidget.interruptAgent(),
 
   receive: (event) => set((state) => applyAgentEvent(state, event)),
 }));

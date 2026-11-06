@@ -1,34 +1,109 @@
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TranscriptItem } from '../../../shared/agent/transcript';
 import { useSession } from '../store/session';
+import { Markdown } from './Markdown';
 import { PromptBox } from './PromptBox';
 import styles from './SessionView.module.css';
+import { ThinkingRow } from './ThinkingRow';
+import { ToolRow } from './ToolRow';
+
+/** Within this distance of the end, the stream keeps following new output. */
+const FOLLOW_THRESHOLD_PX = 48;
+const ESTIMATED_ROW_PX = 40;
+const STREAM_PADDING_PX = 16;
+
+function Item({ item, streaming }: { item: TranscriptItem; streaming: boolean }) {
+  const { t } = useTranslation();
+  switch (item.kind) {
+    case 'user':
+      return <div className={styles.user}>{item.text}</div>;
+    case 'assistant':
+      return <Markdown text={item.text} streaming={streaming} />;
+    case 'thinking':
+      return <ThinkingRow text={item.text} durationMs={item.durationMs} />;
+    case 'tool':
+      return <ToolRow item={item} />;
+    case 'stopped':
+      return <div className={styles.stopped}>{t('session.stopped')}</div>;
+    case 'error':
+      return <div className={styles.error}>{item.text}</div>;
+  }
+}
 
 export function SessionView() {
   const { t } = useTranslation();
   const items = useSession((state) => state.items);
-  const status = useSession((state) => state.status);
+  const turnActive = useSession((state) => state.turnActive);
   const send = useSession((state) => state.send);
-  const endRef = useRef<HTMLDivElement>(null);
+  const interrupt = useSession((state) => state.interrupt);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ESTIMATED_ROW_PX,
+    getItemKey: (index) => items[index]?.id ?? index,
+    overscan: 8,
+    paddingStart: STREAM_PADDING_PX,
+    paddingEnd: STREAM_PADDING_PX,
+  });
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
-  }, [items]);
+    if (following.current && items.length > 0) {
+      virtualizer.scrollToIndex(items.length - 1, { align: 'end' });
+    }
+  }, [items, virtualizer]);
+
+  function handleScroll() {
+    const element = scrollRef.current;
+    if (!element) return;
+    const distance = element.scrollHeight - element.scrollTop - element.clientHeight;
+    following.current = distance < FOLLOW_THRESHOLD_PX;
+  }
+
+  const lastId = items.at(-1)?.id;
 
   return (
     <div className={styles.session}>
-      <div className={styles.scroll}>
-        <div className={styles.stream} role="log" aria-label={t('session.stream')}>
-          {items.length === 0 && <p className={styles.empty}>{t('session.empty')}</p>}
-          {items.map((item) => (
-            <div key={item.id} className={styles[item.kind]}>
-              {item.text}
-            </div>
-          ))}
-          <div ref={endRef} />
-        </div>
+      <div ref={scrollRef} className={styles.scroll} onScroll={handleScroll}>
+        {items.length === 0 ? (
+          <p className={styles.empty}>{t('session.empty')}</p>
+        ) : (
+          <div
+            className={styles.stream}
+            role="log"
+            aria-label={t('session.stream')}
+            ref={(element) => {
+              if (element) element.style.height = `${virtualizer.getTotalSize()}px`;
+            }}
+          >
+            {virtualizer.getVirtualItems().map((row) => {
+              const item = items[row.index];
+              if (!item) return null;
+              return (
+                <div
+                  key={row.key}
+                  ref={(element) => {
+                    if (!element) return;
+                    element.style.transform = `translateY(${row.start}px)`;
+                    virtualizer.measureElement(element);
+                  }}
+                  data-index={row.index}
+                  data-kind={item.kind}
+                  className={styles.row}
+                >
+                  <Item item={item} streaming={turnActive && item.id === lastId} />
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
-      <PromptBox disabled={status === 'running'} onSend={send} />
+      <PromptBox busy={turnActive} onSend={send} onStop={interrupt} />
     </div>
   );
 }

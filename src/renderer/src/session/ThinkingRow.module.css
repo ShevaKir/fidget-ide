@@ -1,0 +1,23 @@
+.row {
+  font-size: var(--text-sm);
+}
+
+.summary {
+  padding: 3px 0;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font: inherit;
+}
+
+.summary:hover {
+  color: var(--text-muted);
+}
+
+.text {
+  margin: 2px 0 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-control);
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}

@@ -8,6 +8,8 @@ export interface SessionOptions {
 
 export interface SessionHandle {
   send(text: string): void;
+  /** Cancels the current turn and keeps the session alive. */
+  interrupt(): void;
   stop(): void;
 }
 

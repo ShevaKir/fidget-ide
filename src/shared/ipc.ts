@@ -13,6 +13,8 @@ export const IpcChannel = {
   SaveLayout: 'layout:save',
   GetClaude: 'agent:get-claude',
   SendToAgent: 'agent:send',
+  InterruptAgent: 'agent:interrupt',
+  OpenExternal: 'app:open-external',
   AgentEvent: 'agent:event',
   SetLanguage: 'settings:set-language',
   LanguageChanged: 'settings:language-changed',
@@ -52,6 +54,8 @@ export interface FidgetApi {
   saveLayout(layout: Layout): void;
   getClaude(): Promise<ClaudeInstall | null>;
   sendToAgent(text: string): Promise<void>;
+  interruptAgent(): void;
+  openExternal(url: string): void;
   onAgentEvent(listener: (event: AgentEvent) => void): () => void;
   setLanguage(language: Language): Promise<void>;
   onLanguageChanged(listener: (language: Language) => void): () => void;

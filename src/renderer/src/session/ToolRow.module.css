@@ -1,0 +1,82 @@
+.row {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 3px 0;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font: inherit;
+  text-align: left;
+}
+
+.summary:hover {
+  color: var(--text-muted);
+}
+
+.target {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ok {
+  flex: none;
+  color: var(--status-running);
+}
+
+.failed {
+  flex: none;
+  color: var(--status-error);
+}
+
+.running {
+  flex: none;
+  color: var(--accent);
+  fill: currentcolor;
+}
+
+.status {
+  color: var(--accent);
+}
+
+.added {
+  color: var(--git-added);
+}
+
+.removed {
+  color: var(--git-deleted);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 2px 0 6px 20px;
+}
+
+.details pre {
+  max-height: 320px;
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  color: var(--text-faint);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+}

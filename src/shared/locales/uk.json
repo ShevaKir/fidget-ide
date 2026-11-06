@@ -19,7 +19,16 @@
     "stream": "Потік сесії",
     "empty": "Запитай агента про цей проєкт.",
     "promptPlaceholder": "Напиши агенту…",
-    "promptLabel": "Повідомлення агенту"
+    "promptLabel": "Повідомлення агенту",
+    "stop": "Зупинити",
+    "stopped": "Зупинено",
+    "thinking": "Думає",
+    "thinkingFor": "Думав {seconds} с",
+    "running": "виконується",
+    "input": "Вхід",
+    "output": "Вивід",
+    "hidden": "CLI приховує текст міркувань.",
+    "truncated": "Вивід скорочено до {count} символів."
   },
   "toolWindow": {
     "sessions": "Сесії",
