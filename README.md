@@ -1,6 +1,6 @@
 # Fidget IDE
 
-*Can't stop fidgeting with your agent.*
+_Can't stop fidgeting with your agent._
 
 A desktop GUI for your installed Claude Code. The live agent session sits at the center of the screen, surrounded by tool windows for context, memory, permissions, MCP, changes and Git.
 

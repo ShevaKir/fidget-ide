@@ -1,0 +1,33 @@
+body {
+  margin: 0;
+  background: #0c0d10;
+  color: #e6e8ec;
+  font:
+    13px/1.5 system-ui,
+    sans-serif;
+}
+
+.diagnostics {
+  padding: 24px;
+}
+
+.diagnostics h1 {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.diagnostics dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.diagnostics dt {
+  color: #8b93a1;
+}
+
+.diagnostics dd {
+  margin: 0;
+}

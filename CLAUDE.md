@@ -16,7 +16,17 @@ If a decision changes the spec or the order of work, record it in `docs/decision
 
 ## Commands
 
-No project yet. Add build, run and test commands here in stage 0.1.1.
+```sh
+npm run dev        # run the app with hot reload
+npm run build      # build into out/
+npm run preview    # run the production build
+npm run typecheck
+npm run lint
+npm run format
+npm test
+```
+
+Before finishing a stage, run `typecheck`, `lint`, `test` and `build`.
 
 ## Architecture
 
