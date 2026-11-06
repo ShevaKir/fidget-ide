@@ -1,0 +1,14 @@
+# Claude CLI fixtures
+
+Recorded from real `claude` 2.1.318 sessions in a throwaway project, then scrubbed.
+Each line is `{"dir":"in"|"out","msg":{...}}`: `in` was written to CLI stdin, `out` came from stdout.
+
+| File | Covers |
+|---|---|
+| `simple-partial.jsonl` | One reply with `--include-partial-messages` |
+| `multi-turn-allow.jsonl` | Several turns in one process, `can_use_tool` allow |
+| `always-allow-interrupt-control.jsonl` | Applying permission suggestions, interrupt, `set_permission_mode`, `set_model` |
+| `subagent-ask-user.jsonl` | Background subagent `task_*` events, `AskUserQuestion` |
+| `deny-image-context.jsonl` | Deny with a message, image input, `/context` |
+
+Scrubbing removes paths, names, hook output and the `init` fields that list personal plugins and MCP servers. Never add raw logs from `~/.claude/projects`: they hold account IDs and full conversations.
