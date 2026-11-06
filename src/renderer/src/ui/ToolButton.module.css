@@ -1,0 +1,77 @@
+.capsule {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 68px;
+  padding: 4px;
+  border-radius: var(--radius-capsule);
+  background: var(--bg-selected);
+}
+
+.button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 6px 2px;
+  border: none;
+  border-radius: var(--radius-capsule-inner);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.button:hover {
+  color: var(--text-primary);
+}
+
+.button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--bg-base);
+}
+
+.icon {
+  position: relative;
+  display: flex;
+}
+
+.label {
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* The outline separates the dot from both capsule and accent fills. */
+.indicator {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  outline: 2px solid var(--bg-selected);
+}
+
+.button[aria-pressed='true'] .indicator {
+  outline-color: var(--accent);
+}
+
+.waiting {
+  background: var(--status-waiting);
+}
+
+.error {
+  background: var(--status-error);
+}
+
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: var(--accent-badge);
+  color: var(--text-primary);
+  font-size: 9px;
+  line-height: 13px;
+}

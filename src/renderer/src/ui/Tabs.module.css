@@ -1,0 +1,56 @@
+.list {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-rail);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+}
+
+.tab[data-active='true'] {
+  border-bottom-color: var(--accent);
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.tab[data-active='true'] .trigger {
+  color: var(--text-primary);
+}
+
+/* Stays focusable while hidden, so keyboard users can still reach it. */
+.close {
+  display: flex;
+  margin-right: 8px;
+  margin-left: -8px;
+  padding: 2px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-faint);
+  opacity: 0;
+}
+
+.tab:hover .close,
+.tab[data-active='true'] .close,
+.close:focus-visible {
+  opacity: 1;
+}
+
+.close:hover {
+  color: var(--text-primary);
+}

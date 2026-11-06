@@ -1,0 +1,23 @@
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.running {
+  background: var(--status-running);
+}
+
+.waiting {
+  background: var(--status-waiting);
+}
+
+.done {
+  background: var(--status-done);
+}
+
+.error {
+  background: var(--status-error);
+}

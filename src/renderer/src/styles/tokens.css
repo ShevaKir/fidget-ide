@@ -1,0 +1,75 @@
+:root {
+  color-scheme: dark;
+
+  /* Background */
+  --bg-inset: #0a0b0e;
+  --bg-base: #0c0d10;
+  --bg-rail: #0e0f13;
+  --bg-panel: #111318;
+  --bg-input: #13151a;
+  --bg-selected: #1b1f27;
+
+  /* Borders */
+  --border-subtle: #1d2026;
+  --border: #22252c;
+  --border-control: #2a2e36;
+
+  /* Text */
+  --text-primary: #e6e8ec;
+  --text-secondary: #c4c9d2;
+  --text-muted: #a3aab7;
+  --text-faint: #8b93a1;
+  --text-disabled: #4a505c;
+
+  /* Accent */
+  --accent: #9db4ff;
+  --accent-strong: #c3d1ff;
+  --accent-bg: #1b2340;
+  --accent-badge: #3a4a78;
+
+  /* Status */
+  --status-running: #3fcf8e;
+  --status-running-text: #7fd9a8;
+  --status-running-bg: #102419;
+  --status-running-action: #1f3a2a;
+  --status-waiting: #f5a524;
+  --status-waiting-text: #f5c25b;
+  --status-waiting-bg: #2a2111;
+  --status-waiting-border: #5a4415;
+  --status-done: #5b9dff;
+  --status-error: #f2555a;
+  --status-error-text: #f2a0a3;
+  --status-error-bg: #2a1416;
+  --status-error-border: #5c2a2c;
+  --status-memory: #c3a6ff;
+  --status-memory-text: #e2d6ff;
+  --status-memory-bg: #1c1830;
+  --status-memory-border: #4a3c7a;
+  --status-memory-action: #3a2f63;
+
+  /* Git */
+  --git-modified: #e6c07a;
+  --git-added: #7fd9a8;
+  --git-deleted: #f2a0a3;
+
+  /* Context breakdown */
+  --ctx-system: #6b7280;
+  --ctx-instructions: #c3a6ff;
+  --ctx-files: #4f86e8;
+  --ctx-dialog: #5ec2b7;
+
+  /* Typography */
+  --font-ui: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-capsule: 16px;
+  --radius-capsule-inner: 12px;
+}

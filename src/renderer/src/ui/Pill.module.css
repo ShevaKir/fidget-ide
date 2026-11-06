@@ -1,0 +1,28 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-xs);
+}
+
+.neutral {
+  background: var(--bg-selected);
+  color: var(--text-secondary);
+}
+
+.running {
+  background: var(--status-running-bg);
+  color: var(--status-running-text);
+}
+
+.waiting {
+  background: var(--status-waiting-bg);
+  color: var(--status-waiting-text);
+}
+
+.error {
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
+}

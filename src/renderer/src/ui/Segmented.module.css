@@ -1,0 +1,19 @@
+.group {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.option {
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.option[aria-checked='true'] {
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+}

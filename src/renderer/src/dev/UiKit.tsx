@@ -1,0 +1,236 @@
+import {
+  Files,
+  Gauge,
+  GitBranch,
+  GitCompare,
+  MessageSquare,
+  Plus,
+  Square,
+  SquareTerminal,
+} from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { languages, type Language } from '../../../shared/i18n';
+import {
+  Button,
+  Dialog,
+  IconButton,
+  Input,
+  Menu,
+  MenuItem,
+  Pill,
+  SectionLabel,
+  Segmented,
+  StatusDot,
+  Tabs,
+  Textarea,
+  ToolButton,
+  ToolCapsule,
+  Tooltip,
+  type ButtonVariant,
+  type Status,
+} from '../ui';
+import styles from './UiKit.module.css';
+
+const statuses: Status[] = ['running', 'waiting', 'done', 'error'];
+const variants: ButtonVariant[] = ['primary', 'success', 'memory', 'danger', 'ghost', 'outline'];
+const pluralSamples = [1, 2, 5, 21];
+
+// Dev-only gallery. Sample content is not translated; real keys prove language switching.
+export function UiKit() {
+  const { t, i18n } = useTranslation();
+  const [mode, setMode] = useState('3d');
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <h1>UI kit</h1>
+        <Segmented<Language>
+          label={t('common.language')}
+          value={i18n.language as Language}
+          options={languages.map((language) => ({
+            value: language,
+            label: language.toUpperCase(),
+          }))}
+          onChange={(language) => void i18n.changeLanguage(language)}
+        />
+      </header>
+
+      <Section title="Status">
+        {statuses.map((status) => (
+          <span key={status} className={styles.item}>
+            <StatusDot status={status} />
+            {t(`status.${status}`)}
+          </span>
+        ))}
+      </Section>
+
+      <Section title="Plurals">
+        {pluralSamples.map((count) => (
+          <span key={count}>{t('session.count', { count })}</span>
+        ))}
+      </Section>
+
+      <Section title="Buttons">
+        {variants.map((variant) => (
+          <Button key={variant} variant={variant}>
+            {variant}
+          </Button>
+        ))}
+        <Button size="sm">small</Button>
+        <Button disabled>disabled</Button>
+        <Button variant="danger">
+          <Square size={12} aria-hidden />
+          Stop
+        </Button>
+      </Section>
+
+      <Section title="Icon buttons">
+        <IconButton aria-label="Default">
+          <MessageSquare size={17} aria-hidden />
+        </IconButton>
+        <IconButton aria-label="Pressed" pressed>
+          <Files size={17} aria-hidden />
+        </IconButton>
+        <IconButton aria-label="Waiting" indicator="waiting">
+          <MessageSquare size={17} aria-hidden />
+        </IconButton>
+        <IconButton aria-label="Error" indicator="error">
+          <GitBranch size={17} aria-hidden />
+        </IconButton>
+        <IconButton aria-label="Badge" badge={3}>
+          <Files size={17} aria-hidden />
+        </IconButton>
+        <IconButton aria-label="Disabled" disabled>
+          <Plus size={17} aria-hidden />
+        </IconButton>
+      </Section>
+
+      <Section title="Tool capsule (labels follow the language switch)">
+        <CapsuleSample />
+      </Section>
+
+      <Section title="Pills">
+        <Pill>Next task</Pill>
+        <Pill tone="running">
+          <StatusDot status="running" />
+          Changed by session
+        </Pill>
+        <Pill tone="waiting">1 waiting</Pill>
+        <Pill tone="error">Failed</Pill>
+      </Section>
+
+      <Section title="Section label">
+        <div className={styles.wide}>
+          <SectionLabel trailing="2 / 4">Plan</SectionLabel>
+        </div>
+      </Section>
+
+      <Section title="Tabs">
+        <TabSample />
+      </Section>
+
+      <Section title="Fields">
+        <div className={styles.wide}>
+          <Input aria-label="Input" placeholder="Input" />
+          <Textarea aria-label="Textarea" rows={2} placeholder="Textarea" />
+        </div>
+      </Section>
+
+      <Section title="Segmented">
+        <Segmented
+          label="Preview mode"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: '3d', label: '3D' },
+            { value: 'source', label: '3D + source' },
+            { value: 'diff', label: 'Before / after' },
+          ]}
+        />
+      </Section>
+
+      <Section title="Overlays">
+        <Menu trigger={<Button>Menu</Button>}>
+          <MenuItem>opus</MenuItem>
+          <MenuItem>sonnet</MenuItem>
+          <MenuItem disabled>haiku</MenuItem>
+        </Menu>
+        <Tooltip content="Tooltip text">
+          <Button>Tooltip</Button>
+        </Tooltip>
+        <Button onClick={() => setDialogOpen(true)}>Dialog</Button>
+        <Dialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          title="Dialog title"
+          description="Dialog description."
+        >
+          <div className={styles.row}>
+            <Button variant="primary" onClick={() => setDialogOpen(false)}>
+              {t('common.confirm')}
+            </Button>
+            <Button variant="ghost" onClick={() => setDialogOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+          </div>
+        </Dialog>
+      </Section>
+    </main>
+  );
+}
+
+function CapsuleSample() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState('inspector');
+  const items = [
+    { id: 'sessions', icon: MessageSquare, indicator: 'waiting' as const },
+    { id: 'files', icon: Files },
+    { id: 'inspector', icon: Gauge, indicator: 'error' as const },
+    { id: 'changes', icon: GitCompare, badge: 3 },
+    { id: 'git', icon: GitBranch },
+    { id: 'terminal', icon: SquareTerminal },
+  ];
+  return (
+    <ToolCapsule label="Tools">
+      {items.map(({ id, ...item }) => (
+        <ToolButton
+          key={id}
+          label={t(`toolWindow.${id}`)}
+          pressed={open === id}
+          onClick={() => setOpen(id)}
+          {...item}
+        />
+      ))}
+    </ToolCapsule>
+  );
+}
+
+function TabSample() {
+  const [tab, setTab] = useState('one');
+  return (
+    <div className={styles.wide}>
+      <Tabs
+        label="Open tabs"
+        activeId={tab}
+        onSelect={setTab}
+        onClose={() => undefined}
+        items={[
+          { id: 'one', label: 'Box preview', status: 'running', closable: true },
+          { id: 'two', label: 'Refactor loader', status: 'waiting', closable: true },
+          { id: 'three', label: 'box.stl', closable: true },
+        ]}
+      />
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className={styles.section}>
+      <h2>{title}</h2>
+      <div className={styles.row}>{children}</div>
+    </section>
+  );
+}

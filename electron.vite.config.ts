@@ -47,5 +47,7 @@ export default defineConfig({
   },
   renderer: {
     plugins: [react(), cspPlugin()],
+    // font-src forbids data: URIs, so fonts must stay as separate files.
+    build: { assetsInlineLimit: 0 },
   },
 });

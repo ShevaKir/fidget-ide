@@ -1,0 +1,35 @@
+{
+  "app": {
+    "name": "Fidget IDE"
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "language": "Language"
+  },
+  "status": {
+    "running": "Running",
+    "waiting": "Waiting for you",
+    "done": "Done",
+    "error": "Error"
+  },
+  "session": {
+    "count": "{count, plural, one {# session} other {# sessions}}"
+  },
+  "diagnostics": {
+    "electron": "Electron",
+    "platform": "Platform",
+    "claude": "claude",
+    "claudeNotFound": "not found",
+    "openKit": "Open UI kit"
+  },
+  "toolWindow": {
+    "sessions": "Sessions",
+    "files": "Files",
+    "inspector": "Under the hood",
+    "changes": "Changes",
+    "git": "Git",
+    "terminal": "Terminal"
+  }
+}

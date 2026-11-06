@@ -1,0 +1,35 @@
+{
+  "app": {
+    "name": "Fidget IDE"
+  },
+  "common": {
+    "close": "Закрити",
+    "cancel": "Скасувати",
+    "confirm": "Підтвердити",
+    "language": "Мова"
+  },
+  "status": {
+    "running": "Працює",
+    "waiting": "Чекає на тебе",
+    "done": "Готово",
+    "error": "Помилка"
+  },
+  "session": {
+    "count": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}"
+  },
+  "diagnostics": {
+    "electron": "Electron",
+    "platform": "Платформа",
+    "claude": "claude",
+    "claudeNotFound": "не знайдено",
+    "openKit": "Відкрити UI-кіт"
+  },
+  "toolWindow": {
+    "sessions": "Сесії",
+    "files": "Файли",
+    "inspector": "Під капотом",
+    "changes": "Зміни",
+    "git": "Git",
+    "terminal": "Термінал"
+  }
+}

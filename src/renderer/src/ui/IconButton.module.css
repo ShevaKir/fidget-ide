@@ -1,0 +1,55 @@
+.button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-faint);
+}
+
+.button:hover:enabled {
+  color: var(--text-primary);
+}
+
+.button:disabled {
+  color: var(--text-disabled);
+}
+
+.pressed,
+.pressed:hover:enabled {
+  background: var(--accent-bg);
+  color: var(--accent-strong);
+}
+
+.indicator {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.waiting {
+  background: var(--status-waiting);
+}
+
+.error {
+  background: var(--status-error);
+}
+
+.badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: var(--accent-badge);
+  color: var(--text-primary);
+  font-size: 9px;
+  line-height: 13px;
+}

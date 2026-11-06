@@ -41,6 +41,7 @@ Before finishing a stage, run `typecheck`, `lint`, `test` and `build`.
 
 - Electron: `contextIsolation`, no `nodeIntegration`, sandbox, strict CSP. The renderer gets no Node.js access; new capabilities are narrow preload methods.
 - No text in components, only i18n keys in `en.json` and `uk.json`, with ICU for plurals. Agent output is not translated. Russian is not a product language, even where mockups use it.
+- Write components as `export function`: the i18n lint rule does not check `export const X = () => ...`.
 - Colors and sizes come only from the tokens in [docs/design/ui-kit.md](docs/design/ui-kit.md). Semantics: green running, amber waiting, blue done, red error, purple instructions and memory.
 - Mockups in `docs/design/mockups/` are a reference for values, not code to copy. D-017 defines which one is canonical.
 - Each piece of information appears in one place. Only things that need action get a border.

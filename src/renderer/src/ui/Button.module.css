@@ -1,0 +1,58 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  white-space: nowrap;
+}
+
+.button:disabled {
+  opacity: 0.5;
+}
+
+.sm {
+  padding: 3px 8px;
+  font-size: var(--text-xs);
+}
+
+.md {
+  padding: 5px 10px;
+  font-size: var(--text-sm);
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--bg-base);
+  font-weight: 600;
+}
+
+.success {
+  background: var(--status-running-action);
+  color: var(--status-running-text);
+}
+
+.memory {
+  background: var(--status-memory-action);
+  color: var(--status-memory-text);
+}
+
+.danger {
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
+}
+
+.ghost {
+  color: var(--text-secondary);
+}
+
+.outline {
+  border-color: var(--border-control);
+  color: var(--text-primary);
+}
+
+.ghost:hover:enabled,
+.outline:hover:enabled {
+  background: var(--bg-selected);
+}

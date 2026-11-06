@@ -1,0 +1,14 @@
+.field {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font: inherit;
+  resize: none;
+}
+
+.field::placeholder {
+  color: var(--text-faint);
+}
