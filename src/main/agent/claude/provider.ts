@@ -2,6 +2,7 @@ import log from 'electron-log/main';
 import { execa } from 'execa';
 import { createInterface } from 'node:readline';
 import treeKill from 'tree-kill';
+import type { AgentCapabilities } from '../../../shared/agent/capabilities';
 import type { RequestResponse } from '../../../shared/agent/events';
 import type { ImageAttachment } from '../../../shared/ipc';
 import { detectClaude } from '../claude-detect';
@@ -29,6 +30,21 @@ function buildArgs({ sessionId, resume, mode, model }: SessionOptions): string[]
     ...(model ? ['--model', model] : []),
   ];
 }
+
+/** Facts recorded for CLI 2.1.318 in the 0.2.0 spike. */
+const CAPABILITIES: AgentCapabilities = {
+  contextBreakdown: true,
+  // TaskCreate and TaskUpdate are off in `-p` unless `--tools` lists every tool by hand.
+  taskList: false,
+  planDocument: true,
+  instructionFiles: true,
+  memoryEntries: true,
+  permissionReasons: true,
+  mcpStatus: true,
+  hookRuns: true,
+  settingsErrors: true,
+  liveUsage: true,
+};
 
 /** Plain text stays a string; images need content blocks. */
 export function toMessageContent(text: string, images: ImageAttachment[]): unknown {
@@ -165,4 +181,5 @@ export const claudeProvider: AgentProvider = {
   id: 'claude-code',
   detect: detectClaude,
   startSession,
+  capabilities: () => CAPABILITIES,
 };

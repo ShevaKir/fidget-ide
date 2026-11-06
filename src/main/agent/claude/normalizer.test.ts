@@ -171,6 +171,15 @@ describe('ClaudeNormalizer on recorded sessions', () => {
     ).toEqual([{ type: 'commands_changed', commands: ['compact'] }]);
   });
 
+  it.each(['inspector-queries-hooks-memory', 'permission-rules-diff-plan', 'task-tools'])(
+    'reads the 0.2.0 recording %s to its final turn',
+    (fixture) => {
+      const events = eventsFrom(fixture);
+      expect(events.filter((event) => event.type === 'turn_finished').length).toBeGreaterThan(0);
+      expect(events.some((event) => event.type === 'error')).toBe(false);
+    },
+  );
+
   it('ignores unknown messages', () => {
     const normalizer = new ClaudeNormalizer();
     expect(normalizer.normalize({ type: 'something_new' })).toEqual([]);

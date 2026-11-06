@@ -1,3 +1,4 @@
+import type { AgentCapabilities } from '../../shared/agent/capabilities';
 import type { AgentEvent, PermissionMode, RequestResponse } from '../../shared/agent/events';
 import type { ClaudeInstall, ImageAttachment } from '../../shared/ipc';
 
@@ -27,4 +28,5 @@ export interface AgentProvider {
   id: string;
   detect(): Promise<ClaudeInstall | null>;
   startSession(executable: string, options: SessionOptions): SessionHandle;
+  capabilities(): AgentCapabilities;
 }
