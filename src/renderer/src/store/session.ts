@@ -7,7 +7,7 @@ import {
   resolveRequest,
   type Transcript,
 } from '../../../shared/agent/transcript';
-import type { SessionEvent, SessionSummary } from '../../../shared/ipc';
+import type { ImageAttachment, SessionEvent, SessionSummary } from '../../../shared/ipc';
 
 const MAX_TITLE_LENGTH = 80;
 
@@ -16,6 +16,9 @@ export interface Session extends Transcript {
   title: string | null;
   model: string | null;
   draft: string;
+  draftImages: ImageAttachment[];
+  /** Prompts waiting for the current turn to end. */
+  queue: string[];
   /** Opened from history, so the first message resumes it. */
   resume: boolean;
 }
@@ -23,6 +26,10 @@ export interface Session extends Transcript {
 interface SessionsState {
   sessions: Record<string, Session>;
   history: SessionSummary[];
+  /** From any session of this window, so a new session can complete commands too. */
+  knownCommands: string[];
+  /** Newest first. */
+  promptHistory: string[];
   create(): string;
   discardIfEmpty(id: string): void;
   open(summary: SessionSummary): Promise<void>;
@@ -32,7 +39,13 @@ interface SessionsState {
   deleteFromHistory(id: string): Promise<void>;
   nextWaiting(currentId: string): string | undefined;
   setDraft(id: string, draft: string): void;
-  send(id: string, text: string): void;
+  addDraftImage(id: string, image: ImageAttachment): void;
+  removeDraftImage(id: string, index: number): void;
+  /** Sends the draft, or queues its text while a turn is running. */
+  submit(id: string): void;
+  editQueued(id: string, index: number): void;
+  removeQueued(id: string, index: number): void;
+  send(id: string, text: string, images?: ImageAttachment[]): void;
   interrupt(id: string): void;
   respond(id: string, requestId: string, response: RequestResponse): void;
   setMode(id: string, mode: PermissionMode): void;
@@ -41,7 +54,16 @@ interface SessionsState {
 }
 
 function newSession(id: string, transcript: Transcript = emptyTranscript): Session {
-  return { ...transcript, id, title: null, model: null, draft: '', resume: false };
+  return {
+    ...transcript,
+    id,
+    title: null,
+    model: null,
+    draft: '',
+    draftImages: [],
+    queue: [],
+    resume: false,
+  };
 }
 
 function without(sessions: Record<string, Session>, id: string): Record<string, Session> {
@@ -59,6 +81,8 @@ export const useSessions = create<SessionsState>((set, get) => {
   return {
     sessions: {},
     history: [],
+    knownCommands: [],
+    promptHistory: [],
 
     create: () => {
       const id = crypto.randomUUID();
@@ -119,19 +143,64 @@ export const useSessions = create<SessionsState>((set, get) => {
 
     setDraft: (id, draft) => update(id, (session) => ({ ...session, draft })),
 
-    send: (id, text) => {
+    addDraftImage: (id, image) =>
+      update(id, (session) => ({ ...session, draftImages: [...session.draftImages, image] })),
+
+    removeDraftImage: (id, index) =>
       update(id, (session) => ({
         ...session,
-        ...addUserMessage(session, crypto.randomUUID(), text),
-        title: session.title ?? text.slice(0, MAX_TITLE_LENGTH),
+        draftImages: session.draftImages.filter((_, item) => item !== index),
+      })),
+
+    submit: (id) => {
+      const session = get().sessions[id];
+      if (!session) return;
+      const text = session.draft.trim();
+      if (!text && session.draftImages.length === 0) return;
+
+      if (session.turnActive && session.draftImages.length === 0) {
+        update(id, (current) => ({ ...current, draft: '', queue: [...current.queue, text] }));
+      } else if (!session.turnActive) {
+        const images = session.draftImages;
+        update(id, (current) => ({ ...current, draft: '', draftImages: [] }));
+        get().send(id, text, images);
+      }
+      if (text) {
+        set((state) => ({
+          promptHistory: [text, ...state.promptHistory.filter((item) => item !== text)],
+        }));
+      }
+    },
+
+    editQueued: (id, index) =>
+      update(id, (session) => ({
+        ...session,
+        draft: session.queue[index] ?? session.draft,
+        queue: session.queue.filter((_, item) => item !== index),
+      })),
+
+    removeQueued: (id, index) =>
+      update(id, (session) => ({
+        ...session,
+        queue: session.queue.filter((_, item) => item !== index),
+      })),
+
+    send: (id, text, images = []) => {
+      const urls = images.map((image) => `data:${image.mediaType};base64,${image.data}`);
+      update(id, (session) => ({
+        ...session,
+        ...addUserMessage(session, crypto.randomUUID(), text, urls),
+        title: session.title ?? (text.slice(0, MAX_TITLE_LENGTH) || null),
       }));
       const session = get().sessions[id];
       if (!session) return;
       const { mode, model, resume } = session;
-      window.fidget.sendToAgent(id, text, { mode, model, resume }).catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
-        get().receive({ sessionId: id, event: { type: 'error', message } });
-      });
+      window.fidget
+        .sendToAgent(id, text, images, { mode, model, resume })
+        .catch((error: unknown) => {
+          const message = error instanceof Error ? error.message : String(error);
+          get().receive({ sessionId: id, event: { type: 'error', message } });
+        });
       update(id, (current) => ({ ...current, resume: false }));
     },
 
@@ -153,7 +222,18 @@ export const useSessions = create<SessionsState>((set, get) => {
     },
 
     receive: ({ sessionId, event }) => {
+      if (event.type === 'session_started' || event.type === 'commands_changed') {
+        if (event.commands.length > 0) set({ knownCommands: event.commands });
+      }
       update(sessionId, (session) => ({ ...session, ...applyAgentEvent(session, event) }));
+
+      // A failed turn holds the queue, so tasks do not run on top of a broken state.
+      const session = get().sessions[sessionId];
+      const next = session?.queue[0];
+      if (event.type === 'turn_finished' && session?.status !== 'error' && next !== undefined) {
+        update(sessionId, (current) => ({ ...current, queue: current.queue.slice(1) }));
+        get().send(sessionId, next);
+      }
     },
   };
 });

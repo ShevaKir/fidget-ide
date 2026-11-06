@@ -93,7 +93,17 @@
     "closeConfirm": "Stop and close",
     "deleteTitle": "Delete this session?",
     "deleteBody": "“{title}” will be removed from Claude Code history on this computer. This cannot be undone.",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "suggestions": "Suggestions",
+    "attachedImage": "Attached image",
+    "removeImage": "Remove image",
+    "attachImage": "Attach an image",
+    "imageRejected": "Only PNG, JPEG, GIF and WebP images up to 5 MB can be attached.",
+    "queueLabel": "Next in queue:",
+    "queueEdit": "Edit",
+    "queueRemove": "Remove from queue",
+    "newDescription": "Describe the task, or start empty and write later.",
+    "start": "Start"
   },
   "toolWindow": {
     "sessions": "Sessions",

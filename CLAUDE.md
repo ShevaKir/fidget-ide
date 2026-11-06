@@ -20,6 +20,7 @@ If a decision changes the spec or the order of work, record it in `docs/decision
 npm run dev        # run the app with hot reload
 npm run build      # build into out/
 npm run preview    # run the production build
+npm run dist       # unsigned local app in dist/
 npm run typecheck
 npm run lint
 npm run format

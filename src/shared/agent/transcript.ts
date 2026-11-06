@@ -32,7 +32,7 @@ export interface QuestionItem {
 }
 
 export type TranscriptItem =
-  | { kind: 'user'; id: string; text: string }
+  | { kind: 'user'; id: string; text: string; images?: string[] }
   | { kind: 'assistant'; id: string; text: string }
   | { kind: 'thinking'; id: string; text: string; durationMs?: number }
   | { kind: 'error'; id: string; text: string }
@@ -61,10 +61,17 @@ export const emptyTranscript: Transcript = {
   activeModel: null,
 };
 
-export function addUserMessage(state: Transcript, id: string, text: string): Transcript {
+export function addUserMessage(
+  state: Transcript,
+  id: string,
+  text: string,
+  images: string[] = [],
+): Transcript {
+  const item: TranscriptItem =
+    images.length > 0 ? { kind: 'user', id, text, images } : { kind: 'user', id, text };
   return {
     ...state,
-    items: [...state.items, { kind: 'user', id, text }],
+    items: [...state.items, item],
     status: 'running',
     turnActive: true,
   };
@@ -160,6 +167,7 @@ function settledStatus(state: Transcript): SessionStatus {
 export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcript {
   switch (event.type) {
     case 'session_started':
+    case 'commands_changed':
       return state;
 
     case 'assistant_delta':

@@ -2,7 +2,12 @@ import { app, type WebContents } from 'electron';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { PermissionMode, RequestResponse } from '../../shared/agent/events';
-import { IpcChannel, type SessionConfig, type SessionSummary } from '../../shared/ipc';
+import {
+  IpcChannel,
+  type ImageAttachment,
+  type SessionConfig,
+  type SessionSummary,
+} from '../../shared/ipc';
 import { settings } from '../settings';
 import { findProjectFolder, listSessions, loadTranscript } from './claude/history';
 import { claudeProvider } from './claude/provider';
@@ -59,6 +64,7 @@ export async function sendToSession(
   cwd: string,
   sessionId: string,
   text: string,
+  images: ImageAttachment[],
   config: SessionConfig,
 ): Promise<void> {
   if (running.has(sessionId) && !owned(contents, sessionId)) {
@@ -66,7 +72,7 @@ export async function sendToSession(
   }
   const handle =
     owned(contents, sessionId) ?? (await startSession(contents, cwd, sessionId, config));
-  handle.send(text);
+  handle.send(text, images);
 }
 
 export function interruptSession(contents: WebContents, sessionId: string): void {

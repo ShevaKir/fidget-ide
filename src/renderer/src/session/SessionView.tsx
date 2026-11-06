@@ -28,7 +28,14 @@ function Item({ item, sessionId, streaming, waiting }: ItemProps) {
   const { t } = useTranslation();
   switch (item.kind) {
     case 'user':
-      return <div className={styles.user}>{item.text}</div>;
+      return (
+        <div className={styles.user}>
+          {item.images?.map((url) => (
+            <img key={url.slice(-32)} className={styles.image} src={url} alt="" />
+          ))}
+          {item.text}
+        </div>
+      );
     case 'assistant':
       return <Markdown text={item.text} streaming={streaming} />;
     case 'thinking':
@@ -52,7 +59,6 @@ export function SessionView({ sessionId }: { sessionId: string }) {
   const { t } = useTranslation();
   const items = useSessions((state) => state.sessions[sessionId]?.items ?? NO_ITEMS);
   const turnActive = useSessions((state) => state.sessions[sessionId]?.turnActive ?? false);
-  const send = useSessions((state) => state.send);
   const interrupt = useSessions((state) => state.interrupt);
 
   usePermissionHotkeys(sessionId);
@@ -131,7 +137,6 @@ export function SessionView({ sessionId }: { sessionId: string }) {
         key={sessionId}
         sessionId={sessionId}
         busy={turnActive}
-        onSend={(text) => send(sessionId, text)}
         onStop={() => interrupt(sessionId)}
       />
     </div>

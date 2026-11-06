@@ -7,7 +7,7 @@ const request = {
 } as const;
 
 beforeEach(() => {
-  useSessions.setState({ sessions: {}, history: [] });
+  useSessions.setState({ sessions: {}, history: [], knownCommands: [], promptHistory: [] });
   vi.stubGlobal('window', {
     fidget: { sendToAgent: vi.fn(async () => undefined), renameSession: vi.fn() },
   });
@@ -64,6 +64,8 @@ describe('sessions', () => {
           title: 'old',
           model: null,
           draft: '',
+          draftImages: [],
+          queue: [],
           resume: true,
         },
       },
@@ -72,7 +74,58 @@ describe('sessions', () => {
     send(id, 'and more');
 
     const calls = vi.mocked(window.fidget.sendToAgent).mock.calls;
-    expect(calls.map((call) => call[2].resume)).toEqual([true, false]);
+    expect(calls.map((call) => call[3].resume)).toEqual([true, false]);
+  });
+
+  it('queues prompts during a turn and sends them in order', () => {
+    const { create, setDraft, submit, receive } = useSessions.getState();
+    const id = create();
+    const prompt = (text: string) => {
+      setDraft(id, text);
+      submit(id);
+    };
+    prompt('first');
+    prompt('second');
+    prompt('third');
+    expect(useSessions.getState().sessions[id]?.queue).toEqual(['second', 'third']);
+
+    receive({ sessionId: id, event: { type: 'turn_finished', outcome: 'success' } });
+    expect(useSessions.getState().sessions[id]?.queue).toEqual(['third']);
+    const sent = vi.mocked(window.fidget.sendToAgent).mock.calls.map((call) => call[1]);
+    expect(sent).toEqual(['first', 'second']);
+  });
+
+  it('holds the queue after a failed turn', () => {
+    const { create, setDraft, submit, receive } = useSessions.getState();
+    const id = create();
+    setDraft(id, 'first');
+    submit(id);
+    setDraft(id, 'second');
+    submit(id);
+    receive({
+      sessionId: id,
+      event: { type: 'turn_finished', outcome: 'error', message: 'boom' },
+    });
+    expect(useSessions.getState().sessions[id]?.queue).toEqual(['second']);
+    expect(window.fidget.sendToAgent).toHaveBeenCalledTimes(1);
+  });
+
+  it('remembers prompts newest first, without repeats', () => {
+    const { create, setDraft, submit, receive } = useSessions.getState();
+    const id = create();
+    for (const text of ['one', 'two', 'one']) {
+      setDraft(id, text);
+      submit(id);
+      receive({ sessionId: id, event: { type: 'turn_finished', outcome: 'success' } });
+    }
+    expect(useSessions.getState().promptHistory).toEqual(['one', 'two']);
+  });
+
+  it('keeps commands learned in any session', () => {
+    const { create, receive } = useSessions.getState();
+    const id = create();
+    receive({ sessionId: id, event: { type: 'commands_changed', commands: ['review'] } });
+    expect(useSessions.getState().knownCommands).toEqual(['review']);
   });
 
   it('drops an unused session but keeps a used one', () => {

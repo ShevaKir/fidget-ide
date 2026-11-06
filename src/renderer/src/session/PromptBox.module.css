@@ -7,6 +7,7 @@
 }
 
 .box {
+  position: relative;
   border: 1px solid var(--border-control);
   border-radius: var(--radius-lg);
   background: var(--bg-input);
@@ -42,4 +43,79 @@
   /* Fixed so the box does not jump when Stop appears. */
   height: 36px;
   padding: 0 6px 6px;
+}
+
+.suggestions {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  z-index: 2;
+  margin: 0 0 4px;
+  padding: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.suggestions button {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  padding: 3px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestions [aria-selected='true'] button {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px 0;
+}
+
+.image {
+  position: relative;
+}
+
+.image img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.image button {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: flex;
+  padding: 2px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.notice {
+  margin: 0;
+  padding: 0 14px 4px;
+  color: var(--status-error-text);
+  font-size: var(--text-xs);
 }

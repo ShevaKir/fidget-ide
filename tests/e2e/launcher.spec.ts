@@ -25,7 +25,7 @@ test('blocks an untrusted folder behind the trust screen', async () => {
 
   const refused = await project.evaluate(() =>
     window.fidget
-      .sendToAgent(crypto.randomUUID(), 'hi', { mode: 'manual', model: null, resume: false })
+      .sendToAgent(crypto.randomUUID(), 'hi', [], { mode: 'manual', model: null, resume: false })
       .then(
         () => false,
         () => true,

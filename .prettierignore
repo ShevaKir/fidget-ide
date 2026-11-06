@@ -4,4 +4,5 @@ dist/
 tests/fixtures/
 test-results/
 playwright-report/
+electron-builder.yml
 package-lock.json

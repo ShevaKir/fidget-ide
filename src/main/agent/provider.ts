@@ -1,5 +1,5 @@
 import type { AgentEvent, PermissionMode, RequestResponse } from '../../shared/agent/events';
-import type { ClaudeInstall } from '../../shared/ipc';
+import type { ClaudeInstall, ImageAttachment } from '../../shared/ipc';
 
 export interface SessionOptions {
   cwd: string;
@@ -13,7 +13,7 @@ export interface SessionOptions {
 }
 
 export interface SessionHandle {
-  send(text: string): void;
+  send(text: string, images: ImageAttachment[]): void;
   /** Cancels the current turn and keeps the session alive. */
   interrupt(): void;
   respond(requestId: string, response: RequestResponse): void;

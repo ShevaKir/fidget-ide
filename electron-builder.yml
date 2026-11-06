@@ -1,0 +1,12 @@
+appId: dev.fidget.ide
+productName: Fidget IDE
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+mac:
+  category: public.app-category.developer-tools
+  # Unsigned local build; signing is stage 1.0.4.
+  identity: null
+  target: dir

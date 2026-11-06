@@ -19,8 +19,9 @@ const api: FidgetApi = {
   closeSession: (sessionId) => ipcRenderer.send(IpcChannel.CloseSession, sessionId),
   deleteSession: (sessionId) => ipcRenderer.invoke(IpcChannel.DeleteSession, sessionId),
   copyResumeCommand: (sessionId) => ipcRenderer.invoke(IpcChannel.CopyResumeCommand, sessionId),
-  sendToAgent: (sessionId, text, config) =>
-    ipcRenderer.invoke(IpcChannel.SendToAgent, sessionId, text, config),
+  listProjectFiles: () => ipcRenderer.invoke(IpcChannel.ListProjectFiles),
+  sendToAgent: (sessionId, text, images, config) =>
+    ipcRenderer.invoke(IpcChannel.SendToAgent, sessionId, text, images, config),
   respondToAgent: (sessionId, requestId, response) =>
     ipcRenderer.send(IpcChannel.RespondToAgent, sessionId, requestId, response),
   setAgentMode: (sessionId, mode) => ipcRenderer.send(IpcChannel.SetAgentMode, sessionId, mode),

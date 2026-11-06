@@ -7,6 +7,7 @@ export const IpcChannel = {
   GetContext: 'window:get-context',
   CloseWindow: 'window:close',
   ListRecents: 'project:list-recents',
+  ListProjectFiles: 'project:list-files',
   RemoveRecent: 'project:remove-recent',
   OpenFolderDialog: 'project:open-folder-dialog',
   OpenProject: 'project:open',
@@ -46,6 +47,14 @@ export interface RecentProject {
   name: string;
   lastOpenedAt: number;
   missing: boolean;
+}
+
+export const imageTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
+
+export interface ImageAttachment {
+  mediaType: (typeof imageTypes)[number];
+  /** Base64 without the data URL prefix. */
+  data: string;
 }
 
 export interface SessionConfig {
@@ -89,7 +98,13 @@ export interface FidgetApi {
   closeSession(sessionId: string): void;
   deleteSession(sessionId: string): Promise<void>;
   copyResumeCommand(sessionId: string): Promise<void>;
-  sendToAgent(sessionId: string, text: string, config: SessionConfig): Promise<void>;
+  listProjectFiles(): Promise<string[]>;
+  sendToAgent(
+    sessionId: string,
+    text: string,
+    images: ImageAttachment[],
+    config: SessionConfig,
+  ): Promise<void>;
   respondToAgent(sessionId: string, requestId: string, response: RequestResponse): void;
   setAgentMode(sessionId: string, mode: PermissionMode): void;
   setAgentModel(sessionId: string, model: string | null): void;

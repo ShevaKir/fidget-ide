@@ -152,7 +152,10 @@ export function SessionsWindow() {
     setPending(null);
   }
 
-  const opened = Object.values(sessions);
+  const tabs = useLayout((state) => state.tabs);
+  const opened = Object.values(sessions).filter(
+    (session) => session.items.length > 0 || tabs.some((tab) => tab.id === session.id),
+  );
   const past = history.filter((summary) => !sessions[summary.id]);
 
   return (

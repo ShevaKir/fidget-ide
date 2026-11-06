@@ -93,7 +93,17 @@
     "closeConfirm": "Зупинити й закрити",
     "deleteTitle": "Видалити цю сесію?",
     "deleteBody": "«{title}» буде видалено з історії Claude Code на цьому компʼютері. Це не можна скасувати.",
-    "deleteConfirm": "Видалити"
+    "deleteConfirm": "Видалити",
+    "suggestions": "Підказки",
+    "attachedImage": "Прикріплене зображення",
+    "removeImage": "Прибрати зображення",
+    "attachImage": "Прикріпити зображення",
+    "imageRejected": "Можна прикріпити лише PNG, JPEG, GIF і WebP до 5 МБ.",
+    "queueLabel": "Далі в черзі:",
+    "queueEdit": "Змінити",
+    "queueRemove": "Прибрати з черги",
+    "newDescription": "Опиши задачу або почни порожню сесію.",
+    "start": "Почати"
   },
   "toolWindow": {
     "sessions": "Сесії",

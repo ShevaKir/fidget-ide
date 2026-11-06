@@ -1,6 +1,13 @@
 /** Provider-neutral session events. The UI never sees CLI-specific messages. */
 export type AgentEvent =
-  | { type: 'session_started'; sessionId: string; model: string; cliVersion: string }
+  | {
+      type: 'session_started';
+      sessionId: string;
+      model: string;
+      cliVersion: string;
+      commands: string[];
+    }
+  | { type: 'commands_changed'; commands: string[] }
   | { type: 'assistant_delta'; messageId: string; text: string }
   | { type: 'assistant_text'; messageId: string; text: string }
   | { type: 'thinking'; messageId: string; text: string; durationMs?: number }

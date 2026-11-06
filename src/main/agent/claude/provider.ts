@@ -3,6 +3,7 @@ import { execa } from 'execa';
 import { createInterface } from 'node:readline';
 import treeKill from 'tree-kill';
 import type { RequestResponse } from '../../../shared/agent/events';
+import type { ImageAttachment } from '../../../shared/ipc';
 import { detectClaude } from '../claude-detect';
 import type { AgentProvider, SessionHandle, SessionOptions } from '../provider';
 import { ClaudeNormalizer, type PendingRequest } from './normalizer';
@@ -27,6 +28,16 @@ function buildArgs({ sessionId, resume, mode, model }: SessionOptions): string[]
     mode,
     ...(model ? ['--model', model] : []),
   ];
+}
+
+/** Plain text stays a string; images need content blocks. */
+export function toMessageContent(text: string, images: ImageAttachment[]): unknown {
+  if (images.length === 0) return text;
+  const blocks = images.map((image) => ({
+    type: 'image',
+    source: { type: 'base64', media_type: image.mediaType, data: image.data },
+  }));
+  return text ? [{ type: 'text', text }, ...blocks] : blocks;
 }
 
 /** Builds the CLI's answer to a `can_use_tool` request. */
@@ -114,8 +125,8 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   });
 
   return {
-    send(text) {
-      const message = { role: 'user', content: text };
+    send(text, images) {
+      const message = { role: 'user', content: toMessageContent(text, images) };
       write({ type: 'user', message, parent_tool_use_id: null, session_id: '' });
     },
     interrupt() {

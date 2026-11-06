@@ -1,6 +1,8 @@
 import { Layers, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands } from '../commands';
+import { NewSessionDialog } from '../session/NewSessionDialog';
 import { selectWaitingCount, useSessions } from '../store/session';
 import { Button, StatusDot } from '../ui';
 import styles from './AppHeader.module.css';
@@ -13,6 +15,8 @@ interface AppHeaderProps {
 export function AppHeader({ projectName, projectPath }: AppHeaderProps) {
   const { t } = useTranslation();
   const waiting = useSessions(selectWaitingCount);
+  const create = useSessions((state) => state.create);
+  const [draftSession, setDraftSession] = useState<string | null>(null);
 
   return (
     <header className={styles.header}>
@@ -31,10 +35,13 @@ export function AppHeader({ projectName, projectPath }: AppHeaderProps) {
           {t('session.waitingCount', { count: waiting })}
         </button>
       )}
-      <Button onClick={() => commands.execute('session.new')}>
+      <Button onClick={() => setDraftSession(create())}>
         <Plus size={14} aria-hidden />
         {t('session.new')}
       </Button>
+      {draftSession && (
+        <NewSessionDialog sessionId={draftSession} onClose={() => setDraftSession(null)} />
+      )}
     </header>
   );
 }

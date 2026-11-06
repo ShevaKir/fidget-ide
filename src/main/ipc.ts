@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { permissionModes } from '../shared/agent/events';
 import { languages, resolveLanguage, type Language } from '../shared/i18n';
 import {
+  imageTypes,
   IpcChannel,
   type ClaudeInstall,
   type RecentProject,
@@ -33,6 +34,7 @@ import {
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
 import { applyMenu } from './menu';
+import { listProjectFiles } from './projects/files';
 import { removeRecent } from './projects/recents';
 import { settings } from './settings';
 import {
@@ -49,6 +51,10 @@ const modelSchema = z
   .string()
   .regex(/^[a-z0-9][a-z0-9.-]*$/)
   .nullable();
+const MAX_BASE64_IMAGE_LENGTH = 8 * 1024 * 1024;
+const imagesSchema = z.array(
+  z.object({ mediaType: z.enum(imageTypes), data: z.string().max(MAX_BASE64_IMAGE_LENGTH) }),
+);
 // Becomes a file name and a CLI argument.
 const sessionIdSchema = z.uuid();
 const sessionConfigSchema = z.object({
@@ -160,18 +166,23 @@ export function registerIpc(): void {
     const id = sessionIdSchema.parse(sessionId);
     clipboard.writeText(`cd ${JSON.stringify(requireProject(event))} && claude --resume ${id}`);
   });
-  handle(IpcChannel.SendToAgent, (event, sessionId: unknown, text: unknown, config: unknown) => {
-    const folder = requireProject(event);
-    // The renderer gate is only UI; an untrusted folder must never start a session.
-    if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
-    return sendToSession(
-      event.sender,
-      folder,
-      sessionIdSchema.parse(sessionId),
-      z.string().min(1).parse(text),
-      sessionConfigSchema.parse(config),
-    );
-  });
+  handle(IpcChannel.ListProjectFiles, (event) => listProjectFiles(requireProject(event)));
+  handle(
+    IpcChannel.SendToAgent,
+    (event, sessionId: unknown, text: unknown, images: unknown, config: unknown) => {
+      const folder = requireProject(event);
+      // The renderer gate is only UI; an untrusted folder must never start a session.
+      if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
+      return sendToSession(
+        event.sender,
+        folder,
+        sessionIdSchema.parse(sessionId),
+        z.string().parse(text),
+        imagesSchema.parse(images),
+        sessionConfigSchema.parse(config),
+      );
+    },
+  );
   listen(IpcChannel.InterruptAgent, (event, sessionId: unknown) => {
     interruptSession(event.sender, sessionIdSchema.parse(sessionId));
   });

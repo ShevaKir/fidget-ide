@@ -1,0 +1,42 @@
+.queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: var(--text-sm);
+}
+
+.label {
+  color: var(--text-faint);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 280px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-selected);
+}
+
+.text {
+  overflow: hidden;
+  padding: 2px 2px 2px 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  display: flex;
+  padding: 4px 6px 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+}
+
+.remove:hover {
+  color: var(--text-primary);
+}

@@ -7,6 +7,13 @@ const initMessage = z.object({
   session_id: z.string(),
   model: z.string(),
   claude_code_version: z.string(),
+  slash_commands: z.array(z.string()).optional(),
+});
+
+const commandsChanged = z.object({
+  type: z.literal('system'),
+  subtype: z.literal('commands_changed'),
+  commands: z.array(z.object({ name: z.string() })),
 });
 
 const messageStart = z.object({
@@ -171,8 +178,14 @@ export class ClaudeNormalizer {
           sessionId: init.data.session_id,
           model: init.data.model,
           cliVersion: init.data.claude_code_version,
+          commands: init.data.slash_commands ?? [],
         },
       ];
+    }
+
+    const changed = commandsChanged.safeParse(message);
+    if (changed.success) {
+      return [{ type: 'commands_changed', commands: changed.data.commands.map((c) => c.name) }];
     }
 
     const permission = canUseTool.safeParse(message);

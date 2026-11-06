@@ -151,6 +151,26 @@ describe('ClaudeNormalizer on recorded sessions', () => {
     expect(request).toMatchObject({ toolUseId: tool?.id });
   });
 
+  it('reads the slash commands', () => {
+    const normalizer = new ClaudeNormalizer();
+    const init = {
+      type: 'system',
+      subtype: 'init',
+      session_id: 's',
+      model: 'm',
+      claude_code_version: '1',
+      slash_commands: ['review'],
+    };
+    expect(normalizer.normalize(init)[0]).toMatchObject({ commands: ['review'] });
+    expect(
+      normalizer.normalize({
+        type: 'system',
+        subtype: 'commands_changed',
+        commands: [{ name: 'compact', description: 'x' }],
+      }),
+    ).toEqual([{ type: 'commands_changed', commands: ['compact'] }]);
+  });
+
   it('ignores unknown messages', () => {
     const normalizer = new ClaudeNormalizer();
     expect(normalizer.normalize({ type: 'something_new' })).toEqual([]);

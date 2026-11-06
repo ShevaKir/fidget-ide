@@ -33,6 +33,11 @@ function controls(harness: Harness) {
     .map((message) => message?.['request'] as unknown as Record<string, unknown>);
 }
 
+async function newSession(page: Page) {
+  await page.getByRole('button', { name: 'New session', exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+}
+
 async function send(page: Page, text: string) {
   const prompt = page.getByRole('textbox', { name: 'Message to agent' });
   await prompt.fill(text);
@@ -439,7 +444,7 @@ test.describe('several sessions', () => {
 
     await send(page, 'first task');
     await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
-    await page.getByRole('button', { name: 'New session', exact: true }).click();
+    await newSession(page);
     await send(page, 'second task');
     await expect(stream(page).getByText('second task')).toBeVisible();
     await expect(stream(page).getByText('first task')).toBeHidden();
@@ -460,7 +465,7 @@ test.describe('several sessions', () => {
     await send(page, 'needs approval');
     await expect(page.getByRole('region', { name: 'Allow Bash?' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'New session', exact: true }).click();
+    await newSession(page);
     await expect(page.getByRole('region', { name: 'Allow Bash?' })).toBeHidden();
 
     const queue = page.getByRole('button', { name: '1 waiting for you' });
@@ -682,4 +687,147 @@ test('the prompt box keeps its height when Stop appears', async () => {
 
   expect((await box.boundingBox())?.height).toBe(before?.height);
   await app.close();
+});
+
+test.describe('prompt', () => {
+  const box = (page: Page) => page.getByRole('textbox', { name: 'Message to agent' });
+  const png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+  test('recalls earlier prompts with the arrow keys', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await send(page, 'earlier prompt');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+    await box(page).press('ArrowUp');
+    await expect(box(page)).toHaveValue('earlier prompt');
+    await box(page).press('ArrowDown');
+    await expect(box(page)).toHaveValue('');
+    await app.close();
+  });
+
+  test('mentions a project file', async () => {
+    const folder = harness.folder('a');
+    writeFileSync(path.join(folder, 'notes.md'), 'x');
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), folder);
+
+    await box(page).pressSequentially('see @not');
+    await expect(page.getByRole('option', { name: '@notes.md' })).toBeVisible();
+    await box(page).press('Enter');
+    await expect(box(page)).toHaveValue('see @notes.md ');
+    await expect(page.getByRole('listbox')).toBeHidden();
+    await app.close();
+  });
+
+  test('completes slash commands from the session', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'commands' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await send(page, 'ping');
+    await expect(stream(page).getByText('ready')).toBeVisible();
+
+    await box(page).pressSequentially('/rev');
+    await page.getByRole('option', { name: '/review' }).click();
+    await expect(box(page)).toHaveValue('/review ');
+    await app.close();
+  });
+
+  test('sends an attached image and rejects other files', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    const errors = trackPageErrors(page);
+    const input = page.locator('input[type=file]');
+
+    await input.setInputFiles({
+      name: 'a.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('x'),
+    });
+    await expect(page.getByText('Only PNG, JPEG')).toBeVisible();
+
+    await input.setInputFiles({
+      name: 'a.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(png, 'base64'),
+    });
+    await expect(page.getByRole('img', { name: 'Attached image' })).toBeVisible();
+    await send(page, 'what is this');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+    await expect(stream(page).locator('img')).toHaveCount(1);
+
+    const message = claudeLog(harness).find((entry) => entry['event'] === 'message');
+    const content = (message?.['message'] as unknown as { message: { content: unknown[] } }).message
+      .content;
+    expect(content).toEqual([
+      { type: 'text', text: 'what is this' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png } },
+    ]);
+    expect(errors).toEqual([]);
+    await app.close();
+  });
+
+  test('queues tasks while the agent works', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'slow' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    const queue = page.getByRole('list', { name: 'Next in queue:' });
+
+    await send(page, 'first');
+    await send(page, 'second');
+    await send(page, 'third');
+    await send(page, 'to remove');
+    await expect(queue.getByRole('listitem')).toHaveCount(3);
+
+    await queue
+      .getByRole('listitem')
+      .filter({ hasText: 'to remove' })
+      .getByRole('button', {
+        name: 'Remove from queue',
+      })
+      .click();
+
+    await expect(queue).toBeHidden({ timeout: 10_000 });
+    await expect
+      .poll(() =>
+        claudeLog(harness)
+          .filter((entry) => entry['event'] === 'message')
+          .map(
+            (entry) =>
+              (entry['message'] as unknown as { message: { content: string } }).message.content,
+          ),
+      )
+      .toEqual(['first', 'second', 'third']);
+    await app.close();
+  });
+
+  test('the new session dialog starts with the chosen options', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await page.getByRole('button', { name: 'New session', exact: true }).click();
+
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Model' }).click();
+    await page.getByRole('menuitem', { name: /^haiku/ }).click();
+    await dialog.getByRole('textbox').fill('from the dialog');
+    await dialog.getByRole('button', { name: 'Start' }).click();
+
+    await expect(stream(page).getByText('from the dialog')).toBeVisible();
+    await expect
+      .poll(() => claudeLog(harness).find((entry) => entry['event'] === 'spawn')?.['args'])
+      .toEqual(expect.arrayContaining(['--model', 'haiku']));
+    await app.close();
+  });
+
+  test('cancelling the dialog leaves no session behind', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await page.getByRole('button', { name: 'New session', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+
+    await expect(page.getByRole('tab')).toHaveCount(1);
+    await expect(
+      page.getByRole('region', { name: 'Sessions' }).getByRole('button', { name: /New session/ }),
+    ).toHaveCount(1);
+    await app.close();
+  });
 });

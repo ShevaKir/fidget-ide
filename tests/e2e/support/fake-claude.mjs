@@ -150,6 +150,26 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     askPermission('ExitPlanMode', { plan: '# The plan\n\nDo the thing.' }, undefined);
     return;
   }
+  if (mode === 'commands') {
+    emit({
+      type: 'system',
+      subtype: 'init',
+      session_id: 'fake',
+      model: 'fake',
+      claude_code_version: '9.9.9',
+      slash_commands: ['review', 'compact'],
+    });
+    assistantText('msg_ready', 'ready');
+    emit({ type: 'result', is_error: false, subtype: 'success' });
+    return;
+  }
+  if (mode === 'slow') {
+    setTimeout(() => {
+      assistantText(`msg_slow_${turn}`, `done ${turn}`);
+      emit({ type: 'result', is_error: false, subtype: 'success' });
+    }, 700);
+    return;
+  }
   if (mode === 'markdown') {
     assistantText('msg_md', markdownReply);
     emit({ type: 'result', is_error: false, subtype: 'success' });
