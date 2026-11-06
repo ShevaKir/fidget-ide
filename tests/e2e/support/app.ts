@@ -95,7 +95,7 @@ export async function openTrusted(
 ): Promise<Page> {
   const project = await openFromLauncher(app, launcher, folder);
   await project.getByRole('button', { name: 'Trust and open' }).click();
-  await project.getByRole('tablist').waitFor();
+  await project.getByRole('tablist', { name: 'Open tabs' }).waitFor();
   return project;
 }
 

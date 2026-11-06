@@ -39,6 +39,7 @@
 .toolbar {
   display: flex;
   align-items: center;
-  min-height: 36px;
-  padding: 4px 6px 6px;
+  /* Fixed so the box does not jump when Stop appears. */
+  height: 36px;
+  padding: 0 6px 6px;
 }

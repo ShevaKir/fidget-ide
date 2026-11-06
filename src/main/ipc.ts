@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   ipcMain,
   shell,
   type IpcMainEvent,
@@ -20,9 +21,13 @@ import {
 import { layoutSchema } from '../shared/layout';
 import { detectClaude } from './agent/claude-detect';
 import {
+  closeSession,
+  deleteSession,
   interruptSession,
+  loadSession,
   respondToRequest,
   sendToSession,
+  sessionHistory,
   setSessionMode,
   setSessionModel,
 } from './agent/sessions';
@@ -44,7 +49,13 @@ const modelSchema = z
   .string()
   .regex(/^[a-z0-9][a-z0-9.-]*$/)
   .nullable();
-const sessionConfigSchema = z.object({ mode: modeSchema, model: modelSchema });
+// Becomes a file name and a CLI argument.
+const sessionIdSchema = z.uuid();
+const sessionConfigSchema = z.object({
+  mode: modeSchema,
+  model: modelSchema,
+  resume: z.boolean(),
+});
 const responseSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('allow') }),
   z.object({ kind: z.literal('allowAlways') }),
@@ -131,26 +142,55 @@ export function registerIpc(): void {
     settings.saveLayout(requireProject(event), layoutSchema.parse(layout));
   });
   handle(IpcChannel.GetClaude, () => (claude ??= detectClaude()));
-  handle(IpcChannel.SendToAgent, (event, text: unknown, config: unknown) => {
+  handle(IpcChannel.ListSessions, (event) => sessionHistory(requireProject(event)));
+  handle(IpcChannel.LoadSession, (event, sessionId: unknown) =>
+    loadSession(requireProject(event), sessionIdSchema.parse(sessionId)),
+  );
+  handle(IpcChannel.RenameSession, (event, sessionId: unknown, title: unknown) => {
+    const name = z.string().trim().min(1).max(200).parse(title);
+    settings.renameSession(requireProject(event), sessionIdSchema.parse(sessionId), name);
+  });
+  listen(IpcChannel.CloseSession, (event, sessionId: unknown) => {
+    closeSession(event.sender, sessionIdSchema.parse(sessionId));
+  });
+  handle(IpcChannel.DeleteSession, (event, sessionId: unknown) =>
+    deleteSession(requireProject(event), sessionIdSchema.parse(sessionId)),
+  );
+  handle(IpcChannel.CopyResumeCommand, (event, sessionId: unknown) => {
+    const id = sessionIdSchema.parse(sessionId);
+    clipboard.writeText(`cd ${JSON.stringify(requireProject(event))} && claude --resume ${id}`);
+  });
+  handle(IpcChannel.SendToAgent, (event, sessionId: unknown, text: unknown, config: unknown) => {
     const folder = requireProject(event);
     // The renderer gate is only UI; an untrusted folder must never start a session.
     if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
     return sendToSession(
       event.sender,
       folder,
+      sessionIdSchema.parse(sessionId),
       z.string().min(1).parse(text),
       sessionConfigSchema.parse(config),
     );
   });
-  listen(IpcChannel.InterruptAgent, (event) => interruptSession(event.sender));
-  listen(IpcChannel.RespondToAgent, (event, requestId: unknown, response: unknown) => {
-    respondToRequest(event.sender, z.string().parse(requestId), responseSchema.parse(response));
+  listen(IpcChannel.InterruptAgent, (event, sessionId: unknown) => {
+    interruptSession(event.sender, sessionIdSchema.parse(sessionId));
   });
-  listen(IpcChannel.SetAgentMode, (event, mode: unknown) => {
-    setSessionMode(event.sender, modeSchema.parse(mode));
+  listen(
+    IpcChannel.RespondToAgent,
+    (event, sessionId: unknown, requestId: unknown, response: unknown) => {
+      respondToRequest(
+        event.sender,
+        sessionIdSchema.parse(sessionId),
+        z.string().parse(requestId),
+        responseSchema.parse(response),
+      );
+    },
+  );
+  listen(IpcChannel.SetAgentMode, (event, sessionId: unknown, mode: unknown) => {
+    setSessionMode(event.sender, sessionIdSchema.parse(sessionId), modeSchema.parse(mode));
   });
-  listen(IpcChannel.SetAgentModel, (event, model: unknown) => {
-    setSessionModel(event.sender, modelSchema.parse(model));
+  listen(IpcChannel.SetAgentModel, (event, sessionId: unknown, model: unknown) => {
+    setSessionModel(event.sender, sessionIdSchema.parse(sessionId), modelSchema.parse(model));
   });
   listen(IpcChannel.OpenExternal, (_event, url: unknown) => {
     if (isExternalUrl(url)) void shell.openExternal(url);

@@ -12,3 +12,35 @@
   flex: 1;
   min-height: 0;
 }
+
+.tabBar {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabBar > :first-child {
+  flex: 1;
+  min-width: 0;
+  border-bottom: none;
+}
+
+.tabBar > button {
+  align-self: center;
+  margin-right: 8px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+}
+
+.empty p {
+  margin: 0;
+}

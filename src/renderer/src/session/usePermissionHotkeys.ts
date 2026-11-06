@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useSession } from '../store/session';
+import { useSessions } from '../store/session';
 import { pendingRequest, requestPrimaryResponses } from './permissionActions';
 
 function isTyping(target: EventTarget | null): boolean {
@@ -8,12 +8,12 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /** Y, A and N answer the oldest open permission request, but never while typing (D-014). */
-export function usePermissionHotkeys(): void {
+export function usePermissionHotkeys(sessionId: string): void {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
-      const { items, respond } = useSession.getState();
-      const request = pendingRequest(items);
+      const { sessions, respond } = useSessions.getState();
+      const request = pendingRequest(sessions[sessionId]?.items ?? []);
       if (!request) return;
 
       // event.code stays the same on Ukrainian and other keyboard layouts.
@@ -26,10 +26,10 @@ export function usePermissionHotkeys(): void {
       if (!response) return;
 
       event.preventDefault();
-      respond(request.id, response);
+      respond(sessionId, request.id, response);
     }
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [sessionId]);
 }

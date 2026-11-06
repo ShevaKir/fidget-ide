@@ -54,16 +54,17 @@ describe('center tabs', () => {
     const { openTab } = useLayout.getState();
     openTab({ id: 'kit', kind: 'kit' });
     openTab({ id: 'kit', kind: 'kit' });
-    expect(useLayout.getState().tabs).toHaveLength(2);
+    expect(useLayout.getState().tabs).toHaveLength(1);
     expect(useLayout.getState().activeTabId).toBe('kit');
   });
 
   it('activates a neighbour after closing the active tab', () => {
     const { openTab, closeTab } = useLayout.getState();
-    openTab({ id: 'kit', kind: 'kit' });
-    closeTab('kit');
-    expect(useLayout.getState().activeTabId).toBe('welcome');
-    closeTab('welcome');
+    openTab({ id: 'one', kind: 'session' });
+    openTab({ id: 'two', kind: 'session' });
+    closeTab('two');
+    expect(useLayout.getState().activeTabId).toBe('one');
+    closeTab('one');
     expect(useLayout.getState().activeTabId).toBe('');
   });
 });

@@ -16,21 +16,19 @@ interface LayoutState extends Layout {
   closeTab(id: string): void;
 }
 
-const welcomeTab: CenterTab = { id: 'welcome', kind: 'welcome' };
-
 export const useLayout = create<LayoutState>((set) => ({
   openTools: { left: ['sessions'], right: ['inspector'] },
   panelLayouts: {},
-  tabs: [welcomeTab],
-  activeTabId: welcomeTab.id,
+  tabs: [],
+  activeTabId: '',
 
   restore: (layout, knownTools) =>
     set({
-      ...layout,
       openTools: {
         left: layout.openTools.left.filter((id) => knownTools.has(id)),
         right: layout.openTools.right.filter((id) => knownTools.has(id)),
       },
+      panelLayouts: layout.panelLayouts,
     }),
 
   setPanelLayout: (key, value) =>
@@ -71,16 +69,9 @@ export const useLayout = create<LayoutState>((set) => ({
 const SAVE_DELAY_MS = 200;
 
 function snapshot(): Layout {
-  const { openTools, panelLayouts, tabs, activeTabId } = useLayout.getState();
-  // The dev-only UI kit tab must not survive into the next launch.
-  const savedTabs = tabs.filter((tab) => tab.kind !== 'kit');
-  const activeSaved = savedTabs.some((tab) => tab.id === activeTabId);
-  return {
-    openTools,
-    panelLayouts,
-    tabs: savedTabs,
-    activeTabId: activeSaved ? activeTabId : (savedTabs[0]?.id ?? ''),
-  };
+  const { openTools, panelLayouts } = useLayout.getState();
+  // Session tabs need their process, so a new launch starts from the history instead.
+  return { openTools, panelLayouts, tabs: [], activeTabId: '' };
 }
 
 /** Saves the layout after changes and when the window closes. Returns a disconnect function. */

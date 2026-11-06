@@ -1,14 +1,17 @@
 .list {
   display: flex;
   align-items: stretch;
-  overflow-x: auto;
+  overflow: auto hidden;
   border-bottom: 1px solid var(--border);
+  /* Tabs scroll with the wheel or trackpad; a visible bar would cover their labels. */
+  scrollbar-width: none;
 }
 
 .tab {
   display: flex;
+  flex: none;
   align-items: center;
-  margin-bottom: -1px;
+  max-width: 220px;
   border-bottom: 2px solid transparent;
 }
 
@@ -20,11 +23,17 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   padding: 8px 14px;
   border: none;
   background: transparent;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tab[data-active='true'] .trigger {
@@ -34,6 +43,7 @@
 /* Stays focusable while hidden, so keyboard users can still reach it. */
 .close {
   display: flex;
+  flex: none;
   margin-right: 8px;
   margin-left: -8px;
   padding: 2px;

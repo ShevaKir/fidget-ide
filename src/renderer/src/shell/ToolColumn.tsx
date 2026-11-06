@@ -31,8 +31,14 @@ export function ToolColumn({ side }: { side: ToolSide }) {
           {index > 0 && <Separator className={styles.separator} />}
           <Panel id={window.id} minSize="80px">
             <section aria-label={t(`toolWindow.${window.id}`)} className={styles.window}>
-              <SectionLabel>{t(`toolWindow.${window.id}`)}</SectionLabel>
-              <p className={styles.stub}>{t('shell.comingIn', { version: window.version })}</p>
+              {window.component ? (
+                <window.component />
+              ) : (
+                <>
+                  <SectionLabel>{t(`toolWindow.${window.id}`)}</SectionLabel>
+                  <p className={styles.stub}>{t('shell.comingIn', { version: window.version })}</p>
+                </>
+              )}
             </section>
           </Panel>
         </Fragment>

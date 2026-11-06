@@ -8,14 +8,17 @@ import {
   SquareTerminal,
   type LucideIcon,
 } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { SessionsWindow } from '../session/SessionsWindow';
 import type { ToolSide } from '../store/layout';
 
 export interface ToolWindow {
   id: string;
   side: ToolSide;
   icon: LucideIcon;
-  /** Roadmap version where the real window arrives. */
+  /** Roadmap version where the real window arrives; used by the placeholder. */
   version: string;
+  component?: ComponentType;
 }
 
 const registry: ToolWindow[] = [];
@@ -31,7 +34,13 @@ export function toolWindowsFor(side: ToolSide): ToolWindow[] {
   return registry.filter((window) => window.side === side);
 }
 
-registerToolWindow({ id: 'sessions', side: 'left', icon: MessageSquare, version: '0.1' });
+registerToolWindow({
+  id: 'sessions',
+  side: 'left',
+  icon: MessageSquare,
+  version: '0.1',
+  component: SessionsWindow,
+});
 registerToolWindow({ id: 'files', side: 'left', icon: Files, version: '0.2' });
 registerToolWindow({ id: 'inspector', side: 'right', icon: Gauge, version: '0.2' });
 registerToolWindow({ id: 'changes', side: 'right', icon: GitCompare, version: '0.2' });

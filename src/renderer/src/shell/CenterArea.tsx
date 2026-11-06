@@ -1,18 +1,21 @@
-import { lazy, Suspense } from 'react';
-import type { SessionStatus } from '../../../shared/agent/events';
+import { Terminal } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands } from '../commands';
 import { SessionView } from '../session/SessionView';
-import { useSession } from '../store/session';
 import { useLayout, type CenterTab } from '../store/layout';
-import { Tabs, type Status } from '../ui';
+import { useSessions, type Session } from '../store/session';
+import { Button, Tabs } from '../ui';
 import styles from './CenterArea.module.css';
+
+const COPIED_NOTICE_MS = 2000;
 
 const UiKit = import.meta.env.DEV
   ? lazy(() => import('../dev/UiKit').then((module) => ({ default: module.UiKit })))
   : null;
 
 function TabContent({ tab }: { tab: CenterTab | undefined }) {
+  const { t } = useTranslation();
   if (tab?.kind === 'kit' && UiKit) {
     return (
       <Suspense>
@@ -20,37 +23,80 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
       </Suspense>
     );
   }
-  if (!tab) return null;
-  return <SessionView />;
+  if (tab) return <SessionView key={tab.id} sessionId={tab.id} />;
+  return (
+    <div className={styles.empty}>
+      <p>{t('session.noTabs')}</p>
+      <Button variant="primary" onClick={() => commands.execute('session.new')}>
+        {t('session.new')}
+      </Button>
+    </div>
+  );
 }
 
-function tabStatus(status: SessionStatus): { status?: Status } {
-  return status === 'idle' ? {} : { status };
+function tabItem(tab: CenterTab, session: Session | undefined, fallback: string) {
+  const status = session?.status;
+  return {
+    id: tab.id,
+    label: session?.title ?? fallback,
+    ...(session?.title ? { title: session.title } : {}),
+    closable: true,
+    ...(status && status !== 'idle' ? { status } : {}),
+  };
+}
+
+function ContinueInTerminal({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), COPIED_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => void window.fidget.copyResumeCommand(sessionId).then(() => setCopied(true))}
+    >
+      <Terminal size={12} aria-hidden />
+      {copied ? t('session.commandCopied') : t('session.continueInTerminal')}
+    </Button>
+  );
 }
 
 export function CenterArea() {
   const { t } = useTranslation();
   const tabs = useLayout((state) => state.tabs);
   const activeTabId = useLayout((state) => state.activeTabId);
-  const status = useSession((state) => state.status);
+  const sessions = useSessions((state) => state.sessions);
+  const active = tabs.find((tab) => tab.id === activeTabId);
+  const showContinue = active?.kind === 'session' && (sessions[active.id]?.items.length ?? 0) > 0;
 
   return (
     <main className={styles.center}>
       {tabs.length > 0 && (
-        <Tabs
-          label={t('shell.openTabs')}
-          activeId={activeTabId}
-          items={tabs.map((tab) => ({
-            id: tab.id,
-            label: t(`shell.tab.${tab.kind}`),
-            ...(tab.kind === 'kit' ? { closable: true } : tabStatus(status)),
-          }))}
-          onSelect={(id) => commands.execute('tab.activate', { id })}
-          onClose={(id) => commands.execute('tab.close', { id })}
-        />
+        <div className={styles.tabBar}>
+          <Tabs
+            label={t('shell.openTabs')}
+            activeId={activeTabId}
+            items={tabs.map((tab) =>
+              tabItem(
+                tab,
+                sessions[tab.id],
+                t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
+              ),
+            )}
+            onSelect={(id) => commands.execute('tab.activate', { id })}
+            onClose={(id) => commands.execute('tab.close', { id })}
+          />
+          {showContinue && <ContinueInTerminal sessionId={active.id} />}
+        </div>
       )}
       <div className={styles.content}>
-        <TabContent tab={tabs.find((tab) => tab.id === activeTabId)} />
+        <TabContent tab={active} />
       </div>
     </main>
   );

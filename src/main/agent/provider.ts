@@ -3,9 +3,13 @@ import type { ClaudeInstall } from '../../shared/ipc';
 
 export interface SessionOptions {
   cwd: string;
+  /** Chosen by Fidget for new sessions, so the id is known before the process starts. */
+  sessionId: string;
+  resume: boolean;
   mode: PermissionMode;
   model: string | null;
   onEvent(event: AgentEvent): void;
+  onExit(): void;
 }
 
 export interface SessionHandle {

@@ -24,10 +24,12 @@ test('blocks an untrusted folder behind the trust screen', async () => {
   await expect(project.getByRole('tablist')).toBeHidden();
 
   const refused = await project.evaluate(() =>
-    window.fidget.sendToAgent('hi', { mode: 'manual', model: null }).then(
-      () => false,
-      () => true,
-    ),
+    window.fidget
+      .sendToAgent(crypto.randomUUID(), 'hi', { mode: 'manual', model: null, resume: false })
+      .then(
+        () => false,
+        () => true,
+      ),
   );
   expect(refused).toBe(true);
   await app.close();

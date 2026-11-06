@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ProjectInfo } from '../../../shared/ipc';
 import { connectLayoutPersistence, useLayout } from '../store/layout';
-import { useSession } from '../store/session';
+import { commands } from '../commands';
+import { useSessions } from '../store/session';
 import { AppShell } from './AppShell';
 import { TrustGate } from './TrustGate';
 import { toolWindowsFor } from './toolWindows';
@@ -17,10 +18,20 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     document.title = project.name;
     if (project.layout) useLayout.getState().restore(project.layout, knownToolIds());
     const disconnectLayout = connectLayoutPersistence();
-    const disconnectAgent = window.fidget.onAgentEvent(useSession.getState().receive);
+    if (useLayout.getState().tabs.length === 0) commands.execute('session.new');
+    const disconnectAgent = window.fidget.onAgentEvent(useSessions.getState().receive);
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.ctrlKey && event.key === 'Tab') {
+        event.preventDefault();
+        commands.execute('session.focusNextWaiting');
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+
     return () => {
       disconnectLayout();
       disconnectAgent();
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [project]);
 

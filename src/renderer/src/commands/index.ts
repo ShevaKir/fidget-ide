@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { languages } from '../../../shared/i18n';
 import { useLayout } from '../store/layout';
+import { useSessions } from '../store/session';
 import { CommandRegistry } from './registry';
 
 export const commands = new CommandRegistry();
@@ -29,7 +30,40 @@ commands.register({
 commands.register({
   id: 'tab.close',
   params: z.object({ id: z.string() }),
-  run: ({ id }) => layout().closeTab(id),
+  run: ({ id }) => {
+    layout().closeTab(id);
+    useSessions.getState().discardIfEmpty(id);
+  },
+});
+
+commands.register({
+  id: 'session.new',
+  params: z.undefined(),
+  run: () => layout().openTab({ id: useSessions.getState().create(), kind: 'session' }),
+});
+
+commands.register({
+  id: 'session.close',
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => {
+    layout().closeTab(id);
+    useSessions.getState().close(id);
+  },
+});
+
+commands.register({
+  id: 'session.focus',
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => layout().openTab({ id, kind: 'session' }),
+});
+
+commands.register({
+  id: 'session.focusNextWaiting',
+  params: z.undefined(),
+  run: () => {
+    const id = useSessions.getState().nextWaiting(layout().activeTabId);
+    if (id) layout().openTab({ id, kind: 'session' });
+  },
 });
 
 commands.register({

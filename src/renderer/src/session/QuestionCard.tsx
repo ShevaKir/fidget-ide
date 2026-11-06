@@ -2,7 +2,7 @@ import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Question } from '../../../shared/agent/events';
 import type { QuestionItem } from '../../../shared/agent/transcript';
-import { useSession } from '../store/session';
+import { useSessions } from '../store/session';
 import { Button, Input } from '../ui';
 import styles from './RequestCard.module.css';
 
@@ -54,9 +54,14 @@ function QuestionField({ question, selected, custom, onSelect, onCustom }: Quest
   );
 }
 
-export const QuestionCard = memo(function QuestionCard({ item }: { item: QuestionItem }) {
+interface QuestionCardProps {
+  item: QuestionItem;
+  sessionId: string;
+}
+
+export const QuestionCard = memo(function QuestionCard({ item, sessionId }: QuestionCardProps) {
   const { t } = useTranslation();
-  const respond = useSession((state) => state.respond);
+  const respond = useSessions((state) => state.respond);
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [custom, setCustom] = useState<Record<string, string>>({});
 
@@ -91,7 +96,7 @@ export const QuestionCard = memo(function QuestionCard({ item }: { item: Questio
         <Button
           variant="primary"
           disabled={!complete}
-          onClick={() => respond(item.id, { kind: 'answer', answers })}
+          onClick={() => respond(sessionId, item.id, { kind: 'answer', answers })}
         >
           {t('session.question.submit')}
         </Button>

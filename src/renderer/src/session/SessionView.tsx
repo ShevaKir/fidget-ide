@@ -2,7 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { waitingToolIds, type TranscriptItem } from '../../../shared/agent/transcript';
-import { useSession } from '../store/session';
+import { useSessions } from '../store/session';
 import { Markdown } from './Markdown';
 import { PermissionCard } from './PermissionCard';
 import { PromptBox } from './PromptBox';
@@ -19,11 +19,12 @@ const STREAM_PADDING_PX = 16;
 
 interface ItemProps {
   item: TranscriptItem;
+  sessionId: string;
   streaming: boolean;
   waiting: boolean;
 }
 
-function Item({ item, streaming, waiting }: ItemProps) {
+function Item({ item, sessionId, streaming, waiting }: ItemProps) {
   const { t } = useTranslation();
   switch (item.kind) {
     case 'user':
@@ -35,9 +36,9 @@ function Item({ item, streaming, waiting }: ItemProps) {
     case 'tool':
       return <ToolRow item={item} waiting={waiting} />;
     case 'permission':
-      return <PermissionCard item={item} />;
+      return <PermissionCard item={item} sessionId={sessionId} />;
     case 'question':
-      return <QuestionCard item={item} />;
+      return <QuestionCard item={item} sessionId={sessionId} />;
     case 'stopped':
       return <div className={styles.stopped}>{t('session.stopped')}</div>;
     case 'error':
@@ -45,14 +46,16 @@ function Item({ item, streaming, waiting }: ItemProps) {
   }
 }
 
-export function SessionView() {
-  const { t } = useTranslation();
-  const items = useSession((state) => state.items);
-  const turnActive = useSession((state) => state.turnActive);
-  const send = useSession((state) => state.send);
-  const interrupt = useSession((state) => state.interrupt);
+const NO_ITEMS: TranscriptItem[] = [];
 
-  usePermissionHotkeys();
+export function SessionView({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  const items = useSessions((state) => state.sessions[sessionId]?.items ?? NO_ITEMS);
+  const turnActive = useSessions((state) => state.sessions[sessionId]?.turnActive ?? false);
+  const send = useSessions((state) => state.send);
+  const interrupt = useSessions((state) => state.interrupt);
+
+  usePermissionHotkeys(sessionId);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -114,6 +117,7 @@ export function SessionView() {
                 >
                   <Item
                     item={item}
+                    sessionId={sessionId}
                     streaming={turnActive && item.id === lastId}
                     waiting={waitingTools.has(item.id)}
                   />
@@ -123,7 +127,13 @@ export function SessionView() {
           </div>
         )}
       </div>
-      <PromptBox busy={turnActive} onSend={send} onStop={interrupt} />
+      <PromptBox
+        key={sessionId}
+        sessionId={sessionId}
+        busy={turnActive}
+        onSend={(text) => send(sessionId, text)}
+        onStop={() => interrupt(sessionId)}
+      />
     </div>
   );
 }

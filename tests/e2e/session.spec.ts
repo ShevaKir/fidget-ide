@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   claudeLog,
   createHarness,
@@ -425,5 +427,259 @@ test('shows the real model behind the default choice', async () => {
   await expect(
     page.getByRole('menuitem', { name: /^Claude Code default/ }).locator('svg'),
   ).toBeVisible();
+  await app.close();
+});
+
+test.describe('several sessions', () => {
+  const tabs = (page: Page) => page.getByRole('tab');
+
+  test('run side by side and keep separate streams', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+    await send(page, 'first task');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'New session', exact: true }).click();
+    await send(page, 'second task');
+    await expect(stream(page).getByText('second task')).toBeVisible();
+    await expect(stream(page).getByText('first task')).toBeHidden();
+
+    await tabs(page).filter({ hasText: 'first task' }).click();
+    await expect(stream(page).getByText('first task')).toBeVisible();
+
+    await expect
+      .poll(() => claudeLog(harness).filter((entry) => entry['event'] === 'spawn').length)
+      .toBe(2);
+    await app.close();
+  });
+
+  test('a request in another session does not enter the current stream', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'permission' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+    await send(page, 'needs approval');
+    await expect(page.getByRole('region', { name: 'Allow Bash?' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'New session', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Allow Bash?' })).toBeHidden();
+
+    const queue = page.getByRole('button', { name: '1 waiting for you' });
+    await expect(queue).toBeVisible();
+    await queue.click();
+    await expect(page.getByRole('region', { name: 'Allow Bash?' })).toBeVisible();
+
+    await page.keyboard.press('Control+Tab');
+    await page
+      .getByRole('region', { name: 'Allow Bash?' })
+      .getByRole('button', { name: /^Allow/ })
+      .click();
+    await expect(queue).toBeHidden();
+    await app.close();
+  });
+
+  test('closing a tab keeps a running session in the list', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'hang' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+    await send(page, 'long task');
+    await expect(stream(page).getByText('working on it')).toBeVisible();
+    await tabs(page).filter({ hasText: 'long task' }).hover();
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+
+    await expect(page.getByText('No open sessions.')).toBeVisible();
+    const row = page
+      .getByRole('region', { name: 'Sessions' })
+      .getByRole('button', { name: /long task/ });
+    await expect(row).toContainText('Running');
+    await row.click();
+    await expect(stream(page).getByText('working on it')).toBeVisible();
+    expect(claudeLog(harness).some((entry) => entry['event'] === 'sigterm')).toBe(false);
+    await app.close();
+  });
+
+  test('closes a finished session without asking', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await send(page, 'short task');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+    const list = page.getByRole('region', { name: 'Sessions' });
+    await list.getByText('short task').hover();
+    await list.getByRole('button', { name: 'Close session' }).click();
+
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(list.getByText('short task')).toBeHidden();
+    await expect(page.getByText('No open sessions.')).toBeVisible();
+    await app.close();
+  });
+
+  test('asks before closing a working session and then stops it', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'hang' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await send(page, 'long task');
+    await expect(stream(page).getByText('working on it')).toBeVisible();
+
+    const list = page.getByRole('region', { name: 'Sessions' });
+    await list.getByText('long task').hover();
+    await list.getByRole('button', { name: 'Close session' }).click();
+    await page.getByRole('button', { name: 'Stop and close' }).click();
+
+    await expect
+      .poll(() => claudeLog(harness).some((entry) => entry['event'] === 'sigterm'))
+      .toBe(true);
+    await app.close();
+  });
+
+  test('long tab titles are cut, show in a tooltip and add no scrollbars', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    const title = 'A very long first message that certainly does not fit into a tab';
+    await send(page, title);
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+    const tab = tabs(page).filter({ hasText: title });
+    expect((await tab.boundingBox())?.width).toBeLessThanOrEqual(220);
+
+    await tab.focus();
+    await expect(page.getByRole('tooltip').getByText(title)).toBeAttached();
+
+    const list = page.getByRole('tablist', { name: 'Open tabs' });
+    const overflow = await list.evaluate((element) => ({
+      vertical: element.scrollHeight > element.clientHeight,
+      bar: (element as HTMLElement).offsetHeight > element.clientHeight + 1,
+    }));
+    expect(overflow).toEqual({ vertical: false, bar: false });
+    await app.close();
+  });
+
+  test('renames a session', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await send(page, 'old name');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+    const list = page.getByRole('region', { name: 'Sessions' });
+    await list.getByText('old name').hover();
+    await list.getByRole('button', { name: 'Rename session' }).click();
+    await list.getByRole('textbox', { name: 'Session name' }).fill('new name');
+    await page.keyboard.press('Enter');
+
+    await expect(tabs(page).filter({ hasText: 'new name' })).toBeVisible();
+    await app.close();
+  });
+
+  test('copies the resume command', async () => {
+    const folder = harness.folder('a');
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), folder);
+    await send(page, 'ping');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Continue in terminal' }).click();
+    await expect(page.getByRole('button', { name: 'Command copied' })).toBeVisible();
+
+    const spawn = claudeLog(harness).find((entry) => entry['event'] === 'spawn');
+    const args = spawn?.['args'] as string[];
+    const id = args[args.indexOf('--session-id') + 1];
+    const copied = await app.evaluate(({ clipboard }) => clipboard.readText());
+    expect(copied).toBe(`cd ${JSON.stringify(folder)} && claude --resume ${id}`);
+    await app.close();
+  });
+});
+
+test.describe('history', () => {
+  const id = '11111111-2222-4333-8444-555555555555';
+
+  function writeHistory(folder: string, projects: string, question = 'Old question') {
+    const directory = path.join(projects, folder.replace(/[^a-zA-Z0-9]/g, '-'));
+    mkdirSync(directory, { recursive: true });
+    const lines = [
+      { type: 'user', cwd: folder, uuid: 'u1', message: { role: 'user', content: question } },
+      { type: 'assistant', message: { id: 'a1', content: [{ type: 'text', text: 'Old answer' }] } },
+    ];
+    writeFileSync(
+      path.join(directory, `${id}.jsonl`),
+      lines.map((line) => JSON.stringify(line)).join('\n'),
+    );
+  }
+
+  test('deletes a past session after confirmation', async () => {
+    const folder = harness.folder('a');
+    const projects = harness.folder('claude-projects');
+    writeHistory(folder, projects);
+    const file = path.join(projects, folder.replace(/[^a-zA-Z0-9]/g, '-'), `${id}.jsonl`);
+
+    const app = await launch(harness, { env: { FIDGET_CLAUDE_PROJECTS: projects } });
+    const page = await openTrusted(app, await app.firstWindow(), folder);
+
+    await page.getByText('Old question').hover();
+    await page.getByRole('button', { name: 'Delete session' }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    expect(existsSync(file)).toBe(true);
+
+    await page.getByText('Old question').hover();
+    await page.getByRole('button', { name: 'Delete session' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+
+    await expect(page.getByText('Old question')).toBeHidden();
+    await expect.poll(() => existsSync(file)).toBe(false);
+    await app.close();
+  });
+
+  test('a hovered row keeps its highlight and its text clears the actions', async () => {
+    const folder = harness.folder('a');
+    const projects = harness.folder('claude-projects');
+    writeHistory(folder, projects, 'A very long question '.repeat(5));
+
+    const app = await launch(harness, { env: { FIDGET_CLAUDE_PROJECTS: projects } });
+    const page = await openTrusted(app, await app.firstWindow(), folder);
+    const title = page.getByText('A very long question', { exact: false }).first();
+    const button = page.getByRole('button', { name: 'Delete session' });
+    const row = button.locator('../..');
+
+    // Keyboard focus uses the same styles as hover, which is unreliable in parallel test windows.
+    await page.getByRole('button', { name: /A very long question/ }).focus();
+    const titleBox = await title.boundingBox();
+    const buttonBox = await button.boundingBox();
+    expect((titleBox?.x ?? 0) + (titleBox?.width ?? 0)).toBeLessThanOrEqual(buttonBox?.x ?? 0);
+
+    const rowColor = () => row.evaluate((element) => getComputedStyle(element).backgroundColor);
+    const onTitle = await rowColor();
+    await button.focus();
+    expect(await rowColor()).toBe(onTitle);
+    expect(onTitle).not.toBe('rgba(0, 0, 0, 0)');
+    await app.close();
+  });
+
+  test('reopens a past session and resumes it', async () => {
+    const folder = harness.folder('a');
+    const projects = harness.folder('claude-projects');
+    writeHistory(folder, projects);
+
+    const app = await launch(harness, { env: { FIDGET_CLAUDE_PROJECTS: projects } });
+    const page = await openTrusted(app, await app.firstWindow(), folder);
+
+    await page.getByRole('button', { name: /Old question/ }).click();
+    await expect(stream(page).getByText('Old answer')).toBeVisible();
+
+    await send(page, 'follow up');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+    const spawn = claudeLog(harness).find((entry) => entry['event'] === 'spawn');
+    expect(spawn?.['args']).toEqual(expect.arrayContaining(['--resume', id]));
+    await app.close();
+  });
+});
+
+test('the prompt box keeps its height when Stop appears', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'hang' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  const box = page.getByRole('textbox', { name: 'Message to agent' }).locator('..');
+  const before = await box.boundingBox();
+
+  await send(page, 'long task');
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+
+  expect((await box.boundingBox())?.height).toBe(before?.height);
   await app.close();
 });

@@ -1,7 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { AgentEvent } from '../shared/agent/events';
 import type { Language } from '../shared/i18n';
-import { IpcChannel, type FidgetApi } from '../shared/ipc';
+import { IpcChannel, type FidgetApi, type SessionEvent } from '../shared/ipc';
 
 const api: FidgetApi = {
   getContext: () => ipcRenderer.invoke(IpcChannel.GetContext),
@@ -13,18 +12,26 @@ const api: FidgetApi = {
   trustProject: () => ipcRenderer.invoke(IpcChannel.TrustProject),
   saveLayout: (layout) => ipcRenderer.send(IpcChannel.SaveLayout, layout),
   getClaude: () => ipcRenderer.invoke(IpcChannel.GetClaude),
-  sendToAgent: (text, config) => ipcRenderer.invoke(IpcChannel.SendToAgent, text, config),
-  respondToAgent: (requestId, response) =>
-    ipcRenderer.send(IpcChannel.RespondToAgent, requestId, response),
-  setAgentMode: (mode) => ipcRenderer.send(IpcChannel.SetAgentMode, mode),
-  setAgentModel: (model) => ipcRenderer.send(IpcChannel.SetAgentModel, model),
-  interruptAgent: () => ipcRenderer.send(IpcChannel.InterruptAgent),
-  openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
+  listSessions: () => ipcRenderer.invoke(IpcChannel.ListSessions),
+  loadSession: (sessionId) => ipcRenderer.invoke(IpcChannel.LoadSession, sessionId),
+  renameSession: (sessionId, title) =>
+    ipcRenderer.invoke(IpcChannel.RenameSession, sessionId, title),
+  closeSession: (sessionId) => ipcRenderer.send(IpcChannel.CloseSession, sessionId),
+  deleteSession: (sessionId) => ipcRenderer.invoke(IpcChannel.DeleteSession, sessionId),
+  copyResumeCommand: (sessionId) => ipcRenderer.invoke(IpcChannel.CopyResumeCommand, sessionId),
+  sendToAgent: (sessionId, text, config) =>
+    ipcRenderer.invoke(IpcChannel.SendToAgent, sessionId, text, config),
+  respondToAgent: (sessionId, requestId, response) =>
+    ipcRenderer.send(IpcChannel.RespondToAgent, sessionId, requestId, response),
+  setAgentMode: (sessionId, mode) => ipcRenderer.send(IpcChannel.SetAgentMode, sessionId, mode),
+  setAgentModel: (sessionId, model) => ipcRenderer.send(IpcChannel.SetAgentModel, sessionId, model),
   onAgentEvent: (listener) => {
-    const handler = (_event: unknown, agentEvent: AgentEvent) => listener(agentEvent);
+    const handler = (_event: unknown, sessionEvent: SessionEvent) => listener(sessionEvent);
     ipcRenderer.on(IpcChannel.AgentEvent, handler);
     return () => ipcRenderer.off(IpcChannel.AgentEvent, handler);
   },
+  interruptAgent: (sessionId) => ipcRenderer.send(IpcChannel.InterruptAgent, sessionId),
+  openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
   setLanguage: (language) => ipcRenderer.invoke(IpcChannel.SetLanguage, language),
   onLanguageChanged: (listener) => {
     const handler = (_event: unknown, language: Language) => listener(language);

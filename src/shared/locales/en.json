@@ -12,7 +12,9 @@
     "running": "Running",
     "waiting": "Waiting for you",
     "done": "Done",
-    "error": "Error"
+    "error": "Error",
+    "idle": "New",
+    "opened": "Opened"
   },
   "session": {
     "count": "{count, plural, one {# session} other {# sessions}}",
@@ -74,7 +76,24 @@
       "opus": "For complex work, uses limits faster",
       "sonnet": "Balance of speed and quality",
       "haiku": "Fastest, for simple tasks"
-    }
+    },
+    "waitingCount": "{count, plural, one {# waiting for you} other {# waiting for you}}",
+    "new": "New session",
+    "noTabs": "No open sessions.",
+    "continueInTerminal": "Continue in terminal",
+    "commandCopied": "Command copied",
+    "historyCount": "History · {count}",
+    "rename": "Rename session",
+    "nameLabel": "Session name",
+    "noSessions": "No sessions yet.",
+    "close": "Close session",
+    "delete": "Delete session",
+    "closeTitle": "Stop this session?",
+    "closeBody": "The agent is still working. Closing stops it; the conversation stays in history.",
+    "closeConfirm": "Stop and close",
+    "deleteTitle": "Delete this session?",
+    "deleteBody": "“{title}” will be removed from Claude Code history on this computer. This cannot be undone.",
+    "deleteConfirm": "Delete"
   },
   "toolWindow": {
     "sessions": "Sessions",
@@ -93,7 +112,7 @@
     "comingIn": "Coming in version {version}",
     "openTabs": "Open tabs",
     "tab": {
-      "welcome": "Session",
+      "session": "New session",
       "kit": "UI kit"
     },
     "settings": "Settings",

@@ -1,12 +1,15 @@
 import { X } from 'lucide-react';
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusDot, type Status } from './StatusDot';
 import styles from './Tabs.module.css';
+import { Tooltip } from './Tooltip';
 
 export interface TabItem {
   id: string;
   label: ReactNode;
+  /** Full text for a label that may be cut off. */
+  title?: string;
   status?: Status;
   closable?: boolean;
 }
@@ -19,9 +22,19 @@ interface TabsProps {
   onClose?(id: string): void;
 }
 
+function TabTitle({ title, children }: { title: string | undefined; children: ReactElement }) {
+  if (!title) return children;
+  return <Tooltip content={title}>{children}</Tooltip>;
+}
+
 export function Tabs({ items, activeId, label, onSelect, onClose }: TabsProps) {
   const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const active = listRef.current?.querySelector(`[data-tab-id="${activeId}"]`);
+    active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeId]);
 
   function moveFocus(event: KeyboardEvent, index: number) {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
@@ -39,19 +52,21 @@ export function Tabs({ items, activeId, label, onSelect, onClose }: TabsProps) {
         const active = item.id === activeId;
         return (
           <div key={item.id} role="presentation" className={styles.tab} data-active={active}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={active}
-              tabIndex={active ? 0 : -1}
-              data-tab-id={item.id}
-              className={styles.trigger}
-              onClick={() => onSelect(item.id)}
-              onKeyDown={(event) => moveFocus(event, index)}
-            >
-              {item.status && <StatusDot status={item.status} />}
-              {item.label}
-            </button>
+            <TabTitle title={item.title}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                data-tab-id={item.id}
+                className={styles.trigger}
+                onClick={() => onSelect(item.id)}
+                onKeyDown={(event) => moveFocus(event, index)}
+              >
+                {item.status && <StatusDot status={item.status} />}
+                <span className={styles.label}>{item.label}</span>
+              </button>
+            </TabTitle>
             {item.closable && onClose && (
               <button
                 type="button"

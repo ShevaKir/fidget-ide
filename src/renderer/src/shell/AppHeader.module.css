@@ -13,3 +13,20 @@
 .name {
   font-weight: 600;
 }
+
+.spacer {
+  flex: 1;
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--status-waiting-bg);
+  color: var(--status-waiting-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}

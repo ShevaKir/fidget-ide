@@ -1,14 +1,30 @@
-import type { WebContents } from 'electron';
+import { app, type WebContents } from 'electron';
+import { rm } from 'node:fs/promises';
+import path from 'node:path';
 import type { PermissionMode, RequestResponse } from '../../shared/agent/events';
-import { IpcChannel, type SessionConfig } from '../../shared/ipc';
+import { IpcChannel, type SessionConfig, type SessionSummary } from '../../shared/ipc';
+import { settings } from '../settings';
+import { findProjectFolder, listSessions, loadTranscript } from './claude/history';
 import { claudeProvider } from './claude/provider';
 import type { SessionHandle } from './provider';
 
-const sessions = new Map<WebContents, SessionHandle>();
+interface RunningSession {
+  owner: WebContents;
+  handle: SessionHandle;
+}
 
-async function startFor(
+const running = new Map<string, RunningSession>();
+/** A session whose process ended is resumed rather than created again. */
+const started = new Set<string>();
+
+function historyRoot(): string | undefined {
+  return app.isPackaged ? undefined : process.env['FIDGET_CLAUDE_PROJECTS'];
+}
+
+async function startSession(
   contents: WebContents,
   cwd: string,
+  sessionId: string,
   config: SessionConfig,
 ): Promise<SessionHandle> {
   const install = await claudeProvider.detect();
@@ -16,52 +32,115 @@ async function startFor(
 
   const handle = claudeProvider.startSession(install.path, {
     cwd,
-    ...config,
+    sessionId,
+    resume: config.resume || started.has(sessionId),
+    mode: config.mode,
+    model: config.model,
     onEvent: (event) => {
-      if (!contents.isDestroyed()) contents.send(IpcChannel.AgentEvent, event);
+      if (!contents.isDestroyed()) {
+        contents.send(IpcChannel.AgentEvent, { sessionId, event });
+      }
     },
+    onExit: () => running.delete(sessionId),
   });
-  sessions.set(contents, handle);
-  contents.once('destroyed', () => stopSession(contents));
+  started.add(sessionId);
+  running.set(sessionId, { owner: contents, handle });
   return handle;
+}
+
+/** Sessions belong to one window; another window must not reach them. */
+function owned(contents: WebContents, sessionId: string): SessionHandle | undefined {
+  const session = running.get(sessionId);
+  return session?.owner === contents ? session.handle : undefined;
 }
 
 export async function sendToSession(
   contents: WebContents,
   cwd: string,
+  sessionId: string,
   text: string,
   config: SessionConfig,
 ): Promise<void> {
-  const session = sessions.get(contents) ?? (await startFor(contents, cwd, config));
-  session.send(text);
+  if (running.has(sessionId) && !owned(contents, sessionId)) {
+    throw new Error('This session belongs to another window');
+  }
+  const handle =
+    owned(contents, sessionId) ?? (await startSession(contents, cwd, sessionId, config));
+  handle.send(text);
 }
 
-export function interruptSession(contents: WebContents): void {
-  sessions.get(contents)?.interrupt();
+export function interruptSession(contents: WebContents, sessionId: string): void {
+  owned(contents, sessionId)?.interrupt();
 }
 
 export function respondToRequest(
   contents: WebContents,
+  sessionId: string,
   requestId: string,
   response: RequestResponse,
 ): void {
-  sessions.get(contents)?.respond(requestId, response);
+  owned(contents, sessionId)?.respond(requestId, response);
 }
 
 /** Before the first message there is no process yet; the choice goes in with that message. */
-export function setSessionMode(contents: WebContents, mode: PermissionMode): void {
-  sessions.get(contents)?.setMode(mode);
+export function setSessionMode(
+  contents: WebContents,
+  sessionId: string,
+  mode: PermissionMode,
+): void {
+  owned(contents, sessionId)?.setMode(mode);
 }
 
-export function setSessionModel(contents: WebContents, model: string | null): void {
-  sessions.get(contents)?.setModel(model);
+export function setSessionModel(
+  contents: WebContents,
+  sessionId: string,
+  model: string | null,
+): void {
+  owned(contents, sessionId)?.setModel(model);
 }
 
-function stopSession(contents: WebContents): void {
-  sessions.get(contents)?.stop();
-  sessions.delete(contents);
+export function closeSession(contents: WebContents, sessionId: string): void {
+  owned(contents, sessionId)?.stop();
+  running.delete(sessionId);
+}
+
+/** Removes a session from Claude Code's own history, so `claude --resume` loses it too. */
+export async function deleteSession(cwd: string, sessionId: string): Promise<void> {
+  if (running.has(sessionId)) throw new Error('Stop the session before deleting it');
+  const folder = findProjectFolder(cwd, historyRoot());
+  if (!folder) return;
+  await rm(path.join(folder, `${sessionId}.jsonl`), { force: true });
+  await rm(path.join(folder, sessionId), { recursive: true, force: true });
+}
+
+export function stopSessionsOf(contents: WebContents): void {
+  for (const [id, session] of running) {
+    if (session.owner === contents) {
+      session.handle.stop();
+      running.delete(id);
+    }
+  }
 }
 
 export function stopAllSessions(): void {
-  for (const contents of sessions.keys()) stopSession(contents);
+  for (const [id, session] of running) {
+    session.handle.stop();
+    running.delete(id);
+  }
+}
+
+export function sessionHistory(cwd: string): SessionSummary[] {
+  const folder = findProjectFolder(cwd, historyRoot());
+  if (!folder) return [];
+  const titles = settings.getProject(cwd).titles ?? {};
+  return listSessions(folder).map((session) => ({
+    ...session,
+    title: titles[session.id] ?? session.title,
+  }));
+}
+
+export function loadSession(cwd: string, sessionId: string) {
+  const folder = findProjectFolder(cwd, historyRoot());
+  if (!folder) throw new Error('No history for this project');
+  return loadTranscript(folder, sessionId);
 }

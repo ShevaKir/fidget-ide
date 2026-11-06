@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const centerTab = z.object({
   id: z.string(),
-  kind: z.enum(['welcome', 'kit']),
+  kind: z.enum(['welcome', 'session', 'kit']),
 });
 
 export const layoutSchema = z.object({

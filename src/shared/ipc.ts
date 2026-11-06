@@ -1,4 +1,5 @@
 import type { AgentEvent, PermissionMode, RequestResponse } from './agent/events';
+import type { Transcript } from './agent/transcript';
 import type { Language } from './i18n';
 import type { Layout } from './layout';
 
@@ -14,6 +15,12 @@ export const IpcChannel = {
   GetClaude: 'agent:get-claude',
   SendToAgent: 'agent:send',
   InterruptAgent: 'agent:interrupt',
+  ListSessions: 'agent:list-sessions',
+  LoadSession: 'agent:load-session',
+  RenameSession: 'agent:rename-session',
+  CloseSession: 'agent:close-session',
+  DeleteSession: 'agent:delete-session',
+  CopyResumeCommand: 'agent:copy-resume-command',
   RespondToAgent: 'agent:respond',
   SetAgentMode: 'agent:set-mode',
   SetAgentModel: 'agent:set-model',
@@ -45,6 +52,20 @@ export interface SessionConfig {
   mode: PermissionMode;
   /** Null keeps the model from the user's Claude Code settings. */
   model: string | null;
+  /** Continues an existing conversation instead of starting one. */
+  resume: boolean;
+}
+
+export interface SessionSummary {
+  id: string;
+  title: string;
+  updatedAt: number;
+  costUsd?: number;
+}
+
+export interface SessionEvent {
+  sessionId: string;
+  event: AgentEvent;
 }
 
 export interface ClaudeInstall {
@@ -62,13 +83,19 @@ export interface FidgetApi {
   trustProject(): Promise<void>;
   saveLayout(layout: Layout): void;
   getClaude(): Promise<ClaudeInstall | null>;
-  sendToAgent(text: string, config: SessionConfig): Promise<void>;
-  respondToAgent(requestId: string, response: RequestResponse): void;
-  setAgentMode(mode: PermissionMode): void;
-  setAgentModel(model: string | null): void;
-  interruptAgent(): void;
+  listSessions(): Promise<SessionSummary[]>;
+  loadSession(sessionId: string): Promise<Transcript>;
+  renameSession(sessionId: string, title: string): Promise<void>;
+  closeSession(sessionId: string): void;
+  deleteSession(sessionId: string): Promise<void>;
+  copyResumeCommand(sessionId: string): Promise<void>;
+  sendToAgent(sessionId: string, text: string, config: SessionConfig): Promise<void>;
+  respondToAgent(sessionId: string, requestId: string, response: RequestResponse): void;
+  setAgentMode(sessionId: string, mode: PermissionMode): void;
+  setAgentModel(sessionId: string, model: string | null): void;
+  interruptAgent(sessionId: string): void;
   openExternal(url: string): void;
-  onAgentEvent(listener: (event: AgentEvent) => void): () => void;
+  onAgentEvent(listener: (event: SessionEvent) => void): () => void;
   setLanguage(language: Language): Promise<void>;
   onLanguageChanged(listener: (language: Language) => void): () => void;
 }

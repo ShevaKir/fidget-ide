@@ -1,7 +1,8 @@
 import { memo, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { RequestResponse } from '../../../shared/agent/events';
 import type { PermissionItem } from '../../../shared/agent/transcript';
-import { useSession } from '../store/session';
+import { useSessions } from '../store/session';
 import { Button, Input } from '../ui';
 import { Markdown } from './Markdown';
 import { DEFAULT_DENY_MESSAGE } from './permissionActions';
@@ -32,9 +33,18 @@ function Preview({ preview }: { preview: NonNullable<RequestPreview> }) {
   );
 }
 
-export const PermissionCard = memo(function PermissionCard({ item }: { item: PermissionItem }) {
+interface PermissionCardProps {
+  item: PermissionItem;
+  sessionId: string;
+}
+
+export const PermissionCard = memo(function PermissionCard({
+  item,
+  sessionId,
+}: PermissionCardProps) {
   const { t } = useTranslation();
-  const respond = useSession((state) => state.respond);
+  const respondTo = useSessions((state) => state.respond);
+  const respond = (id: string, response: RequestResponse) => respondTo(sessionId, id, response);
   const [commenting, setCommenting] = useState(false);
   const [comment, setComment] = useState('');
   const { target } = summarizeTool(item.tool, item.input);

@@ -19,8 +19,14 @@ const BASE_ARGS = [
   'stdio',
 ];
 
-function buildArgs({ mode, model }: Pick<SessionOptions, 'mode' | 'model'>): string[] {
-  return [...BASE_ARGS, '--permission-mode', mode, ...(model ? ['--model', model] : [])];
+function buildArgs({ sessionId, resume, mode, model }: SessionOptions): string[] {
+  return [
+    ...BASE_ARGS,
+    ...(resume ? ['--resume', sessionId] : ['--session-id', sessionId]),
+    '--permission-mode',
+    mode,
+    ...(model ? ['--model', model] : []),
+  ];
 }
 
 /** Builds the CLI's answer to a `can_use_tool` request. */
@@ -52,7 +58,7 @@ const STDERR_TAIL_LINES = 5;
 const INTERRUPT_TIMEOUT_MS = 5000;
 
 function startSession(executable: string, options: SessionOptions): SessionHandle {
-  const { cwd, onEvent } = options;
+  const { cwd, onEvent, onExit } = options;
   const child = execa(executable, buildArgs(options), {
     cwd,
     stdin: 'pipe',
@@ -101,6 +107,7 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
 
   void child.then((result) => {
     clearTimeout(interruptTimer);
+    onExit();
     if (stopped) return;
     const detail = stderrTail.join('\n') || `exit code ${String(result.exitCode)}`;
     onEvent({ type: 'error', message: detail });

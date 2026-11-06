@@ -6,6 +6,7 @@ import type { RecentEntry } from './projects/recents';
 interface ProjectRecord {
   trusted?: boolean;
   layout?: Layout;
+  titles?: Record<string, string>;
 }
 
 interface Settings {
@@ -33,4 +34,8 @@ export const settings = {
   getProject: (path: string): ProjectRecord => store.get('projects')[path] ?? {},
   trustProject: (path: string) => updateProject(path, { trusted: true }),
   saveLayout: (path: string, layout: Layout) => updateProject(path, { layout }),
+  renameSession: (path: string, sessionId: string, title: string) => {
+    const titles = store.get('projects')[path]?.titles;
+    updateProject(path, { titles: { ...titles, [sessionId]: title } });
+  },
 };

@@ -84,6 +84,8 @@
 }
 
 .tooltip {
+  max-width: 360px;
+  overflow-wrap: anywhere;
   padding: 3px 8px;
   border: 1px solid var(--border-control);
   border-radius: var(--radius);
