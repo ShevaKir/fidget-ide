@@ -15,7 +15,11 @@
     "error": "Error"
   },
   "session": {
-    "count": "{count, plural, one {# session} other {# sessions}}"
+    "count": "{count, plural, one {# session} other {# sessions}}",
+    "stream": "Session stream",
+    "empty": "Ask the agent about this project.",
+    "promptPlaceholder": "Message the agent…",
+    "promptLabel": "Message to agent"
   },
   "toolWindow": {
     "sessions": "Sessions",
@@ -33,9 +37,8 @@
     },
     "comingIn": "Coming in version {version}",
     "openTabs": "Open tabs",
-    "welcome": "Sessions will open here.",
     "tab": {
-      "welcome": "Welcome",
+      "welcome": "Session",
       "kit": "UI kit"
     },
     "settings": "Settings",

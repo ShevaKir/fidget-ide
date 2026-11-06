@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { AgentEvent } from '../shared/agent/events';
 import type { Language } from '../shared/i18n';
 import { IpcChannel, type FidgetApi } from '../shared/ipc';
 
@@ -12,6 +13,12 @@ const api: FidgetApi = {
   trustProject: () => ipcRenderer.invoke(IpcChannel.TrustProject),
   saveLayout: (layout) => ipcRenderer.send(IpcChannel.SaveLayout, layout),
   getClaude: () => ipcRenderer.invoke(IpcChannel.GetClaude),
+  sendToAgent: (text) => ipcRenderer.invoke(IpcChannel.SendToAgent, text),
+  onAgentEvent: (listener) => {
+    const handler = (_event: unknown, agentEvent: AgentEvent) => listener(agentEvent);
+    ipcRenderer.on(IpcChannel.AgentEvent, handler);
+    return () => ipcRenderer.off(IpcChannel.AgentEvent, handler);
+  },
   setLanguage: (language) => ipcRenderer.invoke(IpcChannel.SetLanguage, language),
   onLanguageChanged: (listener) => {
     const handler = (_event: unknown, language: Language) => listener(language);

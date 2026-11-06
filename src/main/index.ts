@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from 'electron';
 import log from 'electron-log/main';
+import { stopAllSessions } from './agent/sessions';
 import { loadShellEnv } from './env/load-shell-env';
 import { currentLanguage, registerIpc } from './ipc';
 import { applyMenu } from './menu';
@@ -16,6 +17,7 @@ async function start(): Promise<void> {
   await applyMenu(currentLanguage());
   openLauncher();
 
+  app.on('before-quit', stopAllSessions);
   app.on('activate', () => {
     if (allWindows().length === 0) openLauncher();
   });

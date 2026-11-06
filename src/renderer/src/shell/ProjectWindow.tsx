@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ProjectInfo } from '../../../shared/ipc';
 import { connectLayoutPersistence, useLayout } from '../store/layout';
+import { useSession } from '../store/session';
 import { AppShell } from './AppShell';
 import { TrustGate } from './TrustGate';
 import { toolWindowsFor } from './toolWindows';
@@ -15,7 +16,12 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
   useEffect(() => {
     document.title = project.name;
     if (project.layout) useLayout.getState().restore(project.layout, knownToolIds());
-    return connectLayoutPersistence();
+    const disconnectLayout = connectLayoutPersistence();
+    const disconnectAgent = window.fidget.onAgentEvent(useSession.getState().receive);
+    return () => {
+      disconnectLayout();
+      disconnectAgent();
+    };
   }, [project]);
 
   if (!trusted) {

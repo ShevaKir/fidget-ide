@@ -1,0 +1,28 @@
+.wrap {
+  flex: none;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0 24px 16px;
+}
+
+.box {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  outline: none;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font: inherit;
+  resize: none;
+}
+
+.box:focus-visible {
+  border-color: var(--accent);
+}
+
+.box::placeholder {
+  color: var(--text-faint);
+}

@@ -11,6 +11,7 @@ import {
 } from '../shared/ipc';
 import { layoutSchema } from '../shared/layout';
 import { detectClaude } from './agent/claude-detect';
+import { sendToSession } from './agent/sessions';
 import { applyMenu } from './menu';
 import { removeRecent } from './projects/recents';
 import { settings } from './settings';
@@ -101,6 +102,12 @@ export function registerIpc(): void {
     settings.saveLayout(requireProject(event), layoutSchema.parse(layout));
   });
   handle(IpcChannel.GetClaude, () => (claude ??= detectClaude()));
+  handle(IpcChannel.SendToAgent, (event, text: unknown) => {
+    const folder = requireProject(event);
+    // The renderer gate is only UI; an untrusted folder must never start a session.
+    if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
+    return sendToSession(event.sender, folder, z.string().min(1).parse(text));
+  });
   handle(IpcChannel.SetLanguage, async (_event, value: unknown) => {
     const language = z.enum(languages).parse(value);
     settings.setLanguage(language);

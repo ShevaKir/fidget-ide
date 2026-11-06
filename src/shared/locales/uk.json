@@ -15,7 +15,11 @@
     "error": "Помилка"
   },
   "session": {
-    "count": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}"
+    "count": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}",
+    "stream": "Потік сесії",
+    "empty": "Запитай агента про цей проєкт.",
+    "promptPlaceholder": "Напиши агенту…",
+    "promptLabel": "Повідомлення агенту"
   },
   "toolWindow": {
     "sessions": "Сесії",
@@ -33,9 +37,8 @@
     },
     "comingIn": "Зʼявиться у версії {version}",
     "openTabs": "Відкриті вкладки",
-    "welcome": "Тут відкриватимуться сесії.",
     "tab": {
-      "welcome": "Вітаємо",
+      "welcome": "Сесія",
       "kit": "UI-кіт"
     },
     "settings": "Опції",

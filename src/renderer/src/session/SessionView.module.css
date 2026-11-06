@@ -1,0 +1,48 @@
+.session {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.stream {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.user {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-bg);
+  white-space: pre-wrap;
+}
+
+.assistant {
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.error {
+  padding: 8px 10px;
+  border: 1px solid var(--status-error-border);
+  border-radius: var(--radius-md);
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
+  white-space: pre-wrap;
+}

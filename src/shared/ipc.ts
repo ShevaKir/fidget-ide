@@ -1,3 +1,4 @@
+import type { AgentEvent } from './agent/events';
 import type { Language } from './i18n';
 import type { Layout } from './layout';
 
@@ -11,6 +12,8 @@ export const IpcChannel = {
   TrustProject: 'project:trust',
   SaveLayout: 'layout:save',
   GetClaude: 'agent:get-claude',
+  SendToAgent: 'agent:send',
+  AgentEvent: 'agent:event',
   SetLanguage: 'settings:set-language',
   LanguageChanged: 'settings:language-changed',
 } as const;
@@ -48,6 +51,8 @@ export interface FidgetApi {
   trustProject(): Promise<void>;
   saveLayout(layout: Layout): void;
   getClaude(): Promise<ClaudeInstall | null>;
+  sendToAgent(text: string): Promise<void>;
+  onAgentEvent(listener: (event: AgentEvent) => void): () => void;
   setLanguage(language: Language): Promise<void>;
   onLanguageChanged(listener: (language: Language) => void): () => void;
 }
