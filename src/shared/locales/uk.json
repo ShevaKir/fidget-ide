@@ -36,8 +36,8 @@
       "plan": "План"
     },
     "model": {
-      "default": "Типова модель",
-      "defaultWith": "Типова · {model}"
+      "default": "Як у Claude Code",
+      "defaultWith": "Як у Claude Code · {model}"
     },
     "modeLabel": "Режим дозволів",
     "modelLabel": "Модель",
@@ -68,6 +68,12 @@
       "acceptEdits": "Правки файлів без питань, команди з питанням",
       "auto": "Claude сам вирішує, що безпечно запускати",
       "plan": "Лише читає і пропонує план"
+    },
+    "modelHint": {
+      "default": "Модель із твоїх налаштувань Claude Code",
+      "opus": "Для складних задач, швидше витрачає ліміт",
+      "sonnet": "Баланс швидкості та якості",
+      "haiku": "Найшвидша, для простих задач"
     }
   },
   "toolWindow": {

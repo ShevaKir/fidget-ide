@@ -380,7 +380,7 @@ test('changes mode and model during a session and follows the CLI', async () => 
   await page.getByRole('button', { name: 'Model' }).click();
   await page.getByRole('menuitem', { name: 'opus' }).click();
   await page.getByRole('button', { name: 'Model' }).click();
-  await page.getByRole('menuitem', { name: /^Default/ }).click();
+  await page.getByRole('menuitem', { name: /^Claude Code default/ }).click();
 
   await expect
     .poll(() => controls(harness))
@@ -413,15 +413,17 @@ test('shows the real model behind the default choice', async () => {
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
   const model = page.getByRole('button', { name: 'Model' });
 
-  await expect(model).toHaveText('Default model');
+  await expect(model).toHaveText('Claude Code default');
   await send(page, 'ping');
-  await expect(model).toContainText('Default · sonnet-5-5');
+  await expect(model).toContainText('Claude Code default · sonnet-5-5');
 
   await model.click();
-  await expect(page.getByRole('menuitem', { name: /^Default/ })).toHaveAttribute(
+  await expect(page.getByRole('menuitem', { name: /^Claude Code default/ })).toHaveAttribute(
     'data-selected',
     'true',
   );
-  await expect(page.getByRole('menuitem', { name: /^Default/ }).locator('svg')).toBeVisible();
+  await expect(
+    page.getByRole('menuitem', { name: /^Claude Code default/ }).locator('svg'),
+  ).toBeVisible();
   await app.close();
 });

@@ -5,7 +5,7 @@ import { useSession } from '../store/session';
 import { Button, Menu, MenuItem } from '../ui';
 import styles from './SessionControls.module.css';
 
-const MODEL_ALIASES = ['opus', 'sonnet', 'haiku'];
+const MODEL_ALIASES = ['opus', 'sonnet', 'haiku'] as const;
 
 function shortModelName(model: string): string {
   return model.replace(/^claude-/, '');
@@ -33,11 +33,20 @@ export function SessionControls() {
           </Button>
         }
       >
-        <MenuItem selected={model === null} onSelect={() => setModel(null)}>
+        <MenuItem
+          selected={model === null}
+          description={t('session.modelHint.default')}
+          onSelect={() => setModel(null)}
+        >
           {defaultLabel}
         </MenuItem>
         {MODEL_ALIASES.map((alias) => (
-          <MenuItem key={alias} selected={model === alias} onSelect={() => setModel(alias)}>
+          <MenuItem
+            key={alias}
+            selected={model === alias}
+            description={t(`session.modelHint.${alias}`)}
+            onSelect={() => setModel(alias)}
+          >
             {alias}
           </MenuItem>
         ))}

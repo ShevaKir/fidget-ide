@@ -36,8 +36,8 @@
       "plan": "Plan"
     },
     "model": {
-      "default": "Default model",
-      "defaultWith": "Default · {model}"
+      "default": "Claude Code default",
+      "defaultWith": "Claude Code default · {model}"
     },
     "modeLabel": "Permission mode",
     "modelLabel": "Model",
@@ -68,6 +68,12 @@
       "acceptEdits": "Edits files freely, asks before commands",
       "auto": "Claude decides what is safe to run",
       "plan": "Reads only and proposes a plan"
+    },
+    "modelHint": {
+      "default": "The model from your Claude Code settings",
+      "opus": "For complex work, uses limits faster",
+      "sonnet": "Balance of speed and quality",
+      "haiku": "Fastest, for simple tasks"
     }
   },
   "toolWindow": {
