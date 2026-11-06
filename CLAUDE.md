@@ -1,0 +1,43 @@
+# Fidget IDE
+
+Electron app: a GUI over the `claude` CLI the user already has installed. Not a code editor. The agent session stream is the center of the screen, with tool windows around it. Always call the product "Fidget IDE" in full.
+
+`docs/` is local and gitignored for now: a fresh clone won't have it.
+
+## Starting work
+
+1. Open [docs/roadmap/README.md](docs/roadmap/README.md) and find the current stage.
+2. Read that stage in its version file. Do only that stage: leave its "Не входит" list and later stages alone.
+3. Read only the spec parts the stage links to. Do not read `docs/spec/archive/` in full.
+4. Check [docs/decisions.md](docs/decisions.md). When the spec and decisions disagree, decisions win.
+5. After the stage, go through "Как проверить", tick the stage in the roadmap and update the "Текущий этап" line.
+
+If a decision changes the spec or the order of work, record it in `docs/decisions.md`. Write new CLI facts to `docs/research/` instead of relying on memory.
+
+## Commands
+
+No project yet. Add build, run and test commands here in stage 0.1.1.
+
+## Architecture
+
+- `src/main`: processes, files, git, provider. `src/preload`: narrow API. `src/renderer`: React. `src/shared`: types and schemas.
+- Everything specific to Claude Code lives behind `AgentProvider`, in `ClaudeCodeProvider`. The UI only sees normalized `AgentEvent`s.
+- All external JSON is parsed with Zod. CLI formats can change, so the parser is tested on real fixtures in `tests/fixtures/claude/`.
+- Every UI action is a command in `CommandRegistry`. Buttons, menus, shortcuts and the palette all call the same command.
+- Tool windows register in `ToolWindowRegistry`.
+- Heavy panels (Monaco, three.js, PDF) load only when opened.
+
+## Rules
+
+- Electron: `contextIsolation`, no `nodeIntegration`, sandbox, strict CSP. The renderer gets no Node.js access; new capabilities are narrow preload methods.
+- No text in components, only i18n keys in `en.json` and `uk.json`, with ICU for plurals. Agent output is not translated. Russian is not a product language, even where mockups use it.
+- Colors and sizes come only from the tokens in [docs/design/ui-kit.md](docs/design/ui-kit.md). Semantics: green running, amber waiting, blue done, red error, purple instructions and memory.
+- Mockups in `docs/design/mockups/` are a reference for values, not code to copy. D-017 defines which one is canonical.
+- Each piece of information appears in one place. Only things that need action get a border.
+- No telemetry. No service tokens in app storage.
+- Never edit the user's settings files for Fidget's own needs: connect hooks, MCP and the rest through session launch parameters.
+- Auth only through the user's CLI. No Agent SDK and no API keys (spec section 3.2).
+- Branding: no "Claude" in the name, and don't look like an Anthropic product.
+- Take dependencies from spec section 2.1, adjusted by `decisions.md`. A new dependency is a separate decision.
+- Must work on macOS, Windows and Linux: use `path` for paths and `tree-kill` to stop processes.
+- Code and identifiers in English. Files in `docs/` and communication with the user in Russian.

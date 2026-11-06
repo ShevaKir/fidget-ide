@@ -1,0 +1,8 @@
+# Local planning docs: spec, roadmap, mockups. Not committed for now.
+docs/
+
+node_modules/
+dist/
+out/
+*.log
+.DS_Store
