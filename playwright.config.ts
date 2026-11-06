@@ -6,4 +6,6 @@ export default defineConfig({
   fullyParallel: true,
   reporter: 'list',
   forbidOnly: !!process.env['CI'],
+  // Shared CI machines sometimes fail to start Electron on the first try.
+  retries: process.env['CI'] ? 1 : 0,
 });
