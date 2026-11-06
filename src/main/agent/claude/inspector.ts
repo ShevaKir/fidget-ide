@@ -108,6 +108,20 @@ export function resolveModelSource(
   return winner ? (SOURCE_KINDS[winner.source] ?? 'default') : 'default';
 }
 
+/** The two spellings can differ by a suffix, such as `[1m]` in settings. */
+function isSameModel(a: string, b: string): boolean {
+  return a.startsWith(b) || b.startsWith(a);
+}
+
+/** The CLI can answer with another model, for example Sonnet for Haiku in plan mode. */
+export function observedModelSource(
+  observed: string,
+  configured: string,
+  configuredSource: ModelSource,
+): ModelSource {
+  return isSameModel(observed, configured) ? configuredSource : 'automatic';
+}
+
 export interface Refresher {
   request(): void;
   cancel(): void;

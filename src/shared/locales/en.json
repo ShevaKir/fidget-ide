@@ -131,6 +131,7 @@
       "managed": "from managed settings",
       "project": "from project",
       "global": "from global settings",
+      "automatic": "switched automatically",
       "default": "default"
     }
   },

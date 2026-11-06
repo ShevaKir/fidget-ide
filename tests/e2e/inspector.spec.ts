@@ -87,6 +87,16 @@ test('follows the active tab', async () => {
   await app.close();
 });
 
+test('says when the agent answers with another model', async () => {
+  const { app, page } = await open('model-switch');
+  await send(page, 'first');
+  await expect(inspector(page)).toContainText('test-2 · switched automatically');
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
+  await send(page, 'second');
+  await expect(inspector(page)).toContainText('test-1 · from project');
+  await app.close();
+});
+
 test('falls back to the stream when the CLI rejects queries', async () => {
   const { app, page } = await open('broken-queries');
   await send(page, 'first');

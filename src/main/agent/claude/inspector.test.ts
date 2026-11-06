@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   controlAnswer,
   createRefresher,
+  observedModelSource,
   parseContextUsage,
   parseCost,
   parsePlan,
@@ -93,6 +94,19 @@ describe('resolveModelSource', () => {
   it('falls back to the default', () => {
     expect(resolveModelSource(null, {}, [{ source: 'userSettings', settings: {} }])).toBe(
       'default',
+    );
+  });
+});
+
+describe('observedModelSource', () => {
+  it('keeps the source while the configured model answers', () => {
+    expect(observedModelSource('claude-haiku-5-5', 'claude-haiku-5-5', 'project')).toBe('project');
+    expect(observedModelSource('claude-opus-5-5', 'claude-opus-5-5[1m]', 'global')).toBe('global');
+  });
+
+  it('reports a model the user did not configure', () => {
+    expect(observedModelSource('claude-sonnet-5-5', 'claude-haiku-5-5', 'environment')).toBe(
+      'automatic',
     );
   });
 });

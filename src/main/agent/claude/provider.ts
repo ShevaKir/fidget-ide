@@ -3,13 +3,14 @@ import { execa } from 'execa';
 import { createInterface } from 'node:readline';
 import treeKill from 'tree-kill';
 import type { AgentCapabilities } from '../../../shared/agent/capabilities';
-import type { AgentEvent, RequestResponse } from '../../../shared/agent/events';
+import type { AgentEvent, ModelSource, RequestResponse } from '../../../shared/agent/events';
 import type { ImageAttachment } from '../../../shared/ipc';
 import { detectClaude } from '../claude-detect';
 import type { AgentProvider, SessionHandle, SessionOptions } from '../provider';
 import {
   controlAnswer,
   createRefresher,
+  observedModelSource,
   parseContextUsage,
   parseCost,
   parsePlan,
@@ -124,6 +125,8 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   let interruptTimer: NodeJS.Timeout | undefined;
   let requestCount = 0;
   let chosenModel = options.model;
+  let configured: { model: string; source: ModelSource } | null = null;
+  let shownSource: ModelSource | null = null;
   const queries = new Map<string, PendingQuery>();
 
   function write(message: unknown): void {
@@ -196,7 +199,17 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     const settings = await ask('get_settings', parseSettings);
     if (!settings || stopped) return;
     const source = resolveModelSource(chosenModel, process.env, settings.sources);
+    configured = settings.model ? { model: settings.model, source } : null;
+    shownSource = source;
     onEvent({ type: 'model_source', source, model: settings.model });
+  }
+
+  function followObservedModel(model: string): void {
+    if (!configured) return;
+    const source = observedModelSource(model, configured.model, configured.source);
+    if (source === shownSource) return;
+    shownSource = source;
+    onEvent({ type: 'model_source', source, model: null });
   }
 
   function kill(): void {
@@ -210,6 +223,7 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
       for (const event of normalizer.normalize(message)) {
         if (event.type === 'turn_finished') clearTimeout(interruptTimer);
         onEvent(event);
+        if (event.type === 'model_observed') followObservedModel(event.model);
         if (REFRESHING_EVENTS.has(event.type)) inspector.request();
       }
     } catch (error) {

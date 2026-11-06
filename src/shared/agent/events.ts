@@ -45,8 +45,9 @@ export interface ContextUsage {
   categories: { id: ContextCategory; tokens: number }[];
 }
 
-/** Where the session's model came from, strongest first. */
-export type ModelSource = 'session' | 'environment' | 'managed' | 'project' | 'global' | 'default';
+/** Where the session's model came from. `automatic`: the agent answered with another model. */
+export type ModelSource =
+  'session' | 'environment' | 'managed' | 'project' | 'global' | 'default' | 'automatic';
 
 export type AgentTaskStatus = 'pending' | 'in_progress' | 'completed';
 

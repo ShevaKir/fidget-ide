@@ -168,6 +168,13 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     emit({ type: 'assistant', message: { id: `msg_work_${turn}`, content } });
     return;
   }
+  if (mode === 'model-switch') {
+    const model = turn === 1 ? 'claude-test-2' : 'claude-test-1';
+    const content = [{ type: 'text', text: `reply ${turn}` }];
+    emit({ type: 'assistant', message: { id: `msg_model_${turn}`, model, content } });
+    emit({ type: 'result', is_error: false, subtype: 'success' });
+    return;
+  }
   if (mode === 'broken-queries') {
     emit({
       type: 'assistant',
