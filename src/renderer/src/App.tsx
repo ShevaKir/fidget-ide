@@ -1,5 +1,8 @@
-import { AppShell } from './shell/AppShell';
+import type { WindowContext } from '../../shared/ipc';
+import { Launcher } from './launcher/Launcher';
+import { ProjectWindow } from './shell/ProjectWindow';
 
-export function App() {
-  return <AppShell />;
+export function App({ context }: { context: WindowContext }) {
+  if (context.kind === 'launcher') return <Launcher />;
+  return <ProjectWindow project={context.project} />;
 }

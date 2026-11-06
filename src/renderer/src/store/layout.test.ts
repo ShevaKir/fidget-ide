@@ -6,6 +6,23 @@ const initial = useLayout.getState();
 beforeEach(() => useLayout.setState(initial, true));
 
 describe('tool windows', () => {
+  it('switches to the selected window', () => {
+    useLayout.getState().selectTool('left', 'files');
+    expect(useLayout.getState().openTools.left).toEqual(['files']);
+  });
+
+  it('closes the window when it is the only one open', () => {
+    useLayout.getState().selectTool('left', 'sessions');
+    expect(useLayout.getState().openTools.left).toEqual([]);
+  });
+
+  it('keeps only the selected window when several are open', () => {
+    const { toggleTool, selectTool } = useLayout.getState();
+    toggleTool('right', 'git');
+    selectTool('right', 'git');
+    expect(useLayout.getState().openTools.right).toEqual(['git']);
+  });
+
   it('opens several windows on one side and closes them', () => {
     const { toggleTool } = useLayout.getState();
     toggleTool('right', 'git');
@@ -13,6 +30,22 @@ describe('tool windows', () => {
     toggleTool('right', 'inspector');
     toggleTool('right', 'git');
     expect(useLayout.getState().openTools.right).toEqual([]);
+  });
+});
+
+describe('restore', () => {
+  it('drops tool windows that no longer exist', () => {
+    const { restore } = useLayout.getState();
+    restore(
+      {
+        openTools: { left: ['files', 'removed'], right: [] },
+        panelLayouts: {},
+        tabs: [],
+        activeTabId: '',
+      },
+      new Set(['files']),
+    );
+    expect(useLayout.getState().openTools).toEqual({ left: ['files'], right: [] });
   });
 });
 

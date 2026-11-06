@@ -6,15 +6,16 @@ export const TooltipProvider = RadixTooltip.Provider;
 
 interface TooltipProps {
   content: ReactNode;
+  side?: 'top' | 'right' | 'bottom' | 'left';
   children: ReactElement;
 }
 
-export function Tooltip({ content, children }: TooltipProps) {
+export function Tooltip({ content, side, children }: TooltipProps) {
   return (
     <RadixTooltip.Root>
       <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
       <RadixTooltip.Portal>
-        <RadixTooltip.Content className={styles.tooltip} sideOffset={6}>
+        <RadixTooltip.Content className={styles.tooltip} side={side} sideOffset={6}>
           {content}
         </RadixTooltip.Content>
       </RadixTooltip.Portal>

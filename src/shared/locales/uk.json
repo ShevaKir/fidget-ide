@@ -39,11 +39,31 @@
       "kit": "UI-кіт"
     },
     "settings": "Опції",
-    "settingsGroup": "Налаштування Claude Code"
+    "settingsGroup": "Налаштування Claude Code",
+    "openAlongside": "{key}+клік, щоб відкрити поруч"
   },
   "statusBar": {
     "uiKit": "UI-кіт",
-    "claudeFound": "Claude Code ✓",
-    "claudeMissing": "Claude Code не знайдено"
+    "claudeFound": "Claude Code {version} ✓",
+    "claudeMissing": "Claude Code не знайдено",
+    "claudeUnknownVersion": "Claude Code ✓"
+  },
+  "launcher": {
+    "openFolder": "Відкрити папку",
+    "recent": "Нещодавні",
+    "empty": "Відкрий папку, щоб почати.",
+    "missing": "Папку не знайдено",
+    "remove": "Прибрати {name} з нещодавніх"
+  },
+  "trust": {
+    "title": "Довіряєш цій папці?",
+    "body": "Claude Code виконуватиме hooks, MCP-сервери та налаштування з цієї папки. Відкривай її, лише якщо довіряєш тим, хто її створив.",
+    "accept": "Довіряти й відкрити",
+    "decline": "Не відкривати"
+  },
+  "menu": {
+    "file": "Файл",
+    "openFolder": "Відкрити папку…",
+    "closeWindow": "Закрити вікно"
   }
 }

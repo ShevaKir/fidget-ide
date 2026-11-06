@@ -39,11 +39,31 @@
       "kit": "UI kit"
     },
     "settings": "Settings",
-    "settingsGroup": "Claude Code settings"
+    "settingsGroup": "Claude Code settings",
+    "openAlongside": "{key}+click to open alongside"
   },
   "statusBar": {
     "uiKit": "UI kit",
-    "claudeFound": "Claude Code ✓",
-    "claudeMissing": "Claude Code not found"
+    "claudeFound": "Claude Code {version} ✓",
+    "claudeMissing": "Claude Code not found",
+    "claudeUnknownVersion": "Claude Code ✓"
+  },
+  "launcher": {
+    "openFolder": "Open folder",
+    "recent": "Recent",
+    "empty": "Open a folder to get started.",
+    "missing": "Folder not found",
+    "remove": "Remove {name} from recent"
+  },
+  "trust": {
+    "title": "Do you trust this folder?",
+    "body": "Claude Code will run the hooks, MCP servers and settings stored in this folder. Open it only if you trust the people who made it.",
+    "accept": "Trust and open",
+    "decline": "Don’t open"
+  },
+  "menu": {
+    "file": "File",
+    "openFolder": "Open Folder…",
+    "closeWindow": "Close Window"
   }
 }

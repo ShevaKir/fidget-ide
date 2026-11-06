@@ -1,0 +1,118 @@
+import { app, BrowserWindow, dialog, session, type WebContents } from 'electron';
+import { realpath, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseLayout } from '../shared/layout';
+import type { ProjectInfo } from '../shared/ipc';
+import { touchRecent } from './projects/recents';
+import { settings } from './settings';
+
+const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
+
+let launcher: BrowserWindow | null = null;
+let quitting = false;
+const projectWindows = new Map<string, BrowserWindow>();
+
+app.on('before-quit', () => {
+  quitting = true;
+});
+
+export function hardenDefaultSession(): void {
+  session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
+    callback(false);
+  });
+}
+
+function createWindow(options: Electron.BrowserWindowConstructorOptions): BrowserWindow {
+  const window = new BrowserWindow({
+    show: false,
+    backgroundColor: '#08090C',
+    ...options,
+    webPreferences: {
+      preload: path.join(moduleDirectory, '../preload/index.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  window.once('ready-to-show', () => window.show());
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (event) => event.preventDefault());
+
+  const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
+  if (rendererUrl) {
+    void window.loadURL(rendererUrl);
+  } else {
+    void window.loadFile(path.join(moduleDirectory, '../renderer/index.html'));
+  }
+  return window;
+}
+
+export function allWindows(): BrowserWindow[] {
+  return BrowserWindow.getAllWindows();
+}
+
+export function openLauncher(): void {
+  if (launcher) {
+    launcher.focus();
+    return;
+  }
+  launcher = createWindow({ width: 640, height: 520, minWidth: 480, minHeight: 400 });
+  launcher.on('closed', () => {
+    launcher = null;
+  });
+}
+
+/** Opens one window per folder. Symlinks resolve to the same window. */
+export async function openProject(folder: string): Promise<void> {
+  const resolved = await realpath(folder);
+  if (!(await stat(resolved)).isDirectory()) throw new Error(`Not a folder: ${resolved}`);
+
+  settings.setRecents(touchRecent(settings.getRecents(), resolved, Date.now()));
+
+  const existing = projectWindows.get(resolved);
+  if (existing) {
+    existing.focus();
+  } else {
+    const window = createWindow({
+      width: 1440,
+      height: 1000,
+      minWidth: 900,
+      minHeight: 600,
+      title: path.basename(resolved),
+    });
+    projectWindows.set(resolved, window);
+    window.on('closed', () => {
+      projectWindows.delete(resolved);
+      if (!quitting && allWindows().length === 0) openLauncher();
+    });
+  }
+  launcher?.close();
+}
+
+export async function pickAndOpenProject(parent: BrowserWindow | null): Promise<void> {
+  const options: Electron.OpenDialogOptions = { properties: ['openDirectory'] };
+  const result = parent
+    ? await dialog.showOpenDialog(parent, options)
+    : await dialog.showOpenDialog(options);
+  const folder = result.filePaths[0];
+  if (!result.canceled && folder) await openProject(folder);
+}
+
+export function projectPathFor(contents: WebContents): string | null {
+  for (const [folder, window] of projectWindows) {
+    if (window.webContents === contents) return folder;
+  }
+  return null;
+}
+
+export function projectInfo(folder: string): ProjectInfo {
+  const record = settings.getProject(folder);
+  return {
+    path: folder,
+    name: path.basename(folder),
+    trusted: record.trusted === true,
+    layout: parseLayout(record.layout),
+  };
+}

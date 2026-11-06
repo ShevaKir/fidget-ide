@@ -1,22 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { languages } from '../../../shared/i18n';
-import type { Diagnostics } from '../../../shared/ipc';
+import type { ClaudeInstall } from '../../../shared/ipc';
 import { commands } from '../commands';
 import styles from './StatusBar.module.css';
 
-export function StatusBar() {
+export function StatusBar({ showKit = false }: { showKit?: boolean }) {
   const { t, i18n } = useTranslation();
-  const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null);
+  const [claude, setClaude] = useState<ClaudeInstall | null | undefined>(undefined);
 
   useEffect(() => {
-    void window.fidget.getDiagnostics().then(setDiagnostics);
+    void window.fidget.getClaude().then(setClaude);
   }, []);
+
+  const language = i18n.language;
 
   return (
     <footer className={styles.bar}>
       <span className={styles.spacer} />
-      {import.meta.env.DEV && (
+      {import.meta.env.DEV && showKit && (
         <button
           type="button"
           className={styles.link}
@@ -25,21 +27,24 @@ export function StatusBar() {
           {t('statusBar.uiKit')}
         </button>
       )}
-      {diagnostics && (
-        <span title={diagnostics.claudePath ?? undefined}>
-          {t(diagnostics.claudePath ? 'statusBar.claudeFound' : 'statusBar.claudeMissing')}
+      {claude === null && <span>{t('statusBar.claudeMissing')}</span>}
+      {claude && (
+        <span title={claude.path}>
+          {claude.version
+            ? t('statusBar.claudeFound', { version: claude.version })
+            : t('statusBar.claudeUnknownVersion')}
         </span>
       )}
       <span role="group" aria-label={t('common.language')} className={styles.languages}>
-        {languages.map((language) => (
+        {languages.map((item) => (
           <button
-            key={language}
+            key={item}
             type="button"
             className={styles.link}
-            aria-pressed={i18n.language === language}
-            onClick={() => commands.execute('language.set', { language })}
+            aria-pressed={language === item}
+            onClick={() => commands.execute('language.set', { language: item })}
           >
-            {language.toUpperCase()}
+            {item.toUpperCase()}
           </button>
         ))}
       </span>

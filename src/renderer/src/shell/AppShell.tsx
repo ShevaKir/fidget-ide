@@ -1,5 +1,5 @@
-import { Group, Panel, Separator } from 'react-resizable-panels';
-import { useLayout, type ToolSide } from '../store/layout';
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
+import { panelLayoutStorage, useLayout, type ToolSide } from '../store/layout';
 import styles from './AppShell.module.css';
 import { AppHeader } from './AppHeader';
 import { CenterArea } from './CenterArea';
@@ -17,18 +17,40 @@ function ColumnPanel({ side }: { side: ToolSide }) {
   );
 }
 
-export function AppShell() {
+interface AppShellProps {
+  projectName: string;
+  projectPath: string;
+}
+
+export function AppShell({ projectName, projectPath }: AppShellProps) {
   const openTools = useLayout((state) => state.openTools);
   const leftOpen = openTools.left.length > 0;
   const rightOpen = openTools.right.length > 0;
+  const panelIds = [
+    ...(leftOpen ? ['column-left'] : []),
+    'center',
+    ...(rightOpen ? ['column-right'] : []),
+  ];
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: 'columns',
+    panelIds,
+    storage: panelLayoutStorage,
+    onlySaveAfterUserInteractions: true,
+  });
 
   return (
     <div className={styles.shell}>
-      <AppHeader />
+      <AppHeader projectName={projectName} projectPath={projectPath} />
       <div className={styles.body}>
         <ToolGutter side="left" />
         {/* Remount when a column appears, so its pixel default applies again. */}
-        <Group key={`${leftOpen}-${rightOpen}`} orientation="horizontal" className={styles.columns}>
+        <Group
+          key={panelIds.join()}
+          orientation="horizontal"
+          className={styles.columns}
+          defaultLayout={defaultLayout}
+          onLayoutChanged={onLayoutChanged}
+        >
           {leftOpen && <ColumnPanel side="left" />}
           {leftOpen && <Separator className={styles.separator} />}
           <Panel id="center" minSize="320px">
@@ -39,7 +61,7 @@ export function AppShell() {
         </Group>
         <ToolGutter side="right" />
       </div>
-      <StatusBar />
+      <StatusBar showKit />
     </div>
   );
 }

@@ -1,0 +1,43 @@
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  padding: 16px;
+}
+
+.card {
+  width: min(480px, 100%);
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-base);
+  color: var(--text-secondary);
+}
+
+.card h1 {
+  margin: 10px 0 4px;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.card p {
+  margin: 0 0 12px;
+}
+
+.icon {
+  color: var(--status-waiting);
+}
+
+.card .path {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  word-break: break-all;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}

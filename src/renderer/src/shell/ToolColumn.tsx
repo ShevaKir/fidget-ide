@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
-import { Group, Panel, Separator } from 'react-resizable-panels';
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { useTranslation } from 'react-i18next';
-import { useLayout, type ToolSide } from '../store/layout';
+import { panelLayoutStorage, useLayout, type ToolSide } from '../store/layout';
 import { SectionLabel } from '../ui';
 import styles from './ToolColumn.module.css';
 import { toolWindowsFor } from './toolWindows';
@@ -10,9 +10,22 @@ export function ToolColumn({ side }: { side: ToolSide }) {
   const { t } = useTranslation();
   const open = useLayout((state) => state.openTools[side]);
   const windows = toolWindowsFor(side).filter((window) => open.includes(window.id));
+  const panelIds = windows.map((window) => window.id);
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: `column-${side}`,
+    panelIds,
+    storage: panelLayoutStorage,
+    onlySaveAfterUserInteractions: true,
+  });
 
   return (
-    <Group key={open.join()} orientation="vertical" className={styles.column}>
+    <Group
+      key={panelIds.join()}
+      orientation="vertical"
+      className={styles.column}
+      defaultLayout={defaultLayout}
+      onLayoutChanged={onLayoutChanged}
+    >
       {windows.map((window, index) => (
         <Fragment key={window.id}>
           {index > 0 && <Separator className={styles.separator} />}

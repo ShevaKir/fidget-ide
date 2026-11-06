@@ -9,6 +9,12 @@ const side = z.enum(['left', 'right']);
 const layout = () => useLayout.getState();
 
 commands.register({
+  id: 'toolWindow.select',
+  params: z.object({ side, id: z.string() }),
+  run: ({ side, id }) => layout().selectTool(side, id),
+});
+
+commands.register({
   id: 'toolWindow.toggle',
   params: z.object({ side, id: z.string() }),
   run: ({ side, id }) => layout().toggleTool(side, id),
@@ -32,10 +38,8 @@ commands.register({
   run: () => layout().openTab({ id: 'kit', kind: 'kit' }),
 });
 
-export function registerLanguageCommand(changeLanguage: (language: string) => void): void {
-  commands.register({
-    id: 'language.set',
-    params: z.object({ language: z.enum(languages) }),
-    run: ({ language }) => changeLanguage(language),
-  });
-}
+commands.register({
+  id: 'language.set',
+  params: z.object({ language: z.enum(languages) }),
+  run: ({ language }) => void window.fidget.setLanguage(language),
+});
