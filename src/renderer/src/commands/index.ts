@@ -52,6 +52,16 @@ commands.register({
 });
 
 commands.register({
+  id: 'session.compact',
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => {
+    const sessions = useSessions.getState();
+    const session = sessions.sessions[id];
+    if (session && session.items.length > 0 && !session.turnActive) sessions.send(id, '/compact');
+  },
+});
+
+commands.register({
   id: 'session.focus',
   params: z.object({ id: z.string() }),
   run: ({ id }) => layout().openTab({ id, kind: 'session' }),

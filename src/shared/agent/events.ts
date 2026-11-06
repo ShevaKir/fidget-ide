@@ -18,7 +18,13 @@ export type AgentEvent =
   | { type: 'request_cancelled'; requestId: string }
   | { type: 'mode_changed'; mode: PermissionMode }
   | { type: 'model_observed'; model: string }
+  | { type: 'model_source'; source: ModelSource; model: string | null }
   | { type: 'tasks_changed'; count: number }
+  | { type: 'context_usage'; usage: ContextUsage }
+  | { type: 'context_compacted' }
+  | { type: 'session_cost'; costUsd: number }
+  | { type: 'plan_changed'; plan: string }
+  | { type: 'agent_tasks_changed'; tasks: AgentTask[] }
   | { type: 'turn_finished'; outcome: 'success' | 'interrupted' | 'error'; message?: string }
   | { type: 'error'; message: string };
 
@@ -27,6 +33,28 @@ export type SessionStatus = 'idle' | 'running' | 'waiting' | 'done' | 'error';
 /** `manual` asks before every sensitive action; the CLI calls this mode `default`. */
 export const permissionModes = ['manual', 'acceptEdits', 'auto', 'plan'] as const;
 export type PermissionMode = (typeof permissionModes)[number];
+
+export const contextCategories = ['system', 'instructions', 'files', 'conversation'] as const;
+export type ContextCategory = (typeof contextCategories)[number];
+
+export interface ContextUsage {
+  usedTokens: number;
+  maxTokens: number;
+  percent: number;
+  /** Empty when the provider only knows the total. */
+  categories: { id: ContextCategory; tokens: number }[];
+}
+
+/** Where the session's model came from, strongest first. */
+export type ModelSource = 'session' | 'environment' | 'managed' | 'project' | 'global' | 'default';
+
+export type AgentTaskStatus = 'pending' | 'in_progress' | 'completed';
+
+export interface AgentTask {
+  id: string;
+  subject: string;
+  status: AgentTaskStatus;
+}
 
 export interface PermissionRequest {
   requestId: string;

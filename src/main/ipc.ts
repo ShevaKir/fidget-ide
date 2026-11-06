@@ -21,6 +21,7 @@ import {
 } from '../shared/ipc';
 import { layoutSchema } from '../shared/layout';
 import { detectClaude } from './agent/claude-detect';
+import { claudeProvider } from './agent/claude/provider';
 import {
   closeSession,
   deleteSession,
@@ -148,6 +149,7 @@ export function registerIpc(): void {
     settings.saveLayout(requireProject(event), layoutSchema.parse(layout));
   });
   handle(IpcChannel.GetClaude, () => (claude ??= detectClaude()));
+  handle(IpcChannel.GetAgentCapabilities, () => claudeProvider.capabilities());
   handle(IpcChannel.ListSessions, (event) => sessionHistory(requireProject(event)));
   handle(IpcChannel.LoadSession, (event, sessionId: unknown) =>
     loadSession(requireProject(event), sessionIdSchema.parse(sessionId)),

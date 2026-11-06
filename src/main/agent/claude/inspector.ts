@@ -1,0 +1,148 @@
+import { z } from 'zod';
+import type { ContextUsage, ModelSource } from '../../../shared/agent/events';
+
+/** Answer to a `control_request`. The format is internal to the CLI (D-069). */
+export const controlAnswer = z.object({
+  type: z.literal('control_response'),
+  response: z.object({
+    subtype: z.string(),
+    request_id: z.string(),
+    response: z.unknown().optional(),
+    error: z.string().optional(),
+  }),
+});
+
+const contextResponse = z.object({
+  categories: z.array(z.object({ id: z.string(), tokens: z.number(), kind: z.string() })),
+  totalTokens: z.number(),
+  maxTokens: z.number(),
+  percentage: z.number(),
+  messageBreakdown: z
+    .object({
+      toolCallsByType: z.array(z.object({ name: z.string(), resultTokens: z.number() })).optional(),
+    })
+    .optional(),
+});
+
+const READ_TOOL = 'Read';
+
+/** The CLI lists its own categories; the UI shows four. Only `used` ones count (research). */
+export function parseContextUsage(raw: unknown): ContextUsage {
+  const { categories, totalTokens, maxTokens, percentage, messageBreakdown } =
+    contextResponse.parse(raw);
+  const used = categories.filter((category) => category.kind === 'used');
+  const sum = (ids: string[], include: boolean) =>
+    used
+      .filter((category) => ids.includes(category.id) === include)
+      .reduce((total, category) => total + category.tokens, 0);
+
+  const special = ['memory_files', 'messages'];
+  const messages = sum(['messages'], true);
+  const read = (messageBreakdown?.toolCallsByType ?? [])
+    .filter((tool) => tool.name === READ_TOOL)
+    .reduce((total, tool) => total + tool.resultTokens, 0);
+  // Read results are part of the conversation, and the two estimates can differ.
+  const files = Math.min(read, messages);
+
+  return {
+    usedTokens: totalTokens,
+    maxTokens,
+    percent: percentage,
+    categories: [
+      { id: 'system', tokens: sum(special, false) },
+      { id: 'instructions', tokens: sum(['memory_files'], true) },
+      { id: 'files', tokens: files },
+      { id: 'conversation', tokens: messages - files },
+    ],
+  };
+}
+
+const usageResponse = z.object({ session: z.object({ total_cost_usd: z.number() }) });
+
+export function parseCost(raw: unknown): number {
+  return usageResponse.parse(raw).session.total_cost_usd;
+}
+
+const planResponse = z.object({ exists: z.boolean(), content: z.string().optional() });
+
+/** Null means the CLI has no plan file; a plan seen earlier in the stream stays. */
+export function parsePlan(raw: unknown): string | null {
+  const { exists, content } = planResponse.parse(raw);
+  return exists && content ? content : null;
+}
+
+const settingsSource = z.object({
+  source: z.string(),
+  settings: z.object({ model: z.string().optional() }).nullable().optional(),
+});
+const settingsResponse = z.object({
+  applied: z.object({ model: z.string().nullable().optional() }).optional(),
+  sources: z.array(settingsSource).optional(),
+});
+
+export type SettingsSource = z.infer<typeof settingsSource>;
+
+export function parseSettings(raw: unknown): { model: string | null; sources: SettingsSource[] } {
+  const { applied, sources } = settingsResponse.parse(raw);
+  return { model: applied?.model ?? null, sources: sources ?? [] };
+}
+
+const SOURCE_KINDS: Record<string, ModelSource> = {
+  policySettings: 'managed',
+  flagSettings: 'session',
+  localSettings: 'project',
+  projectSettings: 'project',
+  userSettings: 'global',
+};
+
+/** Same order as the CLI: `--model`, then the environment, then settings files. */
+export function resolveModelSource(
+  chosenModel: string | null,
+  env: Record<string, string | undefined>,
+  sources: SettingsSource[],
+): ModelSource {
+  if (chosenModel) return 'session';
+  if (env['ANTHROPIC_MODEL']) return 'environment';
+  // The CLI lists sources from weakest to strongest.
+  const winner = sources.findLast((item) => item.settings?.model);
+  return winner ? (SOURCE_KINDS[winner.source] ?? 'default') : 'default';
+}
+
+export interface Refresher {
+  request(): void;
+  cancel(): void;
+}
+
+/** Runs at most once per interval, and never loses a request made during a run. */
+export function createRefresher(run: () => Promise<void>, intervalMs: number): Refresher {
+  let timer: NodeJS.Timeout | undefined;
+  let running = false;
+  let cancelled = false;
+
+  function request(): void {
+    if (timer || cancelled) return;
+    timer = setTimeout(() => void fire(), intervalMs);
+  }
+
+  async function fire(): Promise<void> {
+    timer = undefined;
+    if (running) {
+      request();
+      return;
+    }
+    running = true;
+    try {
+      await run();
+    } finally {
+      running = false;
+    }
+  }
+
+  return {
+    request,
+    cancel() {
+      cancelled = true;
+      clearTimeout(timer);
+    },
+  };
+}

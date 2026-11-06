@@ -104,6 +104,7 @@ export const useSessions = create<SessionsState>((set, get) => {
         ...newSession(summary.id, transcript),
         title: summary.title,
         resume: true,
+        costUsd: summary.costUsd ?? null,
       };
       set((state) => ({ sessions: { ...state.sessions, [summary.id]: session } }));
     },

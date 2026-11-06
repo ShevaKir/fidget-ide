@@ -28,6 +28,7 @@ function responses(harness: Harness) {
 
 function controls(harness: Harness) {
   return claudeLog(harness)
+    .filter((entry) => entry['event'] === 'message')
     .map((entry) => entry['message'] as Record<string, never> | undefined)
     .filter((message) => message?.['type'] === 'control_request')
     .map((message) => message?.['request'] as unknown as Record<string, unknown>);

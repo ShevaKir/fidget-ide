@@ -3,10 +3,19 @@ import { execa } from 'execa';
 import { createInterface } from 'node:readline';
 import treeKill from 'tree-kill';
 import type { AgentCapabilities } from '../../../shared/agent/capabilities';
-import type { RequestResponse } from '../../../shared/agent/events';
+import type { AgentEvent, RequestResponse } from '../../../shared/agent/events';
 import type { ImageAttachment } from '../../../shared/ipc';
 import { detectClaude } from '../claude-detect';
 import type { AgentProvider, SessionHandle, SessionOptions } from '../provider';
+import {
+  controlAnswer,
+  createRefresher,
+  parseContextUsage,
+  parseCost,
+  parsePlan,
+  parseSettings,
+  resolveModelSource,
+} from './inspector';
 import { ClaudeNormalizer, type PendingRequest } from './normalizer';
 
 const BASE_ARGS = [
@@ -83,6 +92,19 @@ export function toPermissionResult(
 
 const STDERR_TAIL_LINES = 5;
 const INTERRUPT_TIMEOUT_MS = 5000;
+const QUERY_TIMEOUT_MS = 5000;
+const INSPECTOR_REFRESH_MS = 1000;
+const REFRESHING_EVENTS = new Set<AgentEvent['type']>([
+  'tool_result',
+  'turn_finished',
+  'context_compacted',
+]);
+
+interface PendingQuery {
+  resolve(value: unknown): void;
+  reject(error: Error): void;
+  timer: NodeJS.Timeout;
+}
 
 function startSession(executable: string, options: SessionOptions): SessionHandle {
   const { cwd, onEvent, onExit } = options;
@@ -99,14 +121,80 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   let stopped = false;
   let interruptTimer: NodeJS.Timeout | undefined;
   let requestCount = 0;
+  let chosenModel = options.model;
+  const queries = new Map<string, PendingQuery>();
 
   function write(message: unknown): void {
     child.stdin.write(`${JSON.stringify(message)}\n`);
   }
 
-  function control(request: Record<string, unknown>): void {
+  function control(request: Record<string, unknown>): string {
     requestCount += 1;
-    write({ type: 'control_request', request_id: `fidget-${requestCount}`, request });
+    const requestId = `fidget-${requestCount}`;
+    write({ type: 'control_request', request_id: requestId, request });
+    return requestId;
+  }
+
+  function query(subtype: string): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      const requestId = control({ subtype });
+      const timer = setTimeout(() => {
+        queries.delete(requestId);
+        reject(new Error('No answer from the CLI'));
+      }, QUERY_TIMEOUT_MS);
+      queries.set(requestId, { resolve, reject, timer });
+    });
+  }
+
+  /** A failed query leaves the section on its fallback (D-069). */
+  async function ask<T>(subtype: string, parse: (raw: unknown) => T): Promise<T | null> {
+    try {
+      return parse(await query(subtype));
+    } catch (error) {
+      log.warn(`CLI query ${subtype} failed:`, error instanceof Error ? error.message : error);
+      return null;
+    }
+  }
+
+  function settleQuery(message: unknown): boolean {
+    const answer = controlAnswer.safeParse(message);
+    if (!answer.success) return false;
+    const { request_id: requestId, subtype, response, error } = answer.data.response;
+    const pending = queries.get(requestId);
+    if (!pending) return true;
+    queries.delete(requestId);
+    clearTimeout(pending.timer);
+    if (subtype === 'success') pending.resolve(response);
+    else pending.reject(new Error(error ?? subtype));
+    return true;
+  }
+
+  function failQueries(): void {
+    for (const pending of queries.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(new Error('The CLI has exited'));
+    }
+    queries.clear();
+  }
+
+  const inspector = createRefresher(async () => {
+    const [usage, cost, plan] = await Promise.all([
+      ask('get_context_usage', parseContextUsage),
+      ask('get_usage', parseCost),
+      ask('get_plan', parsePlan),
+    ]);
+    if (stopped) return;
+    const context = usage ?? normalizer.contextFromStream();
+    if (context) onEvent({ type: 'context_usage', usage: context });
+    if (cost !== null) onEvent({ type: 'session_cost', costUsd: cost });
+    if (plan !== null) onEvent({ type: 'plan_changed', plan });
+  }, INSPECTOR_REFRESH_MS);
+
+  async function refreshModelSource(): Promise<void> {
+    const settings = await ask('get_settings', parseSettings);
+    if (!settings || stopped) return;
+    const source = resolveModelSource(chosenModel, process.env, settings.sources);
+    onEvent({ type: 'model_source', source, model: settings.model });
   }
 
   function kill(): void {
@@ -115,9 +203,12 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
 
   createInterface({ input: child.stdout }).on('line', (line) => {
     try {
-      for (const event of normalizer.normalize(JSON.parse(line))) {
+      const message: unknown = JSON.parse(line);
+      if (settleQuery(message)) return;
+      for (const event of normalizer.normalize(message)) {
         if (event.type === 'turn_finished') clearTimeout(interruptTimer);
         onEvent(event);
+        if (REFRESHING_EVENTS.has(event.type)) inspector.request();
       }
     } catch (error) {
       log.warn('Skipping unreadable CLI output:', error);
@@ -134,11 +225,16 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
 
   void child.then((result) => {
     clearTimeout(interruptTimer);
+    inspector.cancel();
+    failQueries();
     onExit();
     if (stopped) return;
     const detail = stderrTail.join('\n') || `exit code ${String(result.exitCode)}`;
     onEvent({ type: 'error', message: detail });
   });
+
+  inspector.request();
+  void refreshModelSource();
 
   return {
     send(text, images) {
@@ -168,10 +264,13 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     setModel(model) {
       // Without a model the CLI goes back to its configured default.
       control({ subtype: 'set_model', ...(model ? { model } : {}) });
+      chosenModel = model;
+      void refreshModelSource();
     },
     stop() {
       stopped = true;
       clearTimeout(interruptTimer);
+      inspector.cancel();
       kill();
     },
   };

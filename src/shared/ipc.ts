@@ -1,3 +1,4 @@
+import type { AgentCapabilities } from './agent/capabilities';
 import type { AgentEvent, PermissionMode, RequestResponse } from './agent/events';
 import type { Transcript } from './agent/transcript';
 import type { Language } from './i18n';
@@ -14,6 +15,7 @@ export const IpcChannel = {
   TrustProject: 'project:trust',
   SaveLayout: 'layout:save',
   GetClaude: 'agent:get-claude',
+  GetAgentCapabilities: 'agent:get-capabilities',
   SendToAgent: 'agent:send',
   InterruptAgent: 'agent:interrupt',
   ListSessions: 'agent:list-sessions',
@@ -92,6 +94,7 @@ export interface FidgetApi {
   trustProject(): Promise<void>;
   saveLayout(layout: Layout): void;
   getClaude(): Promise<ClaudeInstall | null>;
+  getAgentCapabilities(): Promise<AgentCapabilities>;
   listSessions(): Promise<SessionSummary[]>;
   loadSession(sessionId: string): Promise<Transcript>;
   renameSession(sessionId: string, title: string): Promise<void>;

@@ -1,0 +1,155 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.title {
+  flex: 1 1 auto;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.model {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section + .section {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.percent {
+  color: var(--text-primary);
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.bar {
+  display: flex;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+[data-category='system'] {
+  background: var(--ctx-system);
+}
+
+[data-category='instructions'] {
+  background: var(--ctx-instructions);
+}
+
+[data-category='files'] {
+  background: var(--ctx-files);
+}
+
+[data-category='conversation'] {
+  background: var(--ctx-dialog);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--accent);
+}
+
+.details,
+.tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.details li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.muted {
+  color: var(--text-faint);
+}
+
+.tasks li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-muted);
+}
+
+.tasks li > svg {
+  flex: none;
+  align-self: center;
+}
+
+.tasks li[data-status='completed'] {
+  color: var(--text-faint);
+}
+
+.tasks li[data-status='in_progress'] {
+  color: var(--text-primary);
+}
+
+.taskDone {
+  color: var(--status-running);
+}
+
+.taskActive {
+  color: var(--accent);
+}
+
+.plan {
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+}

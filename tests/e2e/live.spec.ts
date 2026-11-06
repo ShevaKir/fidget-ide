@@ -33,6 +33,33 @@ test('talks to the real claude', async () => {
   harness.cleanup();
 });
 
+test('fills the Inspector from the real session', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-inspector');
+  const app = await launch(harness, { claudePath: '' });
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const context = page.getByRole('region', { name: 'Context', exact: true });
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill('Reply with just: ready');
+  await prompt.press('Enter');
+
+  await expect(page.getByRole('log').getByText('ready', { exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(context).toContainText(/\d+%/, { timeout: 15_000 });
+  await expect(context).toContainText('$');
+  await context.getByRole('button', { name: "What's in context" }).click();
+  await expect(context.getByRole('listitem')).toHaveCount(4);
+
+  await context.getByRole('button', { name: 'Compact' }).click();
+  await expect(page.getByRole('log').getByText('Context compacted')).toBeVisible({
+    timeout: 60_000,
+  });
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
 test('asks before changing files, saves a rule and respects a denial', async () => {
   const harness = createHarness();
   const folder = harness.folder('live-permissions');

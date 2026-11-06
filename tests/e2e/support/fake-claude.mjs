@@ -74,10 +74,47 @@ const markdownReply = [
   '```',
 ].join('\n');
 
+const MAX_TOKENS = 200000;
+let usedTokens = 20000;
+let costUsd = 0;
+
+function contextAnswer() {
+  const read = 5000;
+  return {
+    categories: [
+      { id: 'system_prompt', tokens: 10000, kind: 'used' },
+      { id: 'memory_files', tokens: 2000, kind: 'used' },
+      { id: 'messages', tokens: usedTokens - 12000, kind: 'used' },
+      { id: 'free_space', tokens: MAX_TOKENS - usedTokens, kind: 'free' },
+    ],
+    totalTokens: usedTokens,
+    maxTokens: MAX_TOKENS,
+    percentage: Math.round((usedTokens / MAX_TOKENS) * 100),
+    messageBreakdown: { toolCallsByType: [{ name: 'Read', callTokens: 10, resultTokens: read }] },
+  };
+}
+
+const queryAnswers = {
+  get_context_usage: contextAnswer,
+  get_usage: () => ({ session: { total_cost_usd: costUsd } }),
+  get_plan: () => ({ exists: false }),
+  get_settings: () => ({
+    applied: { model: 'claude-test-1' },
+    sources: [{ source: 'projectSettings', settings: { model: 'test-1' } }],
+  }),
+};
+
+/** A turn's worth of work, as the Inspector sees it. */
+function grow() {
+  usedTokens += 20000;
+  costUsd += 0.25;
+}
+
 let turn = 0;
 createInterface({ input: process.stdin }).on('line', (line) => {
   const message = JSON.parse(line);
-  log({ event: 'message', message });
+  const isQuery = message.type === 'control_request' && message.request.subtype in queryAnswers;
+  log({ event: isQuery ? 'query' : 'message', message });
 
   if (message.type === 'control_response') {
     const result = message.response.response;
@@ -91,8 +128,18 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   }
 
   if (message.type === 'control_request') {
-    emit({ type: 'control_response', response: { subtype: 'success' } });
     const { subtype } = message.request;
+    const answer = queryAnswers[subtype];
+    const failing = mode === 'broken-queries' && answer;
+    emit({
+      type: 'control_response',
+      response: {
+        request_id: message.request_id,
+        subtype: failing ? 'error' : 'success',
+        ...(failing ? { error: 'Unknown request' } : {}),
+        ...(answer && !failing ? { response: answer() } : {}),
+      },
+    });
     if (subtype === 'set_permission_mode') {
       // The real CLI reports the mode it actually uses, which may differ from the request.
       emit({ type: 'system', subtype: 'status', permissionMode: 'acceptEdits' });
@@ -107,6 +154,52 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   }
 
   turn += 1;
+  grow();
+  if (message.message.content === '/compact') {
+    usedTokens = 15000;
+    emit({ type: 'system', subtype: 'compact_boundary' });
+    emit({ type: 'result', is_error: false, subtype: 'success' });
+    return;
+  }
+  if (mode === 'working') {
+    // A tool finishes while the turn goes on, so nothing here ends with a result.
+    const toolInput = { command: 'sleep 60' };
+    const content = [{ type: 'tool_use', id: `tool-${turn}`, name: 'Bash', input: toolInput }];
+    emit({ type: 'assistant', message: { id: `msg_work_${turn}`, content } });
+    const result = { type: 'tool_result', tool_use_id: `tool-${turn}`, content: 'ok' };
+    emit({ type: 'user', message: { content: [result] } });
+    return;
+  }
+  if (mode === 'broken-queries') {
+    emit({
+      type: 'assistant',
+      message: {
+        id: `msg_broken_${turn}`,
+        content: [{ type: 'text', text: 'still here' }],
+        usage: { input_tokens: 40000, output_tokens: 10000 },
+      },
+    });
+    emit({
+      type: 'result',
+      is_error: false,
+      subtype: 'success',
+      total_cost_usd: 0.5,
+      modelUsage: { 'claude-test-1': { contextWindow: 100000 } },
+    });
+    return;
+  }
+  if (mode === 'tasks') {
+    const taskEvents = [
+      { task: { id: '1', subject: 'Write the parser' } },
+      { task: { id: '2', subject: 'Run the tests' } },
+      { success: true, taskId: '1', statusChange: { from: 'pending', to: 'completed' } },
+    ];
+    for (const tool_use_result of taskEvents) {
+      emit({ type: 'user', message: { content: [] }, tool_use_result });
+    }
+    emit({ type: 'result', is_error: false, subtype: 'success' });
+    return;
+  }
   if (mode === 'crash') {
     console.error('fake claude crashed');
     process.exit(1);
@@ -147,7 +240,10 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     return;
   }
   if (mode === 'plan') {
-    askPermission('ExitPlanMode', { plan: '# The plan\n\nDo the thing.' }, undefined);
+    const input = { plan: '# The plan\n\nDo the thing.' };
+    const content = [{ type: 'tool_use', id: 'tool-plan', name: 'ExitPlanMode', input }];
+    emit({ type: 'assistant', message: { id: 'msg_plan', content } });
+    askPermission('ExitPlanMode', input, undefined);
     return;
   }
   if (mode === 'commands') {

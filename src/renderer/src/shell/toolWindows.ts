@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
+import { InspectorWindow } from '../inspector/InspectorWindow';
 import { SessionsWindow } from '../session/SessionsWindow';
 import type { ToolSide } from '../store/layout';
 
@@ -42,7 +43,13 @@ registerToolWindow({
   component: SessionsWindow,
 });
 registerToolWindow({ id: 'files', side: 'left', icon: Files, version: '0.2' });
-registerToolWindow({ id: 'inspector', side: 'right', icon: Gauge, version: '0.2' });
+registerToolWindow({
+  id: 'inspector',
+  side: 'right',
+  icon: Gauge,
+  version: '0.2',
+  component: InspectorWindow,
+});
 registerToolWindow({ id: 'changes', side: 'right', icon: GitCompare, version: '0.2' });
 registerToolWindow({ id: 'git', side: 'right', icon: GitBranch, version: '0.2' });
 registerToolWindow({ id: 'artifacts', side: 'right', icon: Package, version: '0.4' });

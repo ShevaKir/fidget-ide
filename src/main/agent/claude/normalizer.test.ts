@@ -185,4 +185,41 @@ describe('ClaudeNormalizer on recorded sessions', () => {
     expect(normalizer.normalize({ type: 'something_new' })).toEqual([]);
     expect(normalizer.normalize(null)).toEqual([]);
   });
+
+  it('reports the plan, compaction and cost', () => {
+    const events = eventsFrom('permission-rules-diff-plan');
+    expect(events.some((event) => event.type === 'plan_changed')).toBe(true);
+    expect(events.some((event) => event.type === 'session_cost')).toBe(true);
+    const compaction = eventsFrom('inspector-queries-hooks-memory');
+    expect(compaction).toContainEqual({ type: 'context_compacted' });
+  });
+
+  it('tracks the tasks the agent keeps', () => {
+    const transcript = eventsFrom('task-tools').reduce(applyAgentEvent, emptyTranscript);
+    expect(transcript.tasks).toEqual([
+      { id: '1', subject: 'alpha', status: 'completed' },
+      { id: '2', subject: 'beta', status: 'pending' },
+    ]);
+  });
+
+  it('estimates the context from the stream', () => {
+    const normalizer = new ClaudeNormalizer();
+    expect(normalizer.contextFromStream()).toBeNull();
+    normalizer.normalize({
+      type: 'assistant',
+      message: { id: 'm', content: [], usage: { input_tokens: 40, output_tokens: 10 } },
+    });
+    normalizer.normalize({
+      type: 'result',
+      is_error: false,
+      subtype: 'success',
+      modelUsage: { model: { contextWindow: 100 } },
+    });
+    expect(normalizer.contextFromStream()).toEqual({
+      usedTokens: 50,
+      maxTokens: 100,
+      percent: 50,
+      categories: [],
+    });
+  });
 });

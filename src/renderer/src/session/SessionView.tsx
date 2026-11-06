@@ -48,6 +48,8 @@ function Item({ item, sessionId, streaming, waiting }: ItemProps) {
       return <QuestionCard item={item} sessionId={sessionId} />;
     case 'stopped':
       return <div className={styles.stopped}>{t('session.stopped')}</div>;
+    case 'compacted':
+      return <div className={styles.stopped}>{t('session.compacted')}</div>;
     case 'error':
       return <div className={styles.error}>{item.text}</div>;
   }

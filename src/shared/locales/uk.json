@@ -103,7 +103,36 @@
     "queueEdit": "Змінити",
     "queueRemove": "Прибрати з черги",
     "newDescription": "Опиши задачу або почни порожню сесію.",
-    "start": "Почати"
+    "start": "Почати",
+    "compacted": "Контекст стиснуто"
+  },
+  "inspector": {
+    "context": "Контекст",
+    "plan": "План",
+    "compact": "Стиснути",
+    "whatsInContext": "Що в контексті",
+    "contextEmpty": "З'явиться після першого повідомлення.",
+    "planEmpty": "Агент ще не має плану.",
+    "noSession": "Відкрийте сесію, щоб побачити, що в ній відбувається.",
+    "tokens": "{used} / {max}",
+    "planProgress": "{done} / {total}",
+    "modelFrom": "{model} · {source}",
+    "barLabel": "Контекст {percent}%: {parts}",
+    "barPart": "{name} {percent}%",
+    "category": {
+      "system": "Система та інструменти",
+      "instructions": "Інструкції та пам’ять",
+      "files": "Прочитані файли",
+      "conversation": "Діалог"
+    },
+    "modelSource": {
+      "session": "обрано для сесії",
+      "environment": "зі змінних середовища",
+      "managed": "з керованих налаштувань",
+      "project": "з проєкту",
+      "global": "із глобальних налаштувань",
+      "default": "за замовчуванням"
+    }
   },
   "toolWindow": {
     "sessions": "Сесії",

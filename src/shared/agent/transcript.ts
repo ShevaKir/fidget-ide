@@ -1,5 +1,8 @@
 import type {
   AgentEvent,
+  AgentTask,
+  ContextUsage,
+  ModelSource,
   PermissionMode,
   PermissionRequest,
   Question,
@@ -37,6 +40,7 @@ export type TranscriptItem =
   | { kind: 'thinking'; id: string; text: string; durationMs?: number }
   | { kind: 'error'; id: string; text: string }
   | { kind: 'stopped'; id: string }
+  | { kind: 'compacted'; id: string }
   | PermissionItem
   | QuestionItem
   | ToolItem;
@@ -50,6 +54,11 @@ export interface Transcript {
   mode: PermissionMode;
   /** The model that actually answered; the init message can be wrong. */
   activeModel: string | null;
+  modelSource: ModelSource | null;
+  contextUsage: ContextUsage | null;
+  costUsd: number | null;
+  plan: string | null;
+  tasks: AgentTask[];
 }
 
 export const emptyTranscript: Transcript = {
@@ -59,6 +68,11 @@ export const emptyTranscript: Transcript = {
   backgroundTasks: 0,
   mode: 'manual',
   activeModel: null,
+  modelSource: null,
+  contextUsage: null,
+  costUsd: null,
+  plan: null,
+  tasks: [],
 };
 
 export function addUserMessage(
@@ -236,6 +250,30 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
 
     case 'model_observed':
       return { ...state, activeModel: event.model };
+
+    case 'model_source':
+      return {
+        ...state,
+        modelSource: event.source,
+        activeModel: event.model ?? state.activeModel,
+      };
+
+    case 'context_usage':
+      return { ...state, contextUsage: event.usage };
+
+    case 'context_compacted': {
+      const item: TranscriptItem = { kind: 'compacted', id: `compacted-${state.items.length}` };
+      return { ...state, items: [...state.items, item] };
+    }
+
+    case 'session_cost':
+      return { ...state, costUsd: event.costUsd };
+
+    case 'plan_changed':
+      return { ...state, plan: event.plan };
+
+    case 'agent_tasks_changed':
+      return { ...state, tasks: event.tasks };
 
     case 'tasks_changed': {
       const next = { ...state, backgroundTasks: event.count };

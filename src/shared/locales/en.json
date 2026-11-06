@@ -103,7 +103,36 @@
     "queueEdit": "Edit",
     "queueRemove": "Remove from queue",
     "newDescription": "Describe the task, or start empty and write later.",
-    "start": "Start"
+    "start": "Start",
+    "compacted": "Context compacted"
+  },
+  "inspector": {
+    "context": "Context",
+    "plan": "Plan",
+    "compact": "Compact",
+    "whatsInContext": "What's in context",
+    "contextEmpty": "Appears after the first message.",
+    "planEmpty": "The agent has no plan yet.",
+    "noSession": "Open a session to see what is happening inside it.",
+    "tokens": "{used} / {max}",
+    "planProgress": "{done} / {total}",
+    "modelFrom": "{model} · {source}",
+    "barLabel": "Context {percent}%: {parts}",
+    "barPart": "{name} {percent}%",
+    "category": {
+      "system": "System and tools",
+      "instructions": "Instructions and memory",
+      "files": "Read files",
+      "conversation": "Conversation"
+    },
+    "modelSource": {
+      "session": "chosen for session",
+      "environment": "from environment",
+      "managed": "from managed settings",
+      "project": "from project",
+      "global": "from global settings",
+      "default": "default"
+    }
   },
   "toolWindow": {
     "sessions": "Sessions",
