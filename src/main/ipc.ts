@@ -24,17 +24,18 @@ import { detectClaude } from './agent/claude-detect';
 import { claudeProvider } from './agent/claude/provider';
 import {
   closeSession,
-  deleteMemory,
+  deleteMemoryFile,
   deleteSession,
   interruptSession,
   loadSession,
+  readAgentFile,
   remember,
   respondToRequest,
   sendToSession,
   sessionHistory,
   setSessionMode,
   setSessionModel,
-  updateMemory,
+  writeAgentFile,
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
 import { applyMenu } from './menu';
@@ -66,7 +67,8 @@ const sessionConfigSchema = z.object({
   model: modelSchema,
   resume: z.boolean(),
 });
-const memoryIdSchema = z.string().min(1).max(255);
+const filePathSchema = z.string().min(1).max(4096);
+const fileTextSchema = z.string().max(1_000_000);
 const memoryTextSchema = z.string().trim().min(1).max(10_000);
 const responseSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('allow') }),
@@ -210,16 +212,14 @@ export function registerIpc(): void {
   listen(IpcChannel.SetAgentModel, (event, sessionId: unknown, model: unknown) => {
     setSessionModel(event.sender, sessionIdSchema.parse(sessionId), modelSchema.parse(model));
   });
-  handle(IpcChannel.DeleteMemory, (event, sessionId: unknown, entryId: unknown) =>
-    deleteMemory(event.sender, sessionIdSchema.parse(sessionId), memoryIdSchema.parse(entryId)),
+  handle(IpcChannel.ReadAgentFile, (event, file: unknown) =>
+    readAgentFile(event.sender, filePathSchema.parse(file)),
   );
-  handle(IpcChannel.UpdateMemory, (event, sessionId: unknown, entryId: unknown, body: unknown) =>
-    updateMemory(
-      event.sender,
-      sessionIdSchema.parse(sessionId),
-      memoryIdSchema.parse(entryId),
-      memoryTextSchema.parse(body),
-    ),
+  handle(IpcChannel.WriteAgentFile, (event, file: unknown, text: unknown) =>
+    writeAgentFile(event.sender, filePathSchema.parse(file), fileTextSchema.parse(text)),
+  );
+  handle(IpcChannel.DeleteMemory, (event, file: unknown) =>
+    deleteMemoryFile(event.sender, filePathSchema.parse(file)),
   );
   handle(IpcChannel.Remember, (event, sessionId: unknown, text: unknown) =>
     remember(event.sender, sessionIdSchema.parse(sessionId), memoryTextSchema.parse(text)),

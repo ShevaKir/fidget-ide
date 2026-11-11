@@ -53,8 +53,8 @@ interface SessionsState {
   receive(event: SessionEvent): void;
   /** Hides the card of a memory entry the agent saved; the entry stays. */
   keepSavedMemory(id: string): void;
-  deleteMemory(id: string, entryId: string): Promise<void>;
-  updateMemory(id: string, entryId: string, body: string): Promise<void>;
+  /** Removes the entry from disk and from every session of this window. */
+  deleteMemory(path: string): Promise<void>;
   remember(id: string, text: string): Promise<void>;
 }
 
@@ -229,18 +229,20 @@ export const useSessions = create<SessionsState>((set, get) => {
 
     keepSavedMemory: (id) => update(id, (session) => ({ ...session, savedMemory: null })),
 
-    deleteMemory: async (id, entryId) => {
-      await window.fidget.deleteMemory(id, entryId);
-      update(id, (session) =>
-        session.savedMemory?.id === entryId ? { ...session, savedMemory: null } : session,
-      );
-    },
-
-    updateMemory: async (id, entryId, body) => {
-      await window.fidget.updateMemory(id, entryId, body);
-      update(id, (session) =>
-        session.savedMemory?.id === entryId ? { ...session, savedMemory: null } : session,
-      );
+    deleteMemory: async (path) => {
+      await window.fidget.deleteMemory(path);
+      set((state) => ({
+        sessions: Object.fromEntries(
+          Object.entries(state.sessions).map(([key, session]) => [
+            key,
+            {
+              ...session,
+              memory: session.memory?.filter((entry) => entry.path !== path) ?? null,
+              savedMemory: session.savedMemory?.path === path ? null : session.savedMemory,
+            },
+          ]),
+        ),
+      }));
     },
 
     remember: (id, text) => window.fidget.remember(id, text),

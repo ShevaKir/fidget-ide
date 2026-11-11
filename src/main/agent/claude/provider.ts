@@ -19,13 +19,11 @@ import {
 } from './inspector';
 import {
   addMemory,
-  deleteMemory,
   listMemory,
   loadMemoryEntry,
   memoryEntryId,
   parseInstructionFiles,
   parseMemoryFolder,
-  updateMemory,
 } from './memory';
 import { ClaudeNormalizer, type PendingRequest } from './normalizer';
 
@@ -146,6 +144,8 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   let chosenModel = options.model;
   let configured: { model: string; source: ModelSource } | null = null;
   let shownSource: ModelSource | null = null;
+  /** Kept for when the settings answer arrives after the first reply. */
+  let observedModel: string | null = null;
   const queries = new Map<string, PendingQuery>();
   let memoryFolder: string | null = null;
   /** Answered once; a write can arrive before the answer is read. */
@@ -291,14 +291,16 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     configured = settings.model ? { model: settings.model, source } : null;
     shownSource = source;
     onEvent({ type: 'model_source', source, model: settings.model });
+    if (observedModel) followObservedModel(observedModel);
   }
 
   function followObservedModel(model: string): void {
+    observedModel = model;
     if (!configured) return;
     const source = observedModelSource(model, configured.model, configured.source);
     if (source === shownSource) return;
     shownSource = source;
-    onEvent({ type: 'model_source', source, model: null });
+    onEvent({ type: 'model_source', source, model });
   }
 
   function kill(): void {
@@ -374,9 +376,11 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
       chosenModel = model;
       void refreshModelSource();
     },
-    deleteMemory: (id) => changeMemory((folder) => deleteMemory(folder, id)),
-    updateMemory: (id, body) => changeMemory((folder) => updateMemory(folder, id, body)),
     remember: (text) => changeMemory((folder) => addMemory(folder, text)),
+    refreshInspector() {
+      inspector.request();
+      void refreshMemory();
+    },
     stop() {
       stopped = true;
       clearTimeout(interruptTimer);

@@ -27,8 +27,9 @@ export const IpcChannel = {
   RespondToAgent: 'agent:respond',
   SetAgentMode: 'agent:set-mode',
   SetAgentModel: 'agent:set-model',
+  ReadAgentFile: 'agent:read-file',
+  WriteAgentFile: 'agent:write-file',
   DeleteMemory: 'agent:delete-memory',
-  UpdateMemory: 'agent:update-memory',
   Remember: 'agent:remember',
   OpenExternal: 'app:open-external',
   AgentEvent: 'agent:event',
@@ -82,6 +83,13 @@ export interface SessionEvent {
   event: AgentEvent;
 }
 
+export type AgentFileKind = 'instructions' | 'memory';
+
+export interface AgentFile {
+  kind: AgentFileKind;
+  text: string;
+}
+
 export interface ClaudeInstall {
   path: string;
   version: string | null;
@@ -115,8 +123,10 @@ export interface FidgetApi {
   setAgentMode(sessionId: string, mode: PermissionMode): void;
   setAgentModel(sessionId: string, model: string | null): void;
   interruptAgent(sessionId: string): void;
-  deleteMemory(sessionId: string, entryId: string): Promise<void>;
-  updateMemory(sessionId: string, entryId: string, body: string): Promise<void>;
+  /** Only instruction and memory files that a session of this window reported. */
+  readAgentFile(path: string): Promise<AgentFile>;
+  writeAgentFile(path: string, text: string): Promise<void>;
+  deleteMemory(path: string): Promise<void>;
   remember(sessionId: string, text: string): Promise<void>;
   openExternal(url: string): void;
   onAgentEvent(listener: (event: SessionEvent) => void): () => void;

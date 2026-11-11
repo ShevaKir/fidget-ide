@@ -16,21 +16,24 @@ export function SessionControls({ sessionId }: { sessionId: string }) {
   const mode = useSessions((state) => state.sessions[sessionId]?.mode ?? 'manual');
   const model = useSessions((state) => state.sessions[sessionId]?.model ?? null);
   const activeModel = useSessions((state) => state.sessions[sessionId]?.activeModel ?? null);
+  const source = useSessions((state) => state.sessions[sessionId]?.modelSource ?? null);
   const setModeFor = useSessions((state) => state.setMode);
   const setModelFor = useSessions((state) => state.setModel);
   const setMode = (next: PermissionMode) => setModeFor(sessionId, next);
   const setModel = (next: string | null) => setModelFor(sessionId, next);
 
-  const defaultLabel = activeModel
-    ? t('session.model.defaultWith', { model: shortModelName(activeModel) })
-    : t('session.model.default');
+  const defaultLabel = t('session.model.default');
+  // The model that answers and where it came from; the Inspector no longer shows it (D-082).
+  const shown = activeModel ? shortModelName(activeModel) : (model ?? defaultLabel);
+  const sourceLabel = activeModel && source ? t(`session.modelSource.${source}`) : null;
 
   return (
     <div className={styles.controls}>
       <Menu
         trigger={
           <Button variant="ghost" size="sm" aria-label={t('session.modelLabel')}>
-            {model ?? defaultLabel}
+            {shown}
+            {sourceLabel && <span className={styles.source}>{` · ${sourceLabel}`}</span>}
             <ChevronDown size={12} aria-hidden />
           </Button>
         }

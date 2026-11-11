@@ -19,14 +19,6 @@
   font-weight: 600;
 }
 
-.model {
-  overflow: hidden;
-  color: var(--text-faint);
-  font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .section {
   display: flex;
   flex-direction: column;

@@ -170,9 +170,12 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   turn += 1;
   grow();
   if (message.message.content === '/compact') {
-    usedTokens = 15000;
-    emit({ type: 'system', subtype: 'compact_boundary' });
-    emit({ type: 'result', is_error: false, subtype: 'success' });
+    // Compaction takes a while, long enough to see that it is running.
+    setTimeout(() => {
+      usedTokens = 15000;
+      emit({ type: 'system', subtype: 'compact_boundary' });
+      emit({ type: 'result', is_error: false, subtype: 'success' });
+    }, 600);
     return;
   }
   if (mode === 'working') {

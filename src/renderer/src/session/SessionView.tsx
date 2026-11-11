@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { waitingToolIds, type TranscriptItem } from '../../../shared/agent/transcript';
 import { useSessions } from '../store/session';
+import { StatusDot } from '../ui';
 import { Markdown } from './Markdown';
 import { PermissionCard } from './PermissionCard';
 import { PromptBox } from './PromptBox';
@@ -49,7 +50,14 @@ function Item({ item, sessionId, streaming, waiting }: ItemProps) {
     case 'stopped':
       return <div className={styles.stopped}>{t('session.stopped')}</div>;
     case 'compacted':
-      return <div className={styles.stopped}>{t('session.compacted')}</div>;
+      return item.pending ? (
+        <div className={styles.compacting} role="status">
+          <StatusDot status="running" />
+          {t('session.compacting')}
+        </div>
+      ) : (
+        <div className={styles.stopped}>{t('session.compacted')}</div>
+      );
     case 'error':
       return <div className={styles.error}>{item.text}</div>;
   }

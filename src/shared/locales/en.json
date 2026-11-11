@@ -38,8 +38,7 @@
       "plan": "Plan"
     },
     "model": {
-      "default": "Claude Code default",
-      "defaultWith": "Claude Code default · {model}"
+      "default": "Claude Code default"
     },
     "modeLabel": "Permission mode",
     "modelLabel": "Model",
@@ -104,7 +103,17 @@
     "queueRemove": "Remove from queue",
     "newDescription": "Describe the task, or start empty and write later.",
     "start": "Start",
-    "compacted": "Context compacted"
+    "compacted": "Context compacted",
+    "modelSource": {
+      "session": "chosen for session",
+      "environment": "from environment",
+      "managed": "from managed settings",
+      "project": "from project",
+      "global": "from global settings",
+      "automatic": "switched automatically",
+      "default": "default"
+    },
+    "compacting": "Compacting context…"
   },
   "inspector": {
     "context": "Context",
@@ -116,7 +125,6 @@
     "noSession": "Open a session to see what is happening inside it.",
     "tokens": "{used} / {max}",
     "planProgress": "{done} / {total}",
-    "modelFrom": "{model} · {source}",
     "barLabel": "Context {percent}%: {parts}",
     "barPart": "{name} {percent}%",
     "category": {
@@ -125,15 +133,6 @@
       "files": "Read files",
       "conversation": "Conversation"
     },
-    "modelSource": {
-      "session": "chosen for session",
-      "environment": "from environment",
-      "managed": "from managed settings",
-      "project": "from project",
-      "global": "from global settings",
-      "automatic": "switched automatically",
-      "default": "default"
-    },
     "memory": "Instructions and memory",
     "instructionFiles": "Instruction files",
     "noInstructions": "No CLAUDE.md files are loaded.",
@@ -141,12 +140,9 @@
     "memoryCount": "{count, plural, =0 {No memory entries} one {Memory · # entry} other {Memory · # entries}}",
     "memoryEntries": "Memory entries",
     "memorySaved": "The agent remembered",
-    "memoryText": "Memory entry text",
     "memoryKeep": "Keep",
     "memoryEdit": "Edit",
     "memoryDelete": "Delete",
-    "memorySave": "Save",
-    "memoryCancel": "Cancel",
     "rememberLabel": "Remember for the project",
     "scope": {
       "project": "project",
@@ -154,7 +150,9 @@
       "global": "global",
       "managed": "managed",
       "other": "other"
-    }
+    },
+    "compacting": "Compacting…",
+    "openFile": "Open {path}"
   },
   "toolWindow": {
     "sessions": "Sessions",
@@ -203,5 +201,11 @@
     "file": "File",
     "openFolder": "Open Folder…",
     "closeWindow": "Close Window"
+  },
+  "editor": {
+    "save": "Save",
+    "unsaved": "Unsaved changes",
+    "deleteMemory": "Delete entry",
+    "label": "Text of {name}"
   }
 }

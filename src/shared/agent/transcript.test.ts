@@ -125,6 +125,7 @@ describe('requests', () => {
 describe('memory', () => {
   const entry = {
     id: 'a.md',
+    path: '/m/a.md',
     title: 'a',
     description: 'Use tabs',
     body: 'Use tabs.',

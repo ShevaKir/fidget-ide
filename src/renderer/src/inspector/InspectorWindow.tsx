@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import type { AgentCapabilities } from '../../../shared/agent/capabilities';
 import type { AgentTask, ContextUsage } from '../../../shared/agent/events';
+import { isCompacting } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { Markdown } from '../session/Markdown';
 import { useLayout } from '../store/layout';
@@ -12,10 +13,6 @@ import { Button, SectionLabel } from '../ui';
 import { formatCost, formatTokens } from './format';
 import styles from './InspectorWindow.module.css';
 import { MemorySection } from './MemorySection';
-
-function shortModelName(model: string): string {
-  return model.replace(/^claude-/, '');
-}
 
 function ContextBar({ usage }: { usage: ContextUsage }) {
   const { t } = useTranslation();
@@ -64,6 +61,7 @@ interface ContextSectionProps {
   usage: ContextUsage | null;
   costUsd: number | null;
   canCompact: boolean;
+  compacting: boolean;
   showBreakdown: boolean;
 }
 
@@ -72,6 +70,7 @@ function ContextSection({
   usage,
   costUsd,
   canCompact,
+  compacting,
   showBreakdown,
 }: ContextSectionProps) {
   const { t, i18n } = useTranslation();
@@ -116,12 +115,12 @@ function ContextSection({
         )}
         <span className={styles.grow} />
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
-          disabled={!canCompact}
+          disabled={!canCompact || compacting}
           onClick={() => commands.execute('session.compact', { id: sessionId })}
         >
-          {t('inspector.compact')}
+          {compacting ? t('inspector.compacting') : t('inspector.compact')}
         </Button>
       </div>
       {detailsOpen && usage && hasBreakdown && <ContextDetails usage={usage} />}
@@ -180,8 +179,6 @@ export function InspectorWindow() {
       const current = state.sessions[sessionId];
       if (!current) return null;
       return {
-        model: current.activeModel,
-        modelSource: current.modelSource,
         usage: current.contextUsage,
         costUsd: current.costUsd,
         plan: current.plan,
@@ -190,6 +187,7 @@ export function InspectorWindow() {
         memory: current.memory,
         savedMemory: current.savedMemory,
         canCompact: current.items.length > 0 && !current.turnActive,
+        compacting: isCompacting(current.items),
       };
     }),
   );
@@ -198,7 +196,6 @@ export function InspectorWindow() {
     void window.fidget.getAgentCapabilities().then(setCapabilities);
   }, []);
 
-  const source = session?.modelSource;
   const showPlan = capabilities?.planDocument !== false || capabilities.taskList;
   const showInstructions = capabilities?.instructionFiles !== false;
   const showMemory = capabilities?.memoryEntries !== false;
@@ -207,16 +204,6 @@ export function InspectorWindow() {
     <div className={styles.window}>
       <header className={styles.header}>
         <span className={styles.title}>{t('toolWindow.inspector')}</span>
-        {session?.model && (
-          <span className={styles.model}>
-            {source
-              ? t('inspector.modelFrom', {
-                  model: shortModelName(session.model),
-                  source: t(`inspector.modelSource.${source}`),
-                })
-              : shortModelName(session.model)}
-          </span>
-        )}
       </header>
       {session ? (
         <>
@@ -225,6 +212,7 @@ export function InspectorWindow() {
             usage={session.usage}
             costUsd={session.costUsd}
             canCompact={session.canCompact}
+            compacting={session.compacting}
             showBreakdown={capabilities?.contextBreakdown !== false}
           />
           {showPlan && <PlanSection plan={session.plan} tasks={session.tasks} />}

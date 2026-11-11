@@ -11,7 +11,6 @@ import {
   parseEntry,
   parseInstructionFiles,
   parseMemoryFolder,
-  updateMemory,
   withoutIndexLine,
 } from './memory';
 
@@ -62,8 +61,9 @@ describe('memory answers from the CLI', () => {
 
 describe('memory entries', () => {
   it('reads the frontmatter the agent writes', () => {
-    expect(parseEntry('probe.md', recordedEntry, 1)).toEqual({
+    expect(parseEntry('/m/probe.md', recordedEntry, 1)).toEqual({
       id: 'probe.md',
+      path: '/m/probe.md',
       title: 'probe-project-indentation',
       description: 'Probe project uses tabs for indentation, not spaces',
       body: 'The probe project uses tabs for indentation.',
@@ -73,7 +73,7 @@ describe('memory entries', () => {
   });
 
   it('falls back to the first line without frontmatter', () => {
-    const entry = parseEntry('plain.md', 'Use pnpm.\n\nMore.', 1);
+    const entry = parseEntry('/m/plain.md', 'Use pnpm.\n\nMore.', 1);
     expect(entry.title).toBe('plain');
     expect(entry.description).toBe('Use pnpm.');
   });
@@ -107,14 +107,6 @@ describe('memory entries', () => {
   it('refuses ids outside the folder', async () => {
     await expect(deleteMemory(folder, '../secret.md')).rejects.toThrow('Not a memory entry');
     await expect(deleteMemory(folder, 'MEMORY.md')).rejects.toThrow('Not a memory entry');
-  });
-
-  it('changes the text and keeps the frontmatter', async () => {
-    writeFileSync(path.join(folder, 'probe.md'), recordedEntry);
-    await updateMemory(folder, 'probe.md', 'Two spaces now.');
-    const [entry] = await listMemory(folder);
-    expect(entry?.body).toBe('Two spaces now.');
-    expect(entry?.title).toBe('probe-project-indentation');
   });
 
   it('adds an entry and an index line', async () => {

@@ -74,6 +74,7 @@ export interface InstructionFile {
 export interface MemoryEntry {
   /** The file name inside the memory folder. */
   id: string;
+  path: string;
   title: string;
   description: string;
   body: string;

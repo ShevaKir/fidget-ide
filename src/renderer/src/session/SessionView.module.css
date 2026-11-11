@@ -56,6 +56,14 @@
   border-radius: var(--radius);
 }
 
+.compacting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 .stopped {
   color: var(--text-faint);
   font-size: var(--text-sm);

@@ -1,15 +1,19 @@
 import { app, type WebContents } from 'electron';
-import { rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { PermissionMode, RequestResponse } from '../../shared/agent/events';
+import type { AgentEvent, PermissionMode, RequestResponse } from '../../shared/agent/events';
 import {
   IpcChannel,
+  type AgentFile,
+  type AgentFileKind,
   type ImageAttachment,
   type SessionConfig,
   type SessionSummary,
 } from '../../shared/ipc';
 import { settings } from '../settings';
 import { findProjectFolder, listSessions, loadTranscript } from './claude/history';
+import { deleteMemory } from './claude/memory';
 import { claudeProvider } from './claude/provider';
 import type { SessionHandle } from './provider';
 
@@ -19,6 +23,29 @@ interface RunningSession {
 }
 
 const running = new Map<string, RunningSession>();
+/**
+ * Files a window may open in the editor: only those its sessions reported.
+ * The renderer names a path, so anything else is refused.
+ */
+const editable = new WeakMap<WebContents, Map<string, AgentFileKind>>();
+
+function rememberEditable(contents: WebContents, event: AgentEvent): void {
+  const files = editable.get(contents) ?? new Map<string, AgentFileKind>();
+  editable.set(contents, files);
+  if (event.type === 'instructions_changed') {
+    for (const file of event.files) files.set(file.path, 'instructions');
+  } else if (event.type === 'memory_changed') {
+    for (const entry of event.entries) files.set(entry.path, 'memory');
+  } else if (event.type === 'memory_saved') {
+    files.set(event.entry.path, 'memory');
+  }
+}
+
+function editableKind(contents: WebContents, file: string): AgentFileKind {
+  const kind = editable.get(contents)?.get(file);
+  if (!kind) throw new Error('This file was not reported by a session');
+  return kind;
+}
 /** A session whose process ended is resumed rather than created again. */
 const started = new Set<string>();
 
@@ -42,6 +69,7 @@ async function startSession(
     mode: config.mode,
     model: config.model,
     onEvent: (event) => {
+      rememberEditable(contents, event);
       if (!contents.isDestroyed()) {
         contents.send(IpcChannel.AgentEvent, { sessionId, event });
       }
@@ -111,12 +139,36 @@ function requireOwned(contents: WebContents, sessionId: string): SessionHandle {
   return handle;
 }
 
-export function deleteMemory(contents: WebContents, sessionId: string, id: string) {
-  return requireOwned(contents, sessionId).deleteMemory(id);
+/** Instruction sizes and the memory list change with the files. */
+function refreshInspectorsOf(contents: WebContents): void {
+  for (const session of running.values()) {
+    if (session.owner === contents) session.handle.refreshInspector();
+  }
 }
 
-export function updateMemory(contents: WebContents, sessionId: string, id: string, body: string) {
-  return requireOwned(contents, sessionId).updateMemory(id, body);
+export async function readAgentFile(contents: WebContents, file: string): Promise<AgentFile> {
+  const kind = editableKind(contents, file);
+  // A deleted file opens empty and is created again on save.
+  const text = existsSync(file) ? await readFile(file, 'utf8') : '';
+  return { kind, text };
+}
+
+export async function writeAgentFile(
+  contents: WebContents,
+  file: string,
+  text: string,
+): Promise<void> {
+  editableKind(contents, file);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, text);
+  refreshInspectorsOf(contents);
+}
+
+export async function deleteMemoryFile(contents: WebContents, file: string): Promise<void> {
+  if (editableKind(contents, file) !== 'memory') throw new Error('Not a memory entry');
+  await deleteMemory(path.dirname(file), path.basename(file));
+  editable.get(contents)?.delete(file);
+  refreshInspectorsOf(contents);
 }
 
 export function remember(contents: WebContents, sessionId: string, text: string) {

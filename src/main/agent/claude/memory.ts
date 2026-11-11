@@ -101,11 +101,13 @@ function field(header: string[], key: string): string | null {
   return line ? unquote(line.slice(line.indexOf(':') + 1)) : null;
 }
 
-export function parseEntry(id: string, text: string, updatedAt: number): MemoryEntry {
+export function parseEntry(file: string, text: string, updatedAt: number): MemoryEntry {
+  const id = path.basename(file);
   const { header, body } = split(text);
   const firstLine = body.split('\n').find((line) => line.trim()) ?? '';
   return {
     id,
+    path: file,
     title: field(header, 'name') ?? id.replace(/\.md$/, ''),
     description: field(header, 'description') ?? firstLine.trim(),
     body,
@@ -117,7 +119,7 @@ export function parseEntry(id: string, text: string, updatedAt: number): MemoryE
 async function readEntry(folder: string, id: string): Promise<MemoryEntry> {
   const file = entryPath(folder, id);
   const [text, info] = await Promise.all([readFile(file, 'utf8'), stat(file)]);
-  return parseEntry(id, text, info.mtimeMs);
+  return parseEntry(file, text, info.mtimeMs);
 }
 
 /** Newest first. A folder that does not exist yet means no entries. */
@@ -155,18 +157,6 @@ export async function deleteMemory(folder: string, id: string): Promise<void> {
   await rm(entryPath(folder, id), { force: true });
   const index = await readIndex(folder);
   if (index) await writeFile(indexPath(folder), withoutIndexLine(index, id));
-}
-
-/** Keeps the frontmatter, so the CLI still finds the entry by its name and description. */
-export function replaceBody(text: string, body: string): string {
-  const { header } = split(text);
-  const content = `${body.trim()}\n`;
-  return header.length > 0 ? `---\n${header.join('\n')}\n---\n\n${content}` : content;
-}
-
-export async function updateMemory(folder: string, id: string, body: string): Promise<void> {
-  const file = entryPath(folder, id);
-  await writeFile(file, replaceBody(await readFile(file, 'utf8'), body));
 }
 
 function oneLine(text: string): string {

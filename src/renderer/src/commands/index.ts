@@ -1,10 +1,14 @@
 import { z } from 'zod';
 import { languages } from '../../../shared/i18n';
 import { useLayout } from '../store/layout';
+import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
 import { CommandRegistry } from './registry';
 
 export const commands = new CommandRegistry();
+
+/** Instruction and memory files open in a tab; the id carries the path. */
+export const FILE_TAB_PREFIX = 'file:';
 
 const side = z.enum(['left', 'right']);
 const layout = () => useLayout.getState();
@@ -32,7 +36,9 @@ commands.register({
   params: z.object({ id: z.string() }),
   run: ({ id }) => {
     layout().closeTab(id);
-    useSessions.getState().discardIfEmpty(id);
+    if (id.startsWith(FILE_TAB_PREFIX))
+      useFiles.getState().forget(id.slice(FILE_TAB_PREFIX.length));
+    else useSessions.getState().discardIfEmpty(id);
   },
 });
 
@@ -77,7 +83,19 @@ commands.register({
 });
 
 const sessions = () => useSessions.getState();
-const memoryEntry = z.object({ id: z.string(), entryId: z.string() });
+const filePath = z.object({ path: z.string() });
+
+commands.register({
+  id: 'file.open',
+  params: filePath,
+  run: ({ path }) => layout().openTab({ id: `${FILE_TAB_PREFIX}${path}`, kind: 'file' }),
+});
+
+commands.register({
+  id: 'file.save',
+  params: filePath.extend({ text: z.string() }),
+  run: ({ path, text }) => window.fidget.writeAgentFile(path, text),
+});
 
 commands.register({
   id: 'memory.keep',
@@ -87,14 +105,11 @@ commands.register({
 
 commands.register({
   id: 'memory.delete',
-  params: memoryEntry,
-  run: ({ id, entryId }) => sessions().deleteMemory(id, entryId),
-});
-
-commands.register({
-  id: 'memory.update',
-  params: memoryEntry.extend({ body: z.string() }),
-  run: ({ id, entryId, body }) => sessions().updateMemory(id, entryId, body),
+  params: filePath,
+  run: async ({ path }) => {
+    await sessions().deleteMemory(path);
+    layout().closeTab(`${FILE_TAB_PREFIX}${path}`);
+  },
 });
 
 commands.register({

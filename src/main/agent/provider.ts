@@ -20,10 +20,10 @@ export interface SessionHandle {
   respond(requestId: string, response: RequestResponse): void;
   setMode(mode: PermissionMode): void;
   setModel(model: string | null): void;
-  /** Memory changes need a running session: it knows where the agent keeps memory. */
-  deleteMemory(id: string): Promise<void>;
-  updateMemory(id: string, body: string): Promise<void>;
+  /** Needs a running session: it knows where the agent keeps memory. */
   remember(text: string): Promise<void>;
+  /** Rereads instructions and memory after Fidget changed them. */
+  refreshInspector(): void;
   stop(): void;
 }
 

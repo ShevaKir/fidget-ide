@@ -1,7 +1,9 @@
 import { Terminal } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { commands } from '../commands';
+import { commands, FILE_TAB_PREFIX } from '../commands';
+import { FileEditor } from '../editor/FileEditor';
+import { isDirty, useFiles } from '../store/files';
 import { SessionView } from '../session/SessionView';
 import { useLayout, type CenterTab } from '../store/layout';
 import { useSessions, type Session } from '../store/session';
@@ -23,6 +25,10 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
       </Suspense>
     );
   }
+  if (tab?.kind === 'file') {
+    const path = tab.id.slice(FILE_TAB_PREFIX.length);
+    return <FileEditor key={tab.id} path={path} />;
+  }
   if (tab) return <SessionView key={tab.id} sessionId={tab.id} />;
   return (
     <div className={styles.empty}>
@@ -32,6 +38,17 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
       </Button>
     </div>
   );
+}
+
+function fileTabItem(tab: CenterTab, dirty: boolean) {
+  const path = tab.id.slice(FILE_TAB_PREFIX.length);
+  const name = path.split(/[\\/]/).pop() ?? path;
+  return {
+    id: tab.id,
+    label: dirty ? `${name} •` : name,
+    title: path,
+    closable: true,
+  };
 }
 
 function tabItem(tab: CenterTab, session: Session | undefined, fallback: string) {
@@ -72,6 +89,7 @@ export function CenterArea() {
   const tabs = useLayout((state) => state.tabs);
   const activeTabId = useLayout((state) => state.activeTabId);
   const sessions = useSessions((state) => state.sessions);
+  const drafts = useFiles((state) => state.drafts);
   const active = tabs.find((tab) => tab.id === activeTabId);
   const showContinue = active?.kind === 'session' && (sessions[active.id]?.items.length ?? 0) > 0;
 
@@ -83,11 +101,13 @@ export function CenterArea() {
             label={t('shell.openTabs')}
             activeId={activeTabId}
             items={tabs.map((tab) =>
-              tabItem(
-                tab,
-                sessions[tab.id],
-                t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
-              ),
+              tab.kind === 'file'
+                ? fileTabItem(tab, isDirty(drafts[tab.id.slice(FILE_TAB_PREFIX.length)]))
+                : tabItem(
+                    tab,
+                    sessions[tab.id],
+                    t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
+                  ),
             )}
             onSelect={(id) => commands.execute('tab.activate', { id })}
             onClose={(id) => commands.execute('tab.close', { id })}

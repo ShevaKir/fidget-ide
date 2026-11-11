@@ -42,7 +42,8 @@ export type TranscriptItem =
   | { kind: 'thinking'; id: string; text: string; durationMs?: number }
   | { kind: 'error'; id: string; text: string }
   | { kind: 'stopped'; id: string }
-  | { kind: 'compacted'; id: string }
+  /** Pending from the `/compact` message until the CLI reports the result. */
+  | { kind: 'compacted'; id: string; pending?: boolean }
   | PermissionItem
   | QuestionItem
   | ToolItem;
@@ -85,6 +86,12 @@ export const emptyTranscript: Transcript = {
   savedMemory: null,
 };
 
+export const COMPACT_COMMAND = '/compact';
+
+export function isCompacting(items: TranscriptItem[]): boolean {
+  return items.some((item) => item.kind === 'compacted' && item.pending);
+}
+
 export function addUserMessage(
   state: Transcript,
   id: string,
@@ -93,9 +100,13 @@ export function addUserMessage(
 ): Transcript {
   const item: TranscriptItem =
     images.length > 0 ? { kind: 'user', id, text, images } : { kind: 'user', id, text };
+  const compacting: TranscriptItem[] =
+    text.trim() === COMPACT_COMMAND
+      ? [{ kind: 'compacted', id: `compacted-${id}`, pending: true }]
+      : [];
   return {
     ...state,
-    items: [...state.items, item],
+    items: [...state.items, item, ...compacting],
     status: 'running',
     turnActive: true,
   };
@@ -141,11 +152,13 @@ function withRequestState(
   return { ...state, items, status };
 }
 
-/** A finished turn cannot use an answer any more. */
+/** A finished turn cannot use an answer any more, and a compaction it did not report failed. */
 function cancelPending(items: TranscriptItem[]): TranscriptItem[] {
-  return items.map((item) =>
-    isRequest(item) && item.state === 'pending' ? { ...item, state: 'cancelled' } : item,
-  );
+  return items
+    .filter((item) => !(item.kind === 'compacted' && item.pending))
+    .map((item) =>
+      isRequest(item) && item.state === 'pending' ? { ...item, state: 'cancelled' } : item,
+    );
 }
 
 /** Tool calls that are stopped on a permission request. */
@@ -272,6 +285,12 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
       return { ...state, contextUsage: event.usage };
 
     case 'context_compacted': {
+      const index = state.items.findLastIndex((item) => item.kind === 'compacted' && item.pending);
+      if (index !== -1) {
+        const items = state.items.slice();
+        items[index] = { kind: 'compacted', id: state.items[index]?.id ?? `compacted-${index}` };
+        return { ...state, items };
+      }
       const item: TranscriptItem = { kind: 'compacted', id: `compacted-${state.items.length}` };
       return { ...state, items: [...state.items, item] };
     }

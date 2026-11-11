@@ -38,8 +38,7 @@
       "plan": "План"
     },
     "model": {
-      "default": "Як у Claude Code",
-      "defaultWith": "Як у Claude Code · {model}"
+      "default": "Як у Claude Code"
     },
     "modeLabel": "Режим дозволів",
     "modelLabel": "Модель",
@@ -104,7 +103,17 @@
     "queueRemove": "Прибрати з черги",
     "newDescription": "Опиши задачу або почни порожню сесію.",
     "start": "Почати",
-    "compacted": "Контекст стиснуто"
+    "compacted": "Контекст стиснуто",
+    "modelSource": {
+      "session": "обрано для сесії",
+      "environment": "зі змінних середовища",
+      "managed": "з керованих налаштувань",
+      "project": "з проєкту",
+      "global": "із глобальних налаштувань",
+      "automatic": "перемкнено автоматично",
+      "default": "за замовчуванням"
+    },
+    "compacting": "Стискаю контекст…"
   },
   "inspector": {
     "context": "Контекст",
@@ -116,7 +125,6 @@
     "noSession": "Відкрийте сесію, щоб побачити, що в ній відбувається.",
     "tokens": "{used} / {max}",
     "planProgress": "{done} / {total}",
-    "modelFrom": "{model} · {source}",
     "barLabel": "Контекст {percent}%: {parts}",
     "barPart": "{name} {percent}%",
     "category": {
@@ -125,15 +133,6 @@
       "files": "Прочитані файли",
       "conversation": "Діалог"
     },
-    "modelSource": {
-      "session": "обрано для сесії",
-      "environment": "зі змінних середовища",
-      "managed": "з керованих налаштувань",
-      "project": "з проєкту",
-      "global": "із глобальних налаштувань",
-      "automatic": "перемкнено автоматично",
-      "default": "за замовчуванням"
-    },
     "memory": "Інструкції та пам’ять",
     "instructionFiles": "Файли інструкцій",
     "noInstructions": "Жоден CLAUDE.md не завантажено.",
@@ -141,12 +140,9 @@
     "memoryCount": "{count, plural, =0 {Записів пам’яті немає} one {Пам’ять · # запис} few {Пам’ять · # записи} many {Пам’ять · # записів} other {Пам’ять · # запису}}",
     "memoryEntries": "Записи пам’яті",
     "memorySaved": "Агент запам’ятав",
-    "memoryText": "Текст запису пам’яті",
     "memoryKeep": "Залишити",
     "memoryEdit": "Змінити",
     "memoryDelete": "Видалити",
-    "memorySave": "Зберегти",
-    "memoryCancel": "Скасувати",
     "rememberLabel": "Запам’ятати для проєкту",
     "scope": {
       "project": "проєкт",
@@ -154,7 +150,9 @@
       "global": "глобальний",
       "managed": "керований",
       "other": "інший"
-    }
+    },
+    "compacting": "Стискаю…",
+    "openFile": "Відкрити {path}"
   },
   "toolWindow": {
     "sessions": "Сесії",
@@ -203,5 +201,11 @@
     "file": "Файл",
     "openFolder": "Відкрити папку…",
     "closeWindow": "Закрити вікно"
+  },
+  "editor": {
+    "save": "Зберегти",
+    "unsaved": "Незбережені зміни",
+    "deleteMemory": "Видалити запис",
+    "label": "Текст {name}"
   }
 }

@@ -423,7 +423,8 @@ test('shows the real model behind the default choice', async () => {
 
   await expect(model).toHaveText('Claude Code default');
   await send(page, 'ping');
-  await expect(model).toContainText('Claude Code default · sonnet-5-5');
+  // The fake settings name another model, so the answer counts as a switch.
+  await expect(model).toContainText('sonnet-5-5 · switched automatically');
 
   await model.click();
   await expect(page.getByRole('menuitem', { name: /^Claude Code default/ })).toHaveAttribute(

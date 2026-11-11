@@ -24,6 +24,7 @@ async function send(page: Page, text: string) {
 const inspector = (page: Page) => page.getByRole('region', { name: 'Agent overview' });
 const context = (page: Page) => inspector(page).getByRole('region', { name: 'Context' });
 const plan = (page: Page) => inspector(page).getByRole('region', { name: 'Plan' });
+const model = (page: Page) => page.getByRole('button', { name: 'Model' });
 const memory = (page: Page) =>
   inspector(page).getByRole('region', { name: 'Instructions and memory' });
 const savedCard = (page: Page) => memory(page).getByRole('group', { name: 'The agent remembered' });
@@ -38,7 +39,8 @@ test('context grows while the agent is still working', async () => {
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
   await expect(context(page)).toContainText('20%');
   await expect(context(page)).toContainText('40K / 200K · $0.25');
-  await expect(inspector(page)).toContainText('test-1 · from project');
+  await expect(model(page)).toContainText('test-1 · from project');
+  await expect(inspector(page)).not.toContainText('test-1');
   await app.close();
 });
 
@@ -56,7 +58,10 @@ test('shows the breakdown and compacts on request', async () => {
   ]);
 
   await context(page).getByRole('button', { name: 'Compact' }).click();
+  await expect(context(page).getByRole('button', { name: 'Compacting…' })).toBeDisabled();
+  await expect(page.getByRole('log').getByRole('status')).toHaveText('Compacting context…');
   await expect(page.getByRole('log').getByText('Context compacted')).toBeVisible();
+  await expect(page.getByRole('log').getByRole('status')).toBeHidden();
   await expect(context(page)).toContainText('8%');
   await app.close();
 });
@@ -97,10 +102,10 @@ test('follows the active tab', async () => {
 test('says when the agent answers with another model', async () => {
   const { app, page } = await open('model-switch');
   await send(page, 'first');
-  await expect(inspector(page)).toContainText('test-2 · switched automatically');
+  await expect(model(page)).toContainText('test-2 · switched automatically');
   await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
   await send(page, 'second');
-  await expect(inspector(page)).toContainText('test-1 · from project');
+  await expect(model(page)).toContainText('test-1 · from project');
   await app.close();
 });
 
@@ -143,18 +148,53 @@ test('Delete removes the saved entry from disk', async () => {
   await app.close();
 });
 
-test('Edit changes the saved entry', async () => {
+const editor = (page: Page, name: string) => page.getByRole('textbox', { name: `Text of ${name}` });
+
+test('Edit opens the saved entry in a tab and saves it', async () => {
   const { app, page } = await open('memory');
   await send(page, 'remember how models are built');
   await savedCard(page).getByRole('button', { name: 'Edit' }).click();
-  await savedCard(page)
-    .getByRole('textbox', { name: 'Memory entry text' })
-    .fill('Use OpenSCAD 2021.');
-  await savedCard(page).getByRole('button', { name: 'Save' }).click();
 
   await expect(savedCard(page)).toBeHidden();
-  await expect.poll(() => readFileSync(savedFile(), 'utf8')).toContain('Use OpenSCAD 2021.');
-  expect(readFileSync(savedFile(), 'utf8')).toContain('name: models-from-scad');
+  const text = editor(page, 'models-from-scad.md');
+  await expect(text).toHaveValue(/name: models-from-scad/);
+  await text.fill('Use OpenSCAD 2021.');
+  await expect(page.getByRole('tab', { name: 'models-from-scad.md •' })).toBeVisible();
+  await text.press('ControlOrMeta+s');
+
+  await expect(page.getByRole('tab', { name: 'models-from-scad.md', exact: true })).toBeVisible();
+  expect(readFileSync(savedFile(), 'utf8')).toBe('Use OpenSCAD 2021.');
+  await app.close();
+});
+
+test('deletes an entry from its tab', async () => {
+  const { app, page } = await open('memory');
+  await send(page, 'remember how models are built');
+  await savedCard(page).getByRole('button', { name: 'Keep' }).click();
+  await memory(page).getByRole('button', { name: 'Memory · 1 entry' }).click();
+  await memory(page).getByRole('list', { name: 'Memory entries' }).getByRole('button').click();
+
+  await page.getByRole('button', { name: 'Delete entry' }).click();
+  await expect(page.getByRole('tab', { name: /models-from-scad/ })).toBeHidden();
+  await expect(memory(page)).toContainText('No memory entries');
+  expect(existsSync(savedFile())).toBe(false);
+  await app.close();
+});
+
+test('opens CLAUDE.md in a tab and saves it', async () => {
+  const { app, page } = await open('simple');
+  await send(page, 'first');
+  await memory(page)
+    .getByRole('button', { name: /CLAUDE\.md/ })
+    .click();
+
+  const text = editor(page, 'CLAUDE.md');
+  await text.fill('# Rules\n\nUse tabs.');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+  const file = path.join(harness.root, 'project', 'CLAUDE.md');
+  expect(readFileSync(file, 'utf8')).toBe('# Rules\n\nUse tabs.');
+  await expect(page.getByRole('button', { name: 'Delete entry' })).toBeHidden();
   await app.close();
 });
 
