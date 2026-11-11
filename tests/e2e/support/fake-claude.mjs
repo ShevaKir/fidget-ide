@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Stands in for the `claude` CLI: replays a recorded session for every user message,
 // so end-to-end tests run offline and without a subscription.
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { createInterface } from 'node:readline';
 
 const [mode, logFile] = [process.env['FAKE_CLAUDE_MODE'], process.env['FAKE_CLAUDE_LOG']];
@@ -74,6 +75,9 @@ const markdownReply = [
   '```',
 ].join('\n');
 
+// Outside the project, like the real `~/.claude/projects/<name>/memory/`.
+const memoryFolder = path.join(process.cwd(), '..', 'memory') + path.sep;
+
 const MAX_TOKENS = 200000;
 let usedTokens = 20000;
 let costUsd = 0;
@@ -91,6 +95,10 @@ function contextAnswer() {
     maxTokens: MAX_TOKENS,
     percentage: Math.round((usedTokens / MAX_TOKENS) * 100),
     messageBreakdown: { toolCallsByType: [{ name: 'Read', callTokens: 10, resultTokens: read }] },
+    memoryFiles: [
+      { path: path.join(process.cwd(), 'CLAUDE.md'), type: 'Project', tokens: 1500 },
+      { path: path.join(memoryFolder, 'MEMORY.md'), type: 'AutoMem', tokens: 500 },
+    ],
   };
 }
 
@@ -98,6 +106,12 @@ const queryAnswers = {
   get_context_usage: contextAnswer,
   get_usage: () => ({ session: { total_cost_usd: costUsd } }),
   get_plan: () => ({ exists: false }),
+  get_memory_dialog: () => ({
+    files: [],
+    folders: [{ kind: 'auto', path: memoryFolder, label: 'Open auto-memory folder' }],
+    memories: [],
+    auto_memory: { enabled: true, toggleable: true, status: 'on' },
+  }),
   get_settings: () => ({
     applied: { model: 'claude-test-1' },
     sources: [{ source: 'projectSettings', settings: { model: 'test-1' } }],
@@ -202,6 +216,32 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     for (const tool_use_result of taskEvents) {
       emit({ type: 'user', message: { content: [] }, tool_use_result });
     }
+    emit({ type: 'result', is_error: false, subtype: 'success' });
+    return;
+  }
+  if (mode === 'memory') {
+    // Same shape as the entry the agent wrote in the 0.2.0 recording.
+    const file = path.join(memoryFolder, 'models-from-scad.md');
+    const content = [
+      '---',
+      'name: models-from-scad',
+      'description: STL files are generated from SCAD in /models; do not edit STL by hand',
+      'metadata:',
+      '  type: project',
+      '---',
+      '',
+      'STL files are generated from SCAD in /models.',
+      '',
+    ].join('\n');
+    const input = { file_path: file, content };
+    const toolUse = { type: 'tool_use', id: 'tool-memory', name: 'Write', input };
+    emit({ type: 'assistant', message: { id: 'msg_memory', content: [toolUse] } });
+    mkdirSync(memoryFolder, { recursive: true });
+    writeFileSync(file, content);
+    writeFileSync(path.join(memoryFolder, 'MEMORY.md'), '- [Models](models-from-scad.md) — SCAD\n');
+    const result = { type: 'tool_result', tool_use_id: 'tool-memory', content: 'File created' };
+    emit({ type: 'user', message: { content: [result] } });
+    assistantText('msg_memory_done', 'noted');
     emit({ type: 'result', is_error: false, subtype: 'success' });
     return;
   }

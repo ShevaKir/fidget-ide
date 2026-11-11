@@ -133,6 +133,27 @@
       "global": "from global settings",
       "automatic": "switched automatically",
       "default": "default"
+    },
+    "memory": "Instructions and memory",
+    "instructionFiles": "Instruction files",
+    "noInstructions": "No CLAUDE.md files are loaded.",
+    "tokenCount": "{tokens} tokens",
+    "memoryCount": "{count, plural, =0 {No memory entries} one {Memory · # entry} other {Memory · # entries}}",
+    "memoryEntries": "Memory entries",
+    "memorySaved": "The agent remembered",
+    "memoryText": "Memory entry text",
+    "memoryKeep": "Keep",
+    "memoryEdit": "Edit",
+    "memoryDelete": "Delete",
+    "memorySave": "Save",
+    "memoryCancel": "Cancel",
+    "rememberLabel": "Remember for the project",
+    "scope": {
+      "project": "project",
+      "local": "local",
+      "global": "global",
+      "managed": "managed",
+      "other": "other"
     }
   },
   "toolWindow": {

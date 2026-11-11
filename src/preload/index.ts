@@ -33,6 +33,11 @@ const api: FidgetApi = {
     return () => ipcRenderer.off(IpcChannel.AgentEvent, handler);
   },
   interruptAgent: (sessionId) => ipcRenderer.send(IpcChannel.InterruptAgent, sessionId),
+  deleteMemory: (sessionId, entryId) =>
+    ipcRenderer.invoke(IpcChannel.DeleteMemory, sessionId, entryId),
+  updateMemory: (sessionId, entryId, body) =>
+    ipcRenderer.invoke(IpcChannel.UpdateMemory, sessionId, entryId, body),
+  remember: (sessionId, text) => ipcRenderer.invoke(IpcChannel.Remember, sessionId, text),
   openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
   setLanguage: (language) => ipcRenderer.invoke(IpcChannel.SetLanguage, language),
   onLanguageChanged: (listener) => {

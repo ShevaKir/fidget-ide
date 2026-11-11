@@ -2,6 +2,8 @@ import type {
   AgentEvent,
   AgentTask,
   ContextUsage,
+  InstructionFile,
+  MemoryEntry,
   ModelSource,
   PermissionMode,
   PermissionRequest,
@@ -59,6 +61,11 @@ export interface Transcript {
   costUsd: number | null;
   plan: string | null;
   tasks: AgentTask[];
+  /** Null until the provider reports them. */
+  instructions: InstructionFile[] | null;
+  memory: MemoryEntry[] | null;
+  /** An entry the agent saved that the user has not looked at yet. */
+  savedMemory: MemoryEntry | null;
 }
 
 export const emptyTranscript: Transcript = {
@@ -73,6 +80,9 @@ export const emptyTranscript: Transcript = {
   costUsd: null,
   plan: null,
   tasks: [],
+  instructions: null,
+  memory: null,
+  savedMemory: null,
 };
 
 export function addUserMessage(
@@ -274,6 +284,19 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
 
     case 'agent_tasks_changed':
       return { ...state, tasks: event.tasks };
+
+    case 'instructions_changed':
+      return { ...state, instructions: event.files };
+
+    case 'memory_changed': {
+      // An entry deleted elsewhere must not stay on the card.
+      const saved = state.savedMemory;
+      const kept = saved && event.entries.find((entry) => entry.id === saved.id);
+      return { ...state, memory: event.entries, savedMemory: kept ?? null };
+    }
+
+    case 'memory_saved':
+      return { ...state, savedMemory: event.entry };
 
     case 'tasks_changed': {
       const next = { ...state, backgroundTasks: event.count };

@@ -17,6 +17,16 @@ import {
   parseSettings,
   resolveModelSource,
 } from './inspector';
+import {
+  addMemory,
+  deleteMemory,
+  listMemory,
+  loadMemoryEntry,
+  memoryEntryId,
+  parseInstructionFiles,
+  parseMemoryFolder,
+  updateMemory,
+} from './memory';
 import { ClaudeNormalizer, type PendingRequest } from './normalizer';
 
 const BASE_ARGS = [
@@ -103,6 +113,15 @@ const REFRESHING_EVENTS = new Set<AgentEvent['type']>([
   'context_compacted',
 ]);
 
+/** Tools that can write a memory entry; the CLI sends no event of its own (research). */
+const WRITING_TOOLS = new Set(['Write', 'Edit', 'MultiEdit']);
+
+function writtenFile(name: string, input: unknown): string | null {
+  if (!WRITING_TOOLS.has(name) || typeof input !== 'object' || input === null) return null;
+  const file = (input as { file_path?: unknown }).file_path;
+  return typeof file === 'string' ? file : null;
+}
+
 interface PendingQuery {
   resolve(value: unknown): void;
   reject(error: Error): void;
@@ -128,6 +147,11 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   let configured: { model: string; source: ModelSource } | null = null;
   let shownSource: ModelSource | null = null;
   const queries = new Map<string, PendingQuery>();
+  let memoryFolder: string | null = null;
+  /** Answered once; a write can arrive before the answer is read. */
+  let memoryFolderReady: Promise<string | null> = Promise.resolve(null);
+  /** Files being written, by tool call id, until the result arrives. */
+  const fileWrites = new Map<string, string>();
 
   function write(message: unknown): void {
     child.stdin.write(`${JSON.stringify(message)}\n`);
@@ -183,17 +207,82 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   }
 
   const inspector = createRefresher(async () => {
-    const [usage, cost, plan] = await Promise.all([
-      ask('get_context_usage', parseContextUsage),
+    const [rawUsage, cost, plan] = await Promise.all([
+      ask('get_context_usage', (raw) => raw),
       ask('get_usage', parseCost),
       ask('get_plan', parsePlan),
     ]);
     if (stopped) return;
+    const answered = rawUsage !== null;
+    const usage = answered ? parseOrNull('context', () => parseContextUsage(rawUsage)) : null;
+    const instructions = answered
+      ? parseOrNull('memoryFiles', () => parseInstructionFiles(rawUsage, memoryFolder))
+      : null;
     const context = usage ?? normalizer.contextFromStream();
     if (context) onEvent({ type: 'context_usage', usage: context });
+    if (instructions) onEvent({ type: 'instructions_changed', files: instructions });
     if (cost !== null) onEvent({ type: 'session_cost', costUsd: cost });
     if (plan !== null) onEvent({ type: 'plan_changed', plan });
   }, INSPECTOR_REFRESH_MS);
+
+  function parseOrNull<T>(what: string, parse: () => T): T | null {
+    try {
+      return parse();
+    } catch (error) {
+      log.warn(`Unexpected ${what} answer:`, error instanceof Error ? error.message : error);
+      return null;
+    }
+  }
+
+  async function refreshMemory(): Promise<void> {
+    if (!memoryFolder) return;
+    try {
+      const entries = await listMemory(memoryFolder);
+      if (!stopped) onEvent({ type: 'memory_changed', entries });
+    } catch (error) {
+      log.warn('Cannot read memory:', error instanceof Error ? error.message : error);
+    }
+  }
+
+  function findMemory(): void {
+    memoryFolderReady = ask('get_memory_dialog', parseMemoryFolder).then((folder) => {
+      memoryFolder = folder;
+      return folder;
+    });
+    void memoryFolderReady.then(refreshMemory);
+  }
+
+  async function showSavedMemory(file: string): Promise<void> {
+    const folder = await memoryFolderReady;
+    const id = folder && memoryEntryId(folder, file);
+    if (!id || stopped) return;
+    try {
+      onEvent({ type: 'memory_saved', entry: await loadMemoryEntry(folder, id) });
+    } catch (error) {
+      log.warn('Cannot read the saved memory:', error instanceof Error ? error.message : error);
+    }
+    await refreshMemory();
+  }
+
+  /** A memory write shows as a card once the file is on disk. */
+  function followMemoryWrites(event: AgentEvent): void {
+    if (event.type === 'tool_call') {
+      const file = writtenFile(event.name, event.input);
+      if (file) fileWrites.set(event.toolUseId, file);
+      return;
+    }
+    if (event.type !== 'tool_result') return;
+    const file = fileWrites.get(event.toolUseId);
+    if (!file) return;
+    fileWrites.delete(event.toolUseId);
+    if (!event.isError) void showSavedMemory(file);
+  }
+
+  async function changeMemory(change: (folder: string) => Promise<unknown>): Promise<void> {
+    if (!memoryFolder) throw new Error('The agent has no memory folder');
+    await change(memoryFolder);
+    await refreshMemory();
+  }
 
   async function refreshModelSource(): Promise<void> {
     const settings = await ask('get_settings', parseSettings);
@@ -224,6 +313,7 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
         if (event.type === 'turn_finished') clearTimeout(interruptTimer);
         onEvent(event);
         if (event.type === 'model_observed') followObservedModel(event.model);
+        followMemoryWrites(event);
         if (REFRESHING_EVENTS.has(event.type)) inspector.request();
       }
     } catch (error) {
@@ -251,6 +341,7 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
 
   inspector.request();
   void refreshModelSource();
+  findMemory();
 
   return {
     send(text, images) {
@@ -283,6 +374,9 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
       chosenModel = model;
       void refreshModelSource();
     },
+    deleteMemory: (id) => changeMemory((folder) => deleteMemory(folder, id)),
+    updateMemory: (id, body) => changeMemory((folder) => updateMemory(folder, id, body)),
+    remember: (text) => changeMemory((folder) => addMemory(folder, text)),
     stop() {
       stopped = true;
       clearTimeout(interruptTimer);

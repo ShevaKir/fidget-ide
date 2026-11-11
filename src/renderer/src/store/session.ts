@@ -51,6 +51,11 @@ interface SessionsState {
   setMode(id: string, mode: PermissionMode): void;
   setModel(id: string, model: string | null): void;
   receive(event: SessionEvent): void;
+  /** Hides the card of a memory entry the agent saved; the entry stays. */
+  keepSavedMemory(id: string): void;
+  deleteMemory(id: string, entryId: string): Promise<void>;
+  updateMemory(id: string, entryId: string, body: string): Promise<void>;
+  remember(id: string, text: string): Promise<void>;
 }
 
 function newSession(id: string, transcript: Transcript = emptyTranscript): Session {
@@ -221,6 +226,24 @@ export const useSessions = create<SessionsState>((set, get) => {
       update(id, (session) => ({ ...session, model }));
       window.fidget.setAgentModel(id, model);
     },
+
+    keepSavedMemory: (id) => update(id, (session) => ({ ...session, savedMemory: null })),
+
+    deleteMemory: async (id, entryId) => {
+      await window.fidget.deleteMemory(id, entryId);
+      update(id, (session) =>
+        session.savedMemory?.id === entryId ? { ...session, savedMemory: null } : session,
+      );
+    },
+
+    updateMemory: async (id, entryId, body) => {
+      await window.fidget.updateMemory(id, entryId, body);
+      update(id, (session) =>
+        session.savedMemory?.id === entryId ? { ...session, savedMemory: null } : session,
+      );
+    },
+
+    remember: (id, text) => window.fidget.remember(id, text),
 
     receive: ({ sessionId, event }) => {
       if (event.type === 'session_started' || event.type === 'commands_changed') {

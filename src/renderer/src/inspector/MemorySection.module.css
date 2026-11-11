@@ -1,0 +1,104 @@
+.empty {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.list,
+.entries {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.entries li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.toggle {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.toggle:hover:not(:disabled) {
+  color: var(--status-memory);
+}
+
+.toggle:disabled {
+  cursor: default;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--status-memory-border);
+  border-radius: var(--radius-md);
+  background: var(--status-memory-bg);
+}
+
+.cardLabel {
+  color: var(--status-memory);
+  font-size: var(--text-xs);
+}
+
+.cardText {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--status-memory-text);
+}
+
+.cardActions {
+  display: flex;
+  gap: 6px;
+}
+
+.editor {
+  resize: vertical;
+}
+
+.remember {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.error {
+  margin: 0;
+  color: var(--status-error);
+  font-size: var(--text-xs);
+}

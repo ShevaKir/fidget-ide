@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { createHarness, launch, openTrusted, type Harness } from './support/app';
 
 let harness: Harness;
@@ -22,6 +24,11 @@ async function send(page: Page, text: string) {
 const inspector = (page: Page) => page.getByRole('region', { name: 'Agent overview' });
 const context = (page: Page) => inspector(page).getByRole('region', { name: 'Context' });
 const plan = (page: Page) => inspector(page).getByRole('region', { name: 'Plan' });
+const memory = (page: Page) =>
+  inspector(page).getByRole('region', { name: 'Instructions and memory' });
+const savedCard = (page: Page) => memory(page).getByRole('group', { name: 'The agent remembered' });
+const memoryFolder = () => path.join(harness.root, 'memory');
+const savedFile = () => path.join(memoryFolder(), 'models-from-scad.md');
 
 test('context grows while the agent is still working', async () => {
   const { app, page } = await open('working');
@@ -104,5 +111,69 @@ test('falls back to the stream when the CLI rejects queries', async () => {
   await expect(context(page)).toContainText('50%');
   await expect(context(page)).toContainText('50K / 100K · $0.50');
   await expect(context(page).getByRole('button', { name: "What's in context" })).toBeHidden();
+  await app.close();
+});
+
+test('shows loaded instructions and the entry the agent saved', async () => {
+  const { app, page } = await open('memory');
+  await expect(memory(page)).toContainText('Appears after the first message');
+  await send(page, 'remember how models are built');
+
+  await expect(memory(page).getByRole('list', { name: 'Instruction files' })).toHaveText(
+    /CLAUDE\.md\s*project\s*1\.5K tokens/,
+  );
+  await expect(savedCard(page)).toContainText('STL files are generated from SCAD');
+  await expect(memory(page)).toContainText('Memory · 1 entry');
+
+  await savedCard(page).getByRole('button', { name: 'Keep' }).click();
+  await expect(savedCard(page)).toBeHidden();
+  expect(existsSync(savedFile())).toBe(true);
+  await app.close();
+});
+
+test('Delete removes the saved entry from disk', async () => {
+  const { app, page } = await open('memory');
+  await send(page, 'remember how models are built');
+  await savedCard(page).getByRole('button', { name: 'Delete' }).click();
+
+  await expect(savedCard(page)).toBeHidden();
+  await expect(memory(page)).toContainText('No memory entries');
+  expect(existsSync(savedFile())).toBe(false);
+  expect(readFileSync(path.join(memoryFolder(), 'MEMORY.md'), 'utf8')).not.toContain('models');
+  await app.close();
+});
+
+test('Edit changes the saved entry', async () => {
+  const { app, page } = await open('memory');
+  await send(page, 'remember how models are built');
+  await savedCard(page).getByRole('button', { name: 'Edit' }).click();
+  await savedCard(page)
+    .getByRole('textbox', { name: 'Memory entry text' })
+    .fill('Use OpenSCAD 2021.');
+  await savedCard(page).getByRole('button', { name: 'Save' }).click();
+
+  await expect(savedCard(page)).toBeHidden();
+  await expect.poll(() => readFileSync(savedFile(), 'utf8')).toContain('Use OpenSCAD 2021.');
+  expect(readFileSync(savedFile(), 'utf8')).toContain('name: models-from-scad');
+  await app.close();
+});
+
+test('remembers a note for the project', async () => {
+  const { app, page } = await open('simple');
+  await send(page, 'first');
+  const field = memory(page).getByRole('textbox', { name: 'Remember for the project' });
+  await field.fill('Run the linter before commits');
+  await field.press('Enter');
+
+  await expect(field).toHaveValue('');
+  await expect(memory(page)).toContainText('Memory · 1 entry');
+  await memory(page).getByRole('button', { name: 'Memory · 1 entry' }).click();
+  await expect(memory(page).getByRole('list', { name: 'Memory entries' })).toContainText(
+    'Run the linter before commits',
+  );
+  expect(readdirSync(memoryFolder()).sort()).toEqual([
+    'MEMORY.md',
+    'run-the-linter-before-commits.md',
+  ]);
   await app.close();
 });

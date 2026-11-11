@@ -105,6 +105,24 @@ export function setSessionModel(
   owned(contents, sessionId)?.setModel(model);
 }
 
+function requireOwned(contents: WebContents, sessionId: string): SessionHandle {
+  const handle = owned(contents, sessionId);
+  if (!handle) throw new Error('The session is not running');
+  return handle;
+}
+
+export function deleteMemory(contents: WebContents, sessionId: string, id: string) {
+  return requireOwned(contents, sessionId).deleteMemory(id);
+}
+
+export function updateMemory(contents: WebContents, sessionId: string, id: string, body: string) {
+  return requireOwned(contents, sessionId).updateMemory(id, body);
+}
+
+export function remember(contents: WebContents, sessionId: string, text: string) {
+  return requireOwned(contents, sessionId).remember(text);
+}
+
 export function closeSession(contents: WebContents, sessionId: string): void {
   owned(contents, sessionId)?.stop();
   running.delete(sessionId);

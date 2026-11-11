@@ -24,14 +24,17 @@ import { detectClaude } from './agent/claude-detect';
 import { claudeProvider } from './agent/claude/provider';
 import {
   closeSession,
+  deleteMemory,
   deleteSession,
   interruptSession,
   loadSession,
+  remember,
   respondToRequest,
   sendToSession,
   sessionHistory,
   setSessionMode,
   setSessionModel,
+  updateMemory,
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
 import { applyMenu } from './menu';
@@ -63,6 +66,8 @@ const sessionConfigSchema = z.object({
   model: modelSchema,
   resume: z.boolean(),
 });
+const memoryIdSchema = z.string().min(1).max(255);
+const memoryTextSchema = z.string().trim().min(1).max(10_000);
 const responseSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('allow') }),
   z.object({ kind: z.literal('allowAlways') }),
@@ -205,6 +210,20 @@ export function registerIpc(): void {
   listen(IpcChannel.SetAgentModel, (event, sessionId: unknown, model: unknown) => {
     setSessionModel(event.sender, sessionIdSchema.parse(sessionId), modelSchema.parse(model));
   });
+  handle(IpcChannel.DeleteMemory, (event, sessionId: unknown, entryId: unknown) =>
+    deleteMemory(event.sender, sessionIdSchema.parse(sessionId), memoryIdSchema.parse(entryId)),
+  );
+  handle(IpcChannel.UpdateMemory, (event, sessionId: unknown, entryId: unknown, body: unknown) =>
+    updateMemory(
+      event.sender,
+      sessionIdSchema.parse(sessionId),
+      memoryIdSchema.parse(entryId),
+      memoryTextSchema.parse(body),
+    ),
+  );
+  handle(IpcChannel.Remember, (event, sessionId: unknown, text: unknown) =>
+    remember(event.sender, sessionIdSchema.parse(sessionId), memoryTextSchema.parse(text)),
+  );
   listen(IpcChannel.OpenExternal, (_event, url: unknown) => {
     if (isExternalUrl(url)) void shell.openExternal(url);
   });

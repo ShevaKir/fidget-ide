@@ -76,6 +76,33 @@ commands.register({
   },
 });
 
+const sessions = () => useSessions.getState();
+const memoryEntry = z.object({ id: z.string(), entryId: z.string() });
+
+commands.register({
+  id: 'memory.keep',
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => sessions().keepSavedMemory(id),
+});
+
+commands.register({
+  id: 'memory.delete',
+  params: memoryEntry,
+  run: ({ id, entryId }) => sessions().deleteMemory(id, entryId),
+});
+
+commands.register({
+  id: 'memory.update',
+  params: memoryEntry.extend({ body: z.string() }),
+  run: ({ id, entryId, body }) => sessions().updateMemory(id, entryId, body),
+});
+
+commands.register({
+  id: 'memory.remember',
+  params: z.object({ id: z.string(), text: z.string() }),
+  run: ({ id, text }) => sessions().remember(id, text),
+});
+
 commands.register({
   id: 'tab.openKit',
   params: z.undefined(),

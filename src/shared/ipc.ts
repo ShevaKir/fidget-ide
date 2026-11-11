@@ -27,6 +27,9 @@ export const IpcChannel = {
   RespondToAgent: 'agent:respond',
   SetAgentMode: 'agent:set-mode',
   SetAgentModel: 'agent:set-model',
+  DeleteMemory: 'agent:delete-memory',
+  UpdateMemory: 'agent:update-memory',
+  Remember: 'agent:remember',
   OpenExternal: 'app:open-external',
   AgentEvent: 'agent:event',
   SetLanguage: 'settings:set-language',
@@ -112,6 +115,9 @@ export interface FidgetApi {
   setAgentMode(sessionId: string, mode: PermissionMode): void;
   setAgentModel(sessionId: string, model: string | null): void;
   interruptAgent(sessionId: string): void;
+  deleteMemory(sessionId: string, entryId: string): Promise<void>;
+  updateMemory(sessionId: string, entryId: string, body: string): Promise<void>;
+  remember(sessionId: string, text: string): Promise<void>;
   openExternal(url: string): void;
   onAgentEvent(listener: (event: SessionEvent) => void): () => void;
   setLanguage(language: Language): Promise<void>;

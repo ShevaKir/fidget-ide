@@ -25,6 +25,10 @@ export type AgentEvent =
   | { type: 'session_cost'; costUsd: number }
   | { type: 'plan_changed'; plan: string }
   | { type: 'agent_tasks_changed'; tasks: AgentTask[] }
+  | { type: 'instructions_changed'; files: InstructionFile[] }
+  | { type: 'memory_changed'; entries: MemoryEntry[] }
+  /** The agent wrote an entry during this session. */
+  | { type: 'memory_saved'; entry: MemoryEntry }
   | { type: 'turn_finished'; outcome: 'success' | 'interrupted' | 'error'; message?: string }
   | { type: 'error'; message: string };
 
@@ -55,6 +59,27 @@ export interface AgentTask {
   id: string;
   subject: string;
   status: AgentTaskStatus;
+}
+
+/** Where an instruction file applies; `local` is the private file next to the project one. */
+export type InstructionScope = 'project' | 'local' | 'global' | 'managed' | 'other';
+
+export interface InstructionFile {
+  path: string;
+  name: string;
+  scope: InstructionScope;
+  tokens: number;
+}
+
+export interface MemoryEntry {
+  /** The file name inside the memory folder. */
+  id: string;
+  title: string;
+  description: string;
+  body: string;
+  /** The agent's own label, such as `project` or `feedback`. */
+  type: string | null;
+  updatedAt: number;
 }
 
 export interface PermissionRequest {

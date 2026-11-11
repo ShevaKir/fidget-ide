@@ -121,3 +121,23 @@ describe('requests', () => {
     expect(state.items.at(-1)).toMatchObject({ state: 'denied' });
   });
 });
+
+describe('memory', () => {
+  const entry = {
+    id: 'a.md',
+    title: 'a',
+    description: 'Use tabs',
+    body: 'Use tabs.',
+    type: 'project',
+    updatedAt: 1,
+  };
+
+  it('keeps the card while the entry exists and drops it once deleted', () => {
+    const saved = applyAgentEvent(emptyTranscript, { type: 'memory_saved', entry });
+    const listed = applyAgentEvent(saved, { type: 'memory_changed', entries: [entry] });
+    expect(listed.savedMemory).toEqual(entry);
+    const emptied = applyAgentEvent(listed, { type: 'memory_changed', entries: [] });
+    expect(emptied.savedMemory).toBeNull();
+    expect(emptied.memory).toEqual([]);
+  });
+});

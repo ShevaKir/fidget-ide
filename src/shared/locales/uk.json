@@ -133,6 +133,27 @@
       "global": "із глобальних налаштувань",
       "automatic": "перемкнено автоматично",
       "default": "за замовчуванням"
+    },
+    "memory": "Інструкції та пам’ять",
+    "instructionFiles": "Файли інструкцій",
+    "noInstructions": "Жоден CLAUDE.md не завантажено.",
+    "tokenCount": "{tokens} токенів",
+    "memoryCount": "{count, plural, =0 {Записів пам’яті немає} one {Пам’ять · # запис} few {Пам’ять · # записи} many {Пам’ять · # записів} other {Пам’ять · # запису}}",
+    "memoryEntries": "Записи пам’яті",
+    "memorySaved": "Агент запам’ятав",
+    "memoryText": "Текст запису пам’яті",
+    "memoryKeep": "Залишити",
+    "memoryEdit": "Змінити",
+    "memoryDelete": "Видалити",
+    "memorySave": "Зберегти",
+    "memoryCancel": "Скасувати",
+    "rememberLabel": "Запам’ятати для проєкту",
+    "scope": {
+      "project": "проєкт",
+      "local": "локальний",
+      "global": "глобальний",
+      "managed": "керований",
+      "other": "інший"
     }
   },
   "toolWindow": {

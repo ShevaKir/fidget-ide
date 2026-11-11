@@ -11,6 +11,7 @@ import { useSessions } from '../store/session';
 import { Button, SectionLabel } from '../ui';
 import { formatCost, formatTokens } from './format';
 import styles from './InspectorWindow.module.css';
+import { MemorySection } from './MemorySection';
 
 function shortModelName(model: string): string {
   return model.replace(/^claude-/, '');
@@ -185,6 +186,9 @@ export function InspectorWindow() {
         costUsd: current.costUsd,
         plan: current.plan,
         tasks: current.tasks,
+        instructions: current.instructions,
+        memory: current.memory,
+        savedMemory: current.savedMemory,
         canCompact: current.items.length > 0 && !current.turnActive,
       };
     }),
@@ -196,6 +200,8 @@ export function InspectorWindow() {
 
   const source = session?.modelSource;
   const showPlan = capabilities?.planDocument !== false || capabilities.taskList;
+  const showInstructions = capabilities?.instructionFiles !== false;
+  const showMemory = capabilities?.memoryEntries !== false;
 
   return (
     <div className={styles.window}>
@@ -222,6 +228,17 @@ export function InspectorWindow() {
             showBreakdown={capabilities?.contextBreakdown !== false}
           />
           {showPlan && <PlanSection plan={session.plan} tasks={session.tasks} />}
+          {(showInstructions || showMemory) && (
+            <MemorySection
+              sessionId={sessionId}
+              instructions={session.instructions}
+              memory={session.memory}
+              savedMemory={session.savedMemory}
+              showInstructions={showInstructions}
+              showMemory={showMemory}
+              className={styles.section}
+            />
+          )}
         </>
       ) : (
         <p className={styles.empty}>{t('inspector.noSession')}</p>
