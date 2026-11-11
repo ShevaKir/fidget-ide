@@ -206,6 +206,9 @@
     "save": "Save",
     "unsaved": "Unsaved changes",
     "deleteMemory": "Delete entry",
-    "label": "Text of {name}"
+    "label": "Text of {name}",
+    "deleteTitle": "Delete this memory entry?",
+    "deleteBody": "“{name}” will be removed from the agent’s memory on this computer. This cannot be undone.",
+    "deleteConfirm": "Delete"
   }
 }

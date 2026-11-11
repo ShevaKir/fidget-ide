@@ -8,6 +8,25 @@
 
 .running {
   background: var(--status-running);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+/* Only "running" moves: it shows the app is alive while work goes on. */
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running {
+    animation: none;
+  }
 }
 
 .waiting {

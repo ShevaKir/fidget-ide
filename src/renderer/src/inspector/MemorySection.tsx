@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { InstructionFile, MemoryEntry } from '../../../shared/agent/events';
 import { commands } from '../commands';
+import { DeleteMemoryDialog } from '../editor/DeleteMemoryDialog';
 import { Button, Input, SectionLabel } from '../ui';
 import { formatTokens } from './format';
 import styles from './MemorySection.module.css';
@@ -16,8 +17,10 @@ const openFile = (path: string) => commands.execute('file.open', { path });
 function SavedCard({ sessionId, entry }: { sessionId: string; entry: MemoryEntry }) {
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   async function remove() {
+    setConfirming(false);
     setError(null);
     try {
       await commands.executeAsync('memory.delete', { path: entry.path });
@@ -48,11 +51,16 @@ function SavedCard({ sessionId, entry }: { sessionId: string; entry: MemoryEntry
         >
           {t('inspector.memoryEdit')}
         </Button>
-        <Button variant="memory" size="sm" onClick={() => void remove()}>
+        <Button variant="memory" size="sm" onClick={() => setConfirming(true)}>
           {t('inspector.memoryDelete')}
         </Button>
       </div>
       {error && <p className={styles.error}>{error}</p>}
+      <DeleteMemoryDialog
+        name={confirming ? entry.title : null}
+        onConfirm={() => void remove()}
+        onCancel={() => setConfirming(false)}
+      />
     </div>
   );
 }

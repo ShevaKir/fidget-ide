@@ -140,6 +140,10 @@ test('Delete removes the saved entry from disk', async () => {
   const { app, page } = await open('memory');
   await send(page, 'remember how models are built');
   await savedCard(page).getByRole('button', { name: 'Delete' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete this memory entry?' });
+  await expect(dialog).toContainText('models-from-scad');
+  expect(existsSync(savedFile())).toBe(true);
+  await dialog.getByRole('button', { name: 'Delete' }).click();
 
   await expect(savedCard(page)).toBeHidden();
   await expect(memory(page)).toContainText('No memory entries');
@@ -175,6 +179,10 @@ test('deletes an entry from its tab', async () => {
   await memory(page).getByRole('list', { name: 'Memory entries' }).getByRole('button').click();
 
   await page.getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  expect(existsSync(savedFile())).toBe(true);
+  await page.getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByRole('tab', { name: /models-from-scad/ })).toBeHidden();
   await expect(memory(page)).toContainText('No memory entries');
   expect(existsSync(savedFile())).toBe(false);
@@ -189,6 +197,8 @@ test('opens CLAUDE.md in a tab and saves it', async () => {
     .click();
 
   const text = editor(page, 'CLAUDE.md');
+  // The file tab keeps the overview on the session it came from.
+  await expect(context(page)).toContainText('20%');
   await text.fill('# Rules\n\nUse tabs.');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();

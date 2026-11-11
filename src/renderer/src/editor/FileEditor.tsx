@@ -4,6 +4,7 @@ import type { AgentFileKind } from '../../../shared/ipc';
 import { commands } from '../commands';
 import { isDirty, useFiles } from '../store/files';
 import { Button } from '../ui';
+import { DeleteMemoryDialog } from './DeleteMemoryDialog';
 import styles from './FileEditor.module.css';
 
 function errorText(error: unknown): string {
@@ -18,6 +19,8 @@ export function FileEditor({ path }: { path: string }) {
   const [kind, setKind] = useState<AgentFileKind | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const name = path.split(/[\\/]/).pop() ?? path;
   const dirty = isDirty(draft);
 
   useEffect(() => {
@@ -53,6 +56,7 @@ export function FileEditor({ path }: { path: string }) {
   }
 
   async function remove() {
+    setConfirming(false);
     setError(null);
     try {
       await commands.executeAsync('memory.delete', { path });
@@ -77,7 +81,7 @@ export function FileEditor({ path }: { path: string }) {
         </span>
         {dirty && <span className={styles.unsaved}>{t('editor.unsaved')}</span>}
         {kind === 'memory' && (
-          <Button variant="danger" size="sm" onClick={() => void remove()}>
+          <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
             {t('editor.deleteMemory')}
           </Button>
         )}
@@ -89,13 +93,18 @@ export function FileEditor({ path }: { path: string }) {
       {draft && (
         <textarea
           className={styles.text}
-          aria-label={t('editor.label', { name: path.split(/[\\/]/).pop() ?? path })}
+          aria-label={t('editor.label', { name })}
           value={draft.text}
           spellCheck={false}
           onChange={(event) => edit(path, event.target.value)}
           onKeyDown={onKeyDown}
         />
       )}
+      <DeleteMemoryDialog
+        name={confirming ? name : null}
+        onConfirm={() => void remove()}
+        onCancel={() => setConfirming(false)}
+      />
     </div>
   );
 }

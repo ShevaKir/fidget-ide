@@ -172,7 +172,11 @@ function PlanSection({ plan, tasks }: { plan: string | null; tasks: AgentTask[] 
 export function InspectorWindow() {
   const { t } = useTranslation();
   const [capabilities, setCapabilities] = useState<AgentCapabilities | null>(null);
-  const sessionId = useLayout((state) => state.activeTabId);
+  // A file tab belongs to the session it was opened from, so the window stays on that session.
+  const sessionId = useLayout((state) => {
+    const active = state.tabs.find((tab) => tab.id === state.activeTabId);
+    return active?.kind === 'file' ? state.lastSessionTabId : state.activeTabId;
+  });
   // Picked field by field: the stream changes the session on every text delta.
   const session = useSessions(
     useShallow((state) => {

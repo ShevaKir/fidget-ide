@@ -5,6 +5,8 @@ export type ToolSide = 'left' | 'right';
 export type { CenterTab };
 
 interface LayoutState extends Layout {
+  /** The session the Agent overview follows while a file tab is active. */
+  lastSessionTabId: string;
   restore(layout: Layout, knownTools: Set<string>): void;
   setPanelLayout(key: string, value: string): void;
   /** Shows only this window on its side, or closes it when it is the only one open. */
@@ -21,6 +23,7 @@ export const useLayout = create<LayoutState>((set) => ({
   panelLayouts: {},
   tabs: [],
   activeTabId: '',
+  lastSessionTabId: '',
 
   restore: (layout, knownTools) =>
     set({
@@ -52,17 +55,31 @@ export const useLayout = create<LayoutState>((set) => ({
     set((state) => ({
       tabs: state.tabs.some((item) => item.id === tab.id) ? state.tabs : [...state.tabs, tab],
       activeTabId: tab.id,
+      ...(tab.kind === 'session' ? { lastSessionTabId: tab.id } : {}),
     })),
 
-  activateTab: (id) => set({ activeTabId: id }),
+  activateTab: (id) =>
+    set((state) => {
+      const isSession = state.tabs.find((tab) => tab.id === id)?.kind === 'session';
+      return { activeTabId: id, ...(isSession ? { lastSessionTabId: id } : {}) };
+    }),
 
   closeTab: (id) =>
     set((state) => {
       const index = state.tabs.findIndex((tab) => tab.id === id);
       const tabs = state.tabs.filter((tab) => tab.id !== id);
-      if (state.activeTabId !== id) return { tabs };
+      const lastSessionTabId =
+        state.lastSessionTabId === id
+          ? (tabs.findLast((tab) => tab.kind === 'session')?.id ?? '')
+          : state.lastSessionTabId;
+      if (state.activeTabId !== id) return { tabs, lastSessionTabId };
       const neighbour = tabs[index] ?? tabs[index - 1];
-      return { tabs, activeTabId: neighbour?.id ?? '' };
+      const activeTabId = neighbour?.id ?? '';
+      return {
+        tabs,
+        activeTabId,
+        lastSessionTabId: neighbour?.kind === 'session' ? activeTabId : lastSessionTabId,
+      };
     }),
 }));
 
