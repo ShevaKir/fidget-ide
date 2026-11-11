@@ -40,10 +40,10 @@ test('a click switches tool windows on its side', async () => {
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
 
   await tool(page, 'Files').click();
-  expect(await pressed(page)).toEqual(['Files', 'Under the hood']);
+  expect(await pressed(page)).toEqual(['Agent overview', 'Files']);
 
   await tool(page, 'Files').click();
-  expect(await pressed(page)).toEqual(['Under the hood']);
+  expect(await pressed(page)).toEqual(['Agent overview']);
   await app.close();
 });
 
@@ -52,7 +52,7 @@ test('Cmd or Ctrl click opens windows side by side', async () => {
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
 
   await tool(page, 'Git').click({ modifiers: ['ControlOrMeta'] });
-  expect(await pressed(page)).toEqual(['Git', 'Sessions', 'Under the hood']);
+  expect(await pressed(page)).toEqual(['Agent overview', 'Git', 'Sessions']);
   await expect(page.getByRole('region', { name: 'Git' })).toBeVisible();
 
   await tool(page, 'Git').click();
@@ -93,7 +93,7 @@ test('restores open windows and panel sizes after a restart', async () => {
 
   await tool(page, 'Git').click({ modifiers: ['ControlOrMeta'] });
   const sessions = page.getByRole('region', { name: 'Sessions' });
-  const inspector = page.getByRole('region', { name: 'Under the hood' });
+  const inspector = page.getByRole('region', { name: 'Agent overview' });
   const widthBefore = (await sessions.boundingBox())?.width ?? 0;
   const heightBefore = (await inspector.boundingBox())?.height ?? 0;
 
@@ -117,7 +117,7 @@ test('restores open windows and panel sizes after a restart', async () => {
   await page.getByRole('region', { name: 'Git' }).waitFor();
 
   const widthRestored = (await page.getByRole('region', { name: 'Sessions' }).boundingBox())?.width;
-  const heightRestored = (await page.getByRole('region', { name: 'Under the hood' }).boundingBox())
+  const heightRestored = (await page.getByRole('region', { name: 'Agent overview' }).boundingBox())
     ?.height;
   expect(Math.abs((widthRestored ?? 0) - widthAfter)).toBeLessThan(3);
   expect(Math.abs((heightRestored ?? 0) - heightAfter)).toBeLessThan(3);

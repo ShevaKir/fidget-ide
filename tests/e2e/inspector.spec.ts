@@ -19,7 +19,7 @@ async function send(page: Page, text: string) {
   await prompt.press('Enter');
 }
 
-const inspector = (page: Page) => page.getByRole('region', { name: 'Under the hood' });
+const inspector = (page: Page) => page.getByRole('region', { name: 'Agent overview' });
 const context = (page: Page) => inspector(page).getByRole('region', { name: 'Context' });
 const plan = (page: Page) => inspector(page).getByRole('region', { name: 'Plan' });
 

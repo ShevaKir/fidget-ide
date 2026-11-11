@@ -138,7 +138,7 @@
   "toolWindow": {
     "sessions": "Сесії",
     "files": "Файли",
-    "inspector": "Під капотом",
+    "inspector": "Огляд агента",
     "changes": "Зміни",
     "git": "Git",
     "terminal": "Термінал",
