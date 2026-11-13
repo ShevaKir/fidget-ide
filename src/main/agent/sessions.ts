@@ -47,6 +47,10 @@ function rememberEditable(contents: WebContents, event: AgentEvent): void {
     files.set(event.entry.path, 'memory');
   } else if (event.type === 'permission_rules') {
     for (const rule of event.rules) if (rule.file) files.set(rule.file, 'settings');
+  } else if (event.type === 'skills_changed') {
+    for (const skill of event.skills) if (skill.file) files.set(skill.file, 'skill');
+  } else if (event.type === 'hooks_changed') {
+    for (const hook of event.hooks) if (hook.file) files.set(hook.file, 'settings');
   } else if (event.type === 'agents_changed') {
     for (const agent of event.agents) if (agent.file) files.set(agent.file, 'agent');
   } else if (event.type === 'agent_settings') {

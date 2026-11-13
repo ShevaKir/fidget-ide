@@ -182,7 +182,10 @@ test('shows a blocked action with its rule and a failed MCP server', async () =>
   const harness = createHarness();
   const folder = harness.folder('live-problems');
   writeFileSync(path.join(folder, 'a.txt'), 'hello\n');
-  const settings = { permissions: { deny: ['Bash(rm:*)'] } };
+  const settings = {
+    permissions: { deny: ['Bash(rm:*)'] },
+    hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'true' }] }] },
+  };
   const mcp = { mcpServers: { broken: { command: path.join(folder, 'no-such-server') } } };
   const app = await launchLive(harness, [
     '--settings',
@@ -207,6 +210,16 @@ test('shows a blocked action with its rule and a failed MCP server', async () =>
       .getByRole('button', { name: 'Agent overview' }),
   ).toHaveAttribute('data-indicator', 'error');
   expect(existsSync(path.join(folder, 'a.txt'))).toBe(true);
+
+  // The configured hooks and the skills come from get_hooks_listing and get_skills_dialog.
+  const tools = page
+    .getByRole('region', { name: 'Agent overview' })
+    .getByRole('region', { name: 'Tools' });
+  const hooks = tools.getByRole('button', { name: /^Hooks · \d+ set/ });
+  await hooks.click();
+  await expect(tools.getByRole('list', { name: 'Hooks' })).toContainText(
+    'PreToolUse · Bashlaunch flags',
+  );
 
   await app.close();
   forgetLiveProject(folder);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createHarness, launch, openFromLauncher, openTrusted, type Harness } from './support/app';
 
@@ -348,21 +348,46 @@ test.describe('problems, permissions and tools', () => {
   });
 
   test('lists tools in short lines and acts on MCP servers', async () => {
+    const skillFile = path.join(
+      harness.folder('project'),
+      '.claude',
+      'skills',
+      'review-skill',
+      'SKILL.md',
+    );
+    mkdirSync(path.dirname(skillFile), { recursive: true });
+    writeFileSync(skillFile, '---\nname: review-skill\n---\nReview.\n');
     const { app, page } = await open('problems');
     await send(page, 'go');
     const tools = inspector(page).getByRole('region', { name: 'Tools' });
     await expect(tools.getByRole('button', { name: 'MCP · 1/2' })).toBeVisible();
-    await expect(tools.getByRole('button', { name: 'Skills · 1' })).toBeVisible();
-    await expect(tools.getByRole('button', { name: 'Hooks · 1 run' })).toBeVisible();
+    await expect(tools.getByRole('button', { name: 'Skills · 3' })).toBeVisible();
+    await expect(tools.getByRole('button', { name: 'Hooks · 2 set · 1 run' })).toBeVisible();
     await tools.getByRole('button', { name: /^Subagents · \d+$/ }).click();
     const subagents = tools.getByRole('list', { name: 'Subagents' });
     await subagents.getByRole('button', { name: /^Built-in · \d+$/ }).click();
     await expect(subagents).toContainText('file-counter');
     await expect(tools).toContainText('Sandbox on');
 
-    await tools.getByRole('button', { name: 'Hooks · 1 run' }).click();
-    await expect(tools.getByRole('list', { name: 'Hooks' })).toContainText(
-      'PreToolUse:Bash1 time · last run failed',
+    await tools.getByRole('button', { name: 'Hooks · 2 set · 1 run' }).click();
+    const hooks = tools.getByRole('list', { name: 'Hooks' });
+    await expect(hooks).toContainText(
+      'PreToolUse · Bashproject · 1 time · last run failednpm run lint',
+    );
+    await expect(hooks).toContainText('UserPromptSubmitplugin caveman');
+
+    await tools.getByRole('button', { name: 'Skills · 3' }).click();
+    const skills = tools.getByRole('list', { name: 'Skills' });
+    await expect(skills.getByRole('button', { name: 'Project · 1' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(skills.getByRole('button', { name: 'claude.ai · 1' })).toBeVisible();
+    await expect(skills.getByRole('button', { name: 'caveman · 1' })).toBeVisible();
+    const review = skills.getByRole('listitem').filter({ hasText: 'review-skill' }).last();
+    await review.getByRole('button', { name: 'Add to prompt' }).click();
+    await expect(page.getByRole('textbox', { name: 'Message to agent' })).toHaveValue(
+      '/review-skill ',
     );
     await tools.getByRole('button', { name: 'MCP · 1/2' }).click();
     const docs = tools.getByRole('switch', { name: 'MCP server docs' });
@@ -374,6 +399,9 @@ test.describe('problems, permissions and tools', () => {
 
     await problems(page).getByRole('button', { name: 'Reconnect' }).click();
     await expect(problems(page)).toContainText('ENOENT: still missing');
+
+    await review.getByRole('button', { name: /^review-skill/ }).click();
+    await expect(page.getByRole('textbox', { name: 'Text of SKILL.md' })).toBeVisible();
     await app.close();
   });
 });

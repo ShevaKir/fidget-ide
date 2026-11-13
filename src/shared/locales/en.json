@@ -231,7 +231,7 @@
       "sandboxOff": "Sandbox off",
       "mcpCount": "MCP · {connected}/{total}",
       "skillsCount": "{used, plural, =0 {Skills · {count}} other {Skills · {count} · used #}}",
-      "hooksCount": "{count, plural, one {Hooks · # run} other {Hooks · # runs}}",
+      "hooksCount": "{count, plural, one {Hooks · # set} other {Hooks · # set}}{runs, plural, =0 {} one { · # run} other { · # runs}}",
       "subagentsCount": "{used, plural, =0 {Subagents · {count}} other {Subagents · {count} · started #}}",
       "used": "used",
       "times": "{count, plural, one {# time} other {# times}}",
@@ -249,7 +249,26 @@
         "user": "Global",
         "plugin": "Plugins",
         "builtin": "Built-in"
-      }
+      },
+      "skillsHint": "The agent loads a skill when the task fits its description. To run one yourself, start the message with /name.",
+      "hooksHint": "Hooks run on their own at session events; the agent does not choose them. They live in settings files.",
+      "off": "off",
+      "skillSource": {
+        "project": "Project",
+        "user": "Global",
+        "synced": "claude.ai",
+        "plugin": "Plugins",
+        "builtin": "Built-in"
+      },
+      "hookSource": {
+        "project": "project",
+        "local": "local",
+        "user": "global",
+        "plugin": "plugin",
+        "flags": "launch flags",
+        "other": "other"
+      },
+      "hookPlugin": "plugin {plugin}"
     },
     "decisionCount": "{reason} ×{count}"
   },

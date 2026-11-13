@@ -177,6 +177,55 @@ const queryAnswers = {
           ]
         : [],
   }),
+  get_skills_dialog: () => ({
+    skills:
+      mode === 'problems'
+        ? [
+            {
+              name: 'review-skill',
+              description: 'Reviews a diff. Use for reviews.',
+              source: 'user',
+              tokens: 300,
+              state: 'on',
+            },
+            {
+              name: 'caveman:caveman',
+              description: 'Short answers.',
+              source: 'plugin',
+              tokens: 200,
+              state: 'on',
+            },
+            {
+              name: 'anthropic-skills:pdf',
+              description: 'PDF files.',
+              source: 'claude.ai sync',
+              tokens: 250,
+              state: 'off',
+            },
+          ]
+        : [],
+  }),
+  get_hooks_listing: () => ({
+    events: [],
+    hooks:
+      mode === 'problems'
+        ? [
+            {
+              event: 'PreToolUse',
+              matcher: 'Bash',
+              source: 'projectSettings',
+              commandText: 'npm run lint',
+            },
+            {
+              event: 'UserPromptSubmit',
+              matcher: '',
+              source: 'pluginHook',
+              pluginName: 'caveman@caveman',
+              commandText: 'node tracker.js',
+            },
+          ]
+        : [],
+  }),
   mcp_toggle: (request) => {
     if (request.enabled) disabledServers.delete(request.serverName);
     else disabledServers.add(request.serverName);

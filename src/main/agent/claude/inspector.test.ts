@@ -8,7 +8,9 @@ import {
   parseUsage,
   parsePlan,
   parseAgents,
+  parseHooks,
   parseMcpStatus,
+  parseSkills,
   parsePermissionRules,
   parseSettings,
   resolveModelSource,
@@ -88,6 +90,34 @@ describe('Inspector queries on recorded sessions', () => {
     ]);
     const sandboxed = parseSettings(answersTo('deny-rule-hook-mcp', 'get_settings')[0]);
     expect(sandboxed.sandbox).toBe(true);
+  });
+
+  it('reads configured hooks with their source', () => {
+    expect(parseHooks(answersTo('deny-rule-hook-mcp', 'get_hooks_listing')[0])).toEqual([
+      {
+        event: 'PreToolUse',
+        matcher: 'Bash',
+        source: 'flags',
+        rawSource: 'flagSettings',
+        command: 'echo hook-ran >&2; exit 1',
+      },
+    ]);
+  });
+
+  it('reads skills with their source, size and state', () => {
+    expect(
+      parseSkills({
+        skills: [
+          { name: 'review', source: 'user', tokens: 120, state: 'on', description: 'Reviews.' },
+          { name: 'anthropic-skills:pdf', source: 'claude.ai sync', state: 'off' },
+          { name: 'caveman:caveman', source: 'plugin' },
+        ],
+      }),
+    ).toEqual([
+      { name: 'review', source: 'user', description: 'Reviews.', tokens: 120, enabled: true },
+      { name: 'anthropic-skills:pdf', source: 'synced', enabled: false },
+      { name: 'caveman:caveman', source: 'plugin' },
+    ]);
   });
 
   it('reads agents from initialize and nothing else', () => {

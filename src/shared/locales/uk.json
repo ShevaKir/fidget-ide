@@ -231,7 +231,7 @@
       "sandboxOff": "Пісочниця вимкнена",
       "mcpCount": "MCP · {connected}/{total}",
       "skillsCount": "{used, plural, =0 {Skills · {count}} other {Skills · {count} · використано #}}",
-      "hooksCount": "{count, plural, one {Hooks · # запуск} few {Hooks · # запуски} many {Hooks · # запусків} other {Hooks · # запуску}}",
+      "hooksCount": "{count, plural, one {Hooks · # налаштований} few {Hooks · # налаштовані} many {Hooks · # налаштованих} other {Hooks · # налаштованого}}{runs, plural, =0 {} one { · # запуск} few { · # запуски} many { · # запусків} other { · # запуску}}",
       "subagentsCount": "{used, plural, =0 {Субагенти · {count}} other {Субагенти · {count} · запущено #}}",
       "used": "використано",
       "times": "{count, plural, one {# раз} few {# рази} many {# разів} other {# раза}}",
@@ -249,7 +249,26 @@
         "user": "Глобальні",
         "plugin": "Плагіни",
         "builtin": "Вбудовані"
-      }
+      },
+      "skillsHint": "Агент підвантажує skill, коли задача підходить під опис. Щоб запустити самому, почніть повідомлення з /назва.",
+      "hooksHint": "Hooks запускаються самі на подіях сесії, агент їх не обирає. Налаштовуються у файлах налаштувань.",
+      "off": "вимкнено",
+      "skillSource": {
+        "project": "Проєкт",
+        "user": "Глобальні",
+        "synced": "claude.ai",
+        "plugin": "Плагіни",
+        "builtin": "Вбудовані"
+      },
+      "hookSource": {
+        "project": "проєкт",
+        "local": "локальні",
+        "user": "глобальні",
+        "plugin": "плагін",
+        "flags": "прапорці запуску",
+        "other": "інше"
+      },
+      "hookPlugin": "плагін {plugin}"
     },
     "decisionCount": "{reason} ×{count}"
   },

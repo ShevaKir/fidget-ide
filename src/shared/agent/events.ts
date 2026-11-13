@@ -34,7 +34,8 @@ export type AgentEvent =
   | { type: 'permission_decision'; decision: PermissionDecision }
   | { type: 'permission_rules'; rules: PermissionRule[] }
   | { type: 'mcp_changed'; servers: McpServer[] }
-  | { type: 'skills_changed'; skills: string[] }
+  | { type: 'skills_changed'; skills: SkillInfo[] }
+  | { type: 'hooks_changed'; hooks: HookConfig[] }
   /** Subagent types the agent can start, such as `Explore` or a project's own. */
   | { type: 'agents_changed'; agents: AgentInfo[] }
   | { type: 'hook_run'; run: HookRun }
@@ -141,6 +142,36 @@ export interface AgentInfo {
 }
 
 export type AgentSource = 'project' | 'user' | 'plugin' | 'builtin';
+
+/** `synced`: skills that come from the account on claude.ai. */
+export type SkillSource = 'project' | 'user' | 'plugin' | 'synced' | 'builtin';
+
+export interface SkillInfo {
+  /** What `/name` and the `Skill` tool use, such as `caveman:caveman-commit`. */
+  name: string;
+  description?: string;
+  source?: SkillSource;
+  /** Size of the full skill once loaded. */
+  tokens?: number;
+  enabled?: boolean;
+  /** `SKILL.md`, for project and user skills. */
+  file?: string;
+}
+
+export type HookSource = 'project' | 'local' | 'user' | 'plugin' | 'flags' | 'other';
+
+/** A configured hook, whether or not it has run. */
+export interface HookConfig {
+  event: string;
+  /** Tool filter for tool events, such as `Bash` or `Edit|Write`; empty means all. */
+  matcher: string;
+  source: HookSource;
+  plugin?: string;
+  /** What runs: the command or the URL. */
+  command: string;
+  /** The settings file that holds it, to open in the editor. */
+  file?: string;
+}
 
 export type McpServerStatus =
   'connected' | 'failed' | 'pending' | 'needs-auth' | 'disabled' | 'other';

@@ -401,7 +401,12 @@ export class ClaudeNormalizer {
         },
         { type: 'mcp_changed', servers },
         ...(init.data.skills
-          ? [{ type: 'skills_changed' as const, skills: init.data.skills }]
+          ? [
+              {
+                type: 'skills_changed' as const,
+                skills: init.data.skills.map((name) => ({ name })),
+              },
+            ]
           : []),
         ...(init.data.agents
           ? [

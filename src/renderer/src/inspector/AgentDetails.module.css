@@ -305,9 +305,14 @@ button.agentBody:hover .name {
 
 .agentHead {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
   min-width: 0;
+}
+
+.agentHead > * {
+  white-space: nowrap;
 }
 
 .description {
@@ -316,4 +321,10 @@ button.agentBody:hover .name {
   font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.failedName {
+  color: var(--status-error-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }

@@ -3,6 +3,7 @@ import type {
   AgentInfo,
   AgentTask,
   ContextUsage,
+  HookConfig,
   HookRun,
   InstructionFile,
   McpServer,
@@ -16,6 +17,7 @@ import type {
   RequestResponse,
   SessionStatus,
   SettingsProblem,
+  SkillInfo,
 } from './events';
 
 export interface ToolItem {
@@ -80,7 +82,8 @@ export interface Transcript {
   /** Null until the provider reports them. */
   rules: PermissionRule[] | null;
   mcpServers: McpServer[] | null;
-  skills: string[] | null;
+  skills: SkillInfo[] | null;
+  hooks: HookConfig[] | null;
   agents: AgentInfo[] | null;
   /** Newest last, the last few only. */
   hookRuns: HookRun[];
@@ -107,6 +110,7 @@ export const emptyTranscript: Transcript = {
   rules: null,
   mcpServers: null,
   skills: null,
+  hooks: null,
   agents: null,
   hookRuns: [],
   sandbox: null,
@@ -130,7 +134,12 @@ function updateParent(
 
 /** `init` names agents without descriptions; an earlier `initialize` answer had them. */
 export function mergeAgents(old: AgentInfo[] | null, next: AgentInfo[]): AgentInfo[] {
-  return next.map((agent) => ({ ...old?.find((item) => item.name === agent.name), ...agent }));
+  return mergeByName(old, next);
+}
+
+/** The new list wins; fields only the old entry had stay. */
+function mergeByName<T extends { name: string }>(old: T[] | null, next: T[]): T[] {
+  return next.map((item) => ({ ...old?.find((entry) => entry.name === item.name), ...item }));
 }
 
 /** Enough to show what happened lately without growing for the whole session. */
@@ -407,7 +416,16 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
     }
 
     case 'skills_changed':
-      return { ...state, skills: event.skills };
+      // `init` names skills; the skills dialog has the rest and the full list.
+      return {
+        ...state,
+        skills: event.skills.some((skill) => skill.source)
+          ? mergeByName(state.skills, event.skills)
+          : (state.skills ?? event.skills),
+      };
+
+    case 'hooks_changed':
+      return { ...state, hooks: event.hooks };
 
     case 'agents_changed':
       return { ...state, agents: mergeAgents(state.agents, event.agents) };

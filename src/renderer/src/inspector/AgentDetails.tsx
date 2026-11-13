@@ -5,6 +5,9 @@ import { useShallow } from 'zustand/react/shallow';
 import type {
   AgentInfo,
   AgentSource,
+  HookConfig,
+  SkillInfo,
+  SkillSource,
   HookRun,
   McpAction,
   McpServer,
@@ -22,6 +25,7 @@ import { commands } from '../commands';
 import { shortDescription } from '../session/agents';
 import { summarizeTool } from '../session/toolSummary';
 import { useSessions } from '../store/session';
+import { formatTokens } from './format';
 import { Button, SectionLabel, Switch } from '../ui';
 import styles from './AgentDetails.module.css';
 
@@ -446,57 +450,146 @@ function groupAgents(
   );
 }
 
-/** Like a memory entry: an agent with a file opens it, the whole row is the target. */
 function AgentRow({ agent, sessionId }: { agent: AgentInfo; sessionId: string }) {
   const { t } = useTranslation();
-  const body = (
-    <>
-      <span className={styles.agentHead}>
-        <span className={styles.name}>{shortName(agent.name)}</span>
-        {agent.model && <span className={styles.muted}>{agent.model}</span>}
-      </span>
-      {agent.description && (
-        <span className={styles.description}>{shortDescription(agent.description)}</span>
-      )}
-    </>
-  );
   return (
-    <li className={styles.agent}>
-      {agent.file ? (
-        <button
-          type="button"
-          className={styles.agentBody}
-          title={t('inspector.openFile', { path: agent.file })}
-          onClick={() => openFile(agent.file ?? '')}
+    <CatalogRow
+      file={agent.file}
+      title={agent.description}
+      head={
+        <>
+          <span className={styles.name}>{shortName(agent.name)}</span>
+          {agent.model && <span className={styles.muted}>{agent.model}</span>}
+        </>
+      }
+      description={shortDescription(agent.description)}
+      action={
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            commands.execute('prompt.mentionAgent', { id: sessionId, name: agent.name })
+          }
         >
-          {body}
-        </button>
-      ) : (
-        <span className={styles.agentBody} title={agent.description}>
-          {body}
-        </span>
-      )}
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => commands.execute('prompt.mentionAgent', { id: sessionId, name: agent.name })}
-      >
-        {t('inspector.tools.mention')}
-      </Button>
-    </li>
+          {t('inspector.tools.mention')}
+        </Button>
+      }
+    />
   );
 }
 
-function AgentGroup({
-  label,
-  agents,
+const SKILL_SOURCES: SkillSource[] = ['project', 'user', 'synced', 'plugin', 'builtin'];
+
+/** Plugin skills fold by plugin, the rest by where they come from. */
+function groupSkills(
+  skills: SkillInfo[],
+): { key: string; source: SkillSource; plugin?: string; skills: SkillInfo[] }[] {
+  const groups = new Map<
+    string,
+    { key: string; source: SkillSource; plugin?: string; skills: SkillInfo[] }
+  >();
+  for (const skill of skills) {
+    const source = skill.source ?? 'builtin';
+    const plugin =
+      source === 'plugin' && skill.name.includes(':') ? skill.name.split(':')[0] : undefined;
+    const key = plugin ? `plugin:${plugin}` : source;
+    const group = groups.get(key) ?? { key, source, ...(plugin ? { plugin } : {}), skills: [] };
+    group.skills.push(skill);
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort(
+    (a, b) => SKILL_SOURCES.indexOf(a.source) - SKILL_SOURCES.indexOf(b.source),
+  );
+}
+
+function SkillRow({
+  skill,
+  used,
   sessionId,
+}: {
+  skill: SkillInfo;
+  used: boolean;
+  sessionId: string;
+}) {
+  const { t, i18n } = useTranslation();
+  return (
+    <CatalogRow
+      file={skill.file}
+      title={skill.description}
+      head={
+        <>
+          <span className={skill.enabled === false ? styles.faintName : styles.name}>
+            {shortName(skill.name)}
+          </span>
+          {skill.tokens !== undefined && (
+            <span className={styles.muted}>
+              {t('inspector.tokenCount', { tokens: formatTokens(skill.tokens, i18n.language) })}
+            </span>
+          )}
+          {used && <span className={styles.muted}>{t('inspector.tools.used')}</span>}
+          {skill.enabled === false && (
+            <span className={styles.muted}>{t('inspector.tools.off')}</span>
+          )}
+        </>
+      }
+      description={shortDescription(skill.description)}
+      action={
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => commands.execute('prompt.useSkill', { id: sessionId, name: skill.name })}
+        >
+          {t('inspector.tools.mention')}
+        </Button>
+      }
+    />
+  );
+}
+
+/** A run is named `PreToolUse:Bash` or `SessionStart:startup`; a hook is set on the event. */
+function runsOf(hook: HookConfig, runs: HookRun[]): HookRun[] {
+  return runs.filter((run) => run.name === hook.event || run.name.startsWith(`${hook.event}:`));
+}
+
+function HookRow({ hook, runs }: { hook: HookConfig; runs: HookRun[] }) {
+  const { t } = useTranslation();
+  const mine = runsOf(hook, runs);
+  const failed = mine.at(-1)?.status === 'error';
+  const where = hook.plugin
+    ? t('inspector.tools.hookPlugin', { plugin: hook.plugin })
+    : t(`inspector.tools.hookSource.${hook.source}`);
+  return (
+    <CatalogRow
+      file={hook.file}
+      title={hook.command}
+      head={
+        <>
+          <span className={failed ? styles.failedName : styles.name}>
+            {hook.matcher ? `${hook.event} · ${hook.matcher}` : hook.event}
+          </span>
+          <span className={styles.muted}>
+            {where}
+            {mine.length > 0 && ` · ${t('inspector.tools.times', { count: mine.length })}`}
+            {failed && ` · ${t('inspector.tools.lastFailed')}`}
+          </span>
+        </>
+      }
+      description={hook.command}
+    />
+  );
+}
+
+/** A folded group inside a list, such as one plugin's agents. */
+function Group({
+  label,
+  count,
   startOpen,
+  children,
 }: {
   label: string;
-  agents: AgentInfo[];
-  sessionId: string;
+  count: number;
   startOpen: boolean;
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(startOpen);
   const Chevron = open ? ChevronDown : ChevronRight;
@@ -509,15 +602,51 @@ function AgentGroup({
         onClick={() => setOpen(!open)}
       >
         <Chevron size={12} aria-hidden />
-        {label} · {agents.length}
+        {label} · {count}
       </button>
-      {open && (
-        <ul className={styles.items}>
-          {agents.map((agent) => (
-            <AgentRow key={agent.name} agent={agent} sessionId={sessionId} />
-          ))}
-        </ul>
+      {open && <ul className={styles.items}>{children}</ul>}
+    </li>
+  );
+}
+
+/** The whole row opens the file when there is one, like a memory entry. */
+function CatalogRow({
+  file,
+  title,
+  head,
+  description,
+  action,
+}: {
+  file?: string | undefined;
+  title?: string | undefined;
+  head: ReactNode;
+  description?: string | undefined;
+  action?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const body = (
+    <>
+      <span className={styles.agentHead}>{head}</span>
+      {description && <span className={styles.description}>{description}</span>}
+    </>
+  );
+  return (
+    <li className={styles.agent}>
+      {file ? (
+        <button
+          type="button"
+          className={styles.agentBody}
+          title={t('inspector.openFile', { path: file })}
+          onClick={() => openFile(file)}
+        >
+          {body}
+        </button>
+      ) : (
+        <span className={styles.agentBody} title={title}>
+          {body}
+        </span>
       )}
+      {action}
     </li>
   );
 }
@@ -569,12 +698,13 @@ function hookSummary(runs: HookRun[]): { name: string; count: number; failed: bo
 
 export function ToolsSection({ sessionId, className }: SectionProps) {
   const { t } = useTranslation();
-  const { mcpServers, skills, agents, hookRuns, sandbox } = useSessions(
+  const { mcpServers, skills, hooks, agents, hookRuns, sandbox } = useSessions(
     useShallow((state) => {
       const session = state.sessions[sessionId] ?? emptyTranscript;
       return {
         mcpServers: session.mcpServers,
         skills: session.skills,
+        hooks: session.hooks,
         agents: session.agents,
         hookRuns: session.hookRuns,
         sandbox: session.sandbox,
@@ -603,8 +733,15 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
   const agentGroups = groupAgents(agents ?? []);
   const servers = mcpServers ?? [];
   const connected = servers.filter((server) => server.status === 'connected').length;
-  const allSkills = [...usedSkills, ...(skills ?? []).filter((name) => !usedSkills.has(name))];
-  const hooks = hookSummary(hookRuns);
+  // A skill the agent used but the dialog did not list still shows.
+  const skillList = [
+    ...(skills ?? []),
+    ...[...usedSkills]
+      .filter((name) => !(skills ?? []).some((skill) => skill.name === name))
+      .map((name): SkillInfo => ({ name })),
+  ];
+  const skillGroups = groupSkills(skillList);
+  const hookList = hooks ?? [];
 
   return (
     <section aria-label={t('inspector.tools.title')} className={className}>
@@ -620,33 +757,49 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
         <li className={styles.hint}>{t('inspector.mcp.projectWide')}</li>
       </Expandable>
       <Expandable
-        label={t('inspector.tools.skillsCount', { count: allSkills.length, used: usedSkills.size })}
-        empty={allSkills.length === 0}
+        label={t('inspector.tools.skillsCount', { count: skillList.length, used: usedSkills.size })}
+        empty={skillList.length === 0}
         listLabel={t('inspector.tools.skills')}
       >
-        {allSkills.map((name) => (
-          <li key={name} className={styles.item}>
-            <span className={usedSkills.has(name) ? styles.name : styles.faintName}>{name}</span>
-            {usedSkills.has(name) && (
-              <span className={styles.muted}>{t('inspector.tools.used')}</span>
-            )}
-          </li>
+        {skillGroups.map((group) => (
+          <Group
+            key={group.key}
+            label={group.plugin ?? t(`inspector.tools.skillSource.${group.source}`)}
+            count={group.skills.length}
+            startOpen={group.source === 'project' || group.source === 'user'}
+          >
+            {group.skills.map((skill) => (
+              <SkillRow
+                key={skill.name}
+                skill={skill}
+                used={usedSkills.has(skill.name)}
+                sessionId={sessionId}
+              />
+            ))}
+          </Group>
         ))}
+        <li className={styles.hint}>{t('inspector.tools.skillsHint')}</li>
       </Expandable>
       <Expandable
-        label={t('inspector.tools.hooksCount', { count: hookRuns.length })}
-        empty={hookRuns.length === 0}
+        label={t('inspector.tools.hooksCount', {
+          count: hookList.length,
+          runs: hookRuns.length,
+        })}
+        empty={hookList.length === 0 && hookRuns.length === 0}
         listLabel={t('inspector.tools.hooks')}
       >
-        {hooks.map((hook) => (
-          <li key={hook.name} className={styles.item} data-failed={hook.failed || undefined}>
-            <span className={styles.name}>{hook.name}</span>
-            <span className={styles.muted}>
-              {t('inspector.tools.times', { count: hook.count })}
-              {hook.failed && ` · ${t('inspector.tools.lastFailed')}`}
-            </span>
-          </li>
-        ))}
+        {hookList.length > 0
+          ? hookList.map((hook, index) => <HookRow key={index} hook={hook} runs={hookRuns} />)
+          : hookSummary(hookRuns).map((hook) => (
+              <li key={hook.name} className={styles.item} data-failed={hook.failed || undefined}>
+                <span className={styles.name}>{hook.name}</span>
+                <span className={styles.muted}>
+                  {t('inspector.tools.times', { count: hook.count })}
+                  {hook.failed && ` · ${t('inspector.tools.lastFailed')}`}
+                </span>
+              </li>
+            ))}
+        <li className={styles.hint}>{t('inspector.tools.hooksHint')}</li>
       </Expandable>
       <Expandable
         label={t('inspector.tools.subagentsCount', {
@@ -676,13 +829,16 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
           <li className={styles.subhead}>{t('inspector.tools.available')}</li>
         )}
         {agentGroups.map((group) => (
-          <AgentGroup
+          <Group
             key={group.key}
             label={group.plugin ?? t(`inspector.tools.agentSource.${group.source}`)}
-            agents={group.agents}
-            sessionId={sessionId}
+            count={group.agents.length}
             startOpen={group.source === 'project' || group.source === 'user'}
-          />
+          >
+            {group.agents.map((agent) => (
+              <AgentRow key={agent.name} agent={agent} sessionId={sessionId} />
+            ))}
+          </Group>
         ))}
         {(agents?.length ?? 0) > 0 && (
           <li className={styles.hint}>{t('inspector.tools.agentsHint')}</li>

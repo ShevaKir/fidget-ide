@@ -13,7 +13,9 @@ import {
   observedModelSource,
   parseContextUsage,
   parseAgents,
+  parseHooks,
   parseMcpStatus,
+  parseSkills,
   parsePermissionRules,
   parseUsage,
   parsePlan,
@@ -28,7 +30,7 @@ import {
   parseInstructionFiles,
   parseMemoryFolder,
 } from './memory';
-import { locateAgents } from './agent-files';
+import { locateAgents, locateSkills } from './agent-files';
 import { settingsFileFor } from './settings-files';
 import { ClaudeNormalizer, type PendingRequest } from './normalizer';
 
@@ -318,12 +320,22 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
 
   /** MCP status and the rules change rarely: at start and after each turn is enough. */
   async function refreshTools(): Promise<void> {
-    const [servers, rules] = await Promise.all([
+    const [servers, rules, skills, hooks] = await Promise.all([
       ask('mcp_status', parseMcpStatus),
       ask('list_permission_rules', parsePermissionRules),
+      ask('get_skills_dialog', parseSkills),
+      ask('get_hooks_listing', parseHooks),
     ]);
     if (stopped) return;
     if (servers) onEvent({ type: 'mcp_changed', servers });
+    if (skills) onEvent({ type: 'skills_changed', skills: await locateSkills(skills, cwd) });
+    if (hooks) {
+      const withFiles = hooks.map(({ rawSource, ...hook }) => {
+        const file = settingsFileFor(rawSource, cwd);
+        return file ? { ...hook, file } : hook;
+      });
+      onEvent({ type: 'hooks_changed', hooks: withFiles });
+    }
     if (rules) {
       const withFiles = rules.map((rule) => {
         const file = settingsFileFor(rule.source, cwd);

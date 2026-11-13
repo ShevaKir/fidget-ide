@@ -2,6 +2,10 @@ import { z } from 'zod';
 import {
   rateLimitWindowIds,
   type AgentInfo,
+  type HookConfig,
+  type HookSource,
+  type SkillInfo,
+  type SkillSource,
   type ContextUsage,
   type McpServer,
   type McpServerStatus,
@@ -269,5 +273,71 @@ export function parseAgents(raw: unknown): AgentInfo[] {
     name: agent.name,
     ...(agent.description ? { description: agent.description } : {}),
     ...(agent.model ? { model: agent.model } : {}),
+  }));
+}
+
+const skillsResponse = z.object({
+  skills: z.array(
+    z.object({
+      name: z.string(),
+      description: z.string().optional(),
+      source: z.string().optional(),
+      tokens: z.number().optional(),
+      state: z.string().optional(),
+    }),
+  ),
+});
+
+function toSkillSource(source: string | undefined): SkillSource {
+  if (!source) return 'builtin';
+  if (source === 'plugin') return 'plugin';
+  if (source === 'user' || source === 'userSettings') return 'user';
+  if (source.startsWith('project')) return 'project';
+  if (source.includes('claude.ai')) return 'synced';
+  return 'builtin';
+}
+
+export function parseSkills(raw: unknown): SkillInfo[] {
+  return skillsResponse.parse(raw).skills.map((skill) => ({
+    name: skill.name,
+    source: toSkillSource(skill.source),
+    ...(skill.description ? { description: skill.description } : {}),
+    ...(skill.tokens === undefined ? {} : { tokens: skill.tokens }),
+    ...(skill.state ? { enabled: skill.state !== 'off' } : {}),
+  }));
+}
+
+const hooksResponse = z.object({
+  hooks: z.array(
+    z.object({
+      event: z.string(),
+      matcher: z.string().optional(),
+      source: z.string(),
+      pluginName: z.string().optional(),
+      displayText: z.string().optional(),
+      commandText: z.string().optional(),
+    }),
+  ),
+});
+
+function toHookSource(source: string): HookSource {
+  if (source === 'projectSettings') return 'project';
+  if (source === 'localSettings') return 'local';
+  if (source === 'userSettings') return 'user';
+  if (source === 'pluginHook') return 'plugin';
+  if (source === 'flagSettings') return 'flags';
+  return 'other';
+}
+
+/** The CLI's settings source stays in `rawSource` for finding the file. */
+export function parseHooks(raw: unknown): (HookConfig & { rawSource: string })[] {
+  return hooksResponse.parse(raw).hooks.map((hook) => ({
+    event: hook.event,
+    matcher: hook.matcher ?? '',
+    source: toHookSource(hook.source),
+    rawSource: hook.source,
+    command: hook.commandText ?? hook.displayText ?? '',
+    // `caveman@caveman` reads as `caveman`.
+    ...(hook.pluginName ? { plugin: hook.pluginName.split('@')[0] ?? hook.pluginName } : {}),
   }));
 }

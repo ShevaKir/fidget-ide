@@ -115,6 +115,17 @@ commands.register({
   },
 });
 
+/** A skill runs as a slash command, which the CLI reads only at the start of a message. */
+commands.register({
+  id: 'prompt.useSkill',
+  params: z.object({ id: z.string(), name: z.string() }),
+  run: ({ id, name }) => {
+    const sessions = useSessions.getState();
+    const draft = sessions.sessions[id]?.draft ?? '';
+    sessions.setDraft(id, `/${name} ${draft.replace(/^\/\S+\s*/, '')}`);
+  },
+});
+
 commands.register({
   id: 'mcp.action',
   params: z.object({
