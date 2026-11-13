@@ -125,6 +125,15 @@ function ContextSection({
         >
           {compacting ? t('inspector.compacting') : t('inspector.compact')}
         </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          title={t('inspector.startOverHint')}
+          disabled={!canCompact || compacting}
+          onClick={() => commands.execute('session.clear', { id: sessionId })}
+        >
+          {t('inspector.startOver')}
+        </Button>
       </div>
       {detailsOpen && usage && hasBreakdown && <ContextDetails usage={usage} />}
     </section>

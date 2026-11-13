@@ -124,8 +124,9 @@
       "files": "Файли",
       "commands": "Команди"
     },
-    "clear": "Очистити",
-    "clearHint": "Почати заново в новій сесії; ця лишиться в історії"
+    "startedOver": "Почато заново після",
+    "previous": "попередньої сесії",
+    "quotedTitle": "«{title}»"
   },
   "inspector": {
     "context": "Контекст",
@@ -272,7 +273,9 @@
       },
       "hookPlugin": "плагін {plugin}"
     },
-    "decisionCount": "{reason} ×{count}"
+    "decisionCount": "{reason} ×{count}",
+    "startOver": "Почати заново",
+    "startOverHint": "Нова сесія з порожнім контекстом; ця лишиться в історії"
   },
   "toolWindow": {
     "sessions": "Сесії",

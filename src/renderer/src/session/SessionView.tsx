@@ -2,6 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { waitingToolIds, type TranscriptItem } from '../../../shared/agent/transcript';
+import { commands } from '../commands';
 import { useSessions } from '../store/session';
 import { StatusDot } from '../ui';
 import { Markdown } from './Markdown';
@@ -70,6 +71,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
   const { t } = useTranslation();
   const items = useSessions((state) => state.sessions[sessionId]?.items ?? NO_ITEMS);
   const turnActive = useSessions((state) => state.sessions[sessionId]?.turnActive ?? false);
+  const clearedFrom = useSessions((state) => state.sessions[sessionId]?.clearedFrom);
   const interrupt = useSessions((state) => state.interrupt);
 
   usePermissionHotkeys(sessionId);
@@ -107,7 +109,25 @@ export function SessionView({ sessionId }: { sessionId: string }) {
     <div className={styles.session}>
       <div ref={scrollRef} className={styles.scroll} onScroll={handleScroll}>
         {items.length === 0 ? (
-          <p className={styles.empty}>{t('session.empty')}</p>
+          <>
+            {clearedFrom && (
+              <p className={styles.startedOver}>
+                {t('session.startedOver')}{' '}
+                <button
+                  type="button"
+                  className={styles.startedOverLink}
+                  onClick={() =>
+                    void commands.executeAsync('session.openPast', { id: clearedFrom.id })
+                  }
+                >
+                  {clearedFrom.title
+                    ? t('session.quotedTitle', { title: clearedFrom.title })
+                    : t('session.previous')}
+                </button>
+              </p>
+            )}
+            <p className={styles.empty}>{t('session.empty')}</p>
+          </>
         ) : (
           <div
             className={styles.stream}

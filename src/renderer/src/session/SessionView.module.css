@@ -31,6 +31,27 @@
   padding-block: 0;
 }
 
+.startedOver {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 24px 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.startedOverLink {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.startedOverLink:hover {
+  color: var(--text-primary);
+}
+
 .empty {
   max-width: 820px;
   margin: 0 auto;

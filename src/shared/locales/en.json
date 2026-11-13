@@ -124,8 +124,9 @@
       "files": "Files",
       "commands": "Commands"
     },
-    "clear": "Clear",
-    "clearHint": "Start over in a fresh session; this one stays in history"
+    "startedOver": "Started over after",
+    "previous": "the previous session",
+    "quotedTitle": "“{title}”"
   },
   "inspector": {
     "context": "Context",
@@ -272,7 +273,9 @@
       },
       "hookPlugin": "plugin {plugin}"
     },
-    "decisionCount": "{reason} ×{count}"
+    "decisionCount": "{reason} ×{count}",
+    "startOver": "Start over",
+    "startOverHint": "A new session with an empty context; this one stays in history"
   },
   "toolWindow": {
     "sessions": "Sessions",

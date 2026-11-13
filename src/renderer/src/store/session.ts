@@ -14,6 +14,8 @@ const MAX_TITLE_LENGTH = 80;
 export interface Session extends Transcript {
   id: string;
   title: string | null;
+  /** The session this one started over from, for the link at the top of an empty stream. */
+  clearedFrom?: { id: string; title: string | null };
   model: string | null;
   draft: string;
   draftImages: ImageAttachment[];
@@ -141,7 +143,12 @@ export const useSessions = create<SessionsState>((set, get) => {
       set((state) => ({
         sessions: {
           ...state.sessions,
-          [next]: { ...newSession(next), mode: old.mode, model: old.model },
+          [next]: {
+            ...newSession(next),
+            mode: old.mode,
+            model: old.model,
+            clearedFrom: { id, title: old.title },
+          },
         },
       }));
       get().close(id);

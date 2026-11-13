@@ -955,16 +955,20 @@ test.describe('subagents in the prompt', () => {
   });
 });
 
-test('Clear starts a fresh session in the same tab', async () => {
+test('Start over opens a fresh session in the same tab and links the old one', async () => {
   const app = await launch(harness);
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
-  const clear = page.getByRole('button', { name: 'Clear' });
-  await expect(clear).toBeDisabled();
+  const startOver = page
+    .getByRole('region', { name: 'Agent overview' })
+    .getByRole('button', { name: 'Start over' });
+  await expect(startOver).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Clear' })).toHaveCount(0);
   await send(page, 'first task');
   await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
 
-  await clear.click();
+  await startOver.click();
   await expect(page.getByText('Ask the agent about this project.')).toBeVisible();
+  await expect(page.getByText('Started over after “first task”')).toBeVisible();
   await expect(page.getByRole('tablist', { name: 'Open tabs' }).getByRole('tab')).toHaveCount(1);
 
   await send(page, 'second task');
@@ -972,7 +976,7 @@ test('Clear starts a fresh session in the same tab', async () => {
   const prompt = page.getByRole('textbox', { name: 'Message to agent' });
   await prompt.fill('/clear');
   await prompt.press('Enter');
-  await expect(page.getByText('Ask the agent about this project.')).toBeVisible();
+  await expect(page.getByText('Started over after “second task”')).toBeVisible();
   const sent = claudeLog(harness).filter((entry) => entry['event'] === 'message');
   expect(JSON.stringify(sent)).not.toContain('/clear');
   await app.close();

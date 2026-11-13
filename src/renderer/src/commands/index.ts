@@ -90,6 +90,25 @@ commands.register({
   run: ({ id }) => layout().openTab({ id, kind: 'session' }),
 });
 
+/** Opens a session from history by id, for the link after starting over. */
+commands.register({
+  id: 'session.openPast',
+  params: z.object({ id: z.string() }),
+  run: async ({ id }) => {
+    const sessions = useSessions.getState();
+    if (!sessions.sessions[id]) {
+      let summary = sessions.history.find((item) => item.id === id);
+      if (!summary) {
+        await sessions.refreshHistory();
+        summary = useSessions.getState().history.find((item) => item.id === id);
+      }
+      if (!summary) return;
+      await sessions.open(summary);
+    }
+    layout().openTab({ id, kind: 'session' });
+  },
+});
+
 commands.register({
   id: 'session.focusNextWaiting',
   params: z.undefined(),
