@@ -28,19 +28,42 @@
   font-weight: 600;
 }
 
+.primary:hover:enabled {
+  background: var(--accent-strong);
+}
+
+/* Semantic actions rest tinted and fill on hover, so they read as buttons, not as a state. */
 .success {
-  background: var(--status-running-action);
+  border-color: var(--status-running-action);
+  background: var(--status-running-bg);
   color: var(--status-running-text);
 }
 
+.success:hover:enabled {
+  border-color: var(--status-running);
+  background: var(--status-running-action);
+}
+
 .memory {
-  background: var(--status-memory-action);
+  border-color: var(--status-memory-border);
+  background: var(--status-memory-bg);
   color: var(--status-memory-text);
 }
 
+.memory:hover:enabled {
+  border-color: var(--status-memory);
+  background: var(--status-memory-action);
+}
+
 .danger {
+  border-color: var(--status-error-border);
   background: var(--status-error-bg);
   color: var(--status-error-text);
+}
+
+.danger:hover:enabled {
+  border-color: var(--status-error);
+  color: var(--text-primary);
 }
 
 .ghost {
@@ -55,4 +78,13 @@
 .ghost:hover:enabled,
 .outline:hover:enabled {
   background: var(--bg-selected);
+}
+
+.button:active:enabled {
+  transform: translateY(1px);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }

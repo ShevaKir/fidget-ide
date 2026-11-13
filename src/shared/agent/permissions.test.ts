@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PermissionDecision } from './events';
-import { ruleFor, ruleMatches, sessionProblems } from './permissions';
+import { groupDecisions, ruleFor, ruleMatches, sessionProblems } from './permissions';
 import { emptyTranscript } from './transcript';
 
 const bash = (command: string) => ({ command });
@@ -65,5 +65,22 @@ describe('sessionProblems', () => {
     });
     expect(problems.map((problem) => problem.kind)).toEqual(['mcp', 'settings', 'hook', 'blocked']);
     expect(problems[3]).toMatchObject({ rule: { rule: 'Bash(rm:*)' } });
+  });
+});
+
+describe('groupDecisions', () => {
+  it('folds the same tool and answer into one group, newest group first', () => {
+    const write = (id: string) =>
+      decision({ toolUseId: id, tool: 'Write', allowed: true, reason: 'user' });
+    const groups = groupDecisions([
+      write('w1'),
+      decision({ toolUseId: 'b1', allowed: true, reason: 'user' }),
+      write('w2'),
+      write('w3'),
+    ]);
+    expect(groups.map((group) => group.map((item) => item.toolUseId))).toEqual([
+      ['w1', 'w2', 'w3'],
+      ['b1'],
+    ]);
   });
 });

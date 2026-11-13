@@ -351,17 +351,24 @@ test.describe('problems, permissions and tools', () => {
     const { app, page } = await open('problems');
     await send(page, 'go');
     const tools = inspector(page).getByRole('region', { name: 'Tools' });
-    await expect(tools).toContainText('MCPdocsbroken');
-    await expect(tools).toContainText('Skills1 available, none used');
-    await expect(tools).toContainText('HooksPreToolUse:Bash');
-    await expect(tools).toContainText('Sandboxon');
+    await expect(tools.getByRole('button', { name: 'MCP · 1/2' })).toBeVisible();
+    await expect(tools.getByRole('button', { name: 'Skills · 1' })).toBeVisible();
+    await expect(tools.getByRole('button', { name: 'Hooks · 1 run' })).toBeVisible();
+    await expect(tools).toContainText('Subagents · 0');
+    await expect(tools).toContainText('Sandbox on');
 
+    await tools.getByRole('button', { name: 'Hooks · 1 run' }).click();
+    await expect(tools.getByRole('list', { name: 'Hooks' })).toContainText(
+      'PreToolUse:Bash1 time · last run failed',
+    );
+    await tools.getByRole('button', { name: 'MCP · 1/2' }).click();
     await tools.getByRole('button', { name: 'docs' }).click();
     await page.getByRole('menuitem', { name: /Disable for the project/ }).click();
     await expect(tools.getByRole('button', { name: 'docs' })).toHaveAttribute(
       'data-status',
       'disabled',
     );
+    await expect(tools.getByRole('button', { name: 'MCP · 0/2' })).toBeVisible();
 
     await problems(page).getByRole('button', { name: 'Reconnect' }).click();
     await expect(problems(page)).toContainText('ENOENT: still missing');

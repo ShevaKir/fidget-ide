@@ -219,14 +219,21 @@
       "mcp": "MCP",
       "skills": "Skills",
       "hooks": "Hooks",
-      "sandbox": "Пісочниця",
-      "none": "немає",
-      "skillsUsed": "використано: {names} · з {available}",
-      "skillsAvailable": "{count} доступно, не використовувались",
-      "hookCount": "{name} ×{count}",
-      "sandboxOn": "увімкнена",
-      "sandboxOff": "вимкнена"
-    }
+      "sandboxOn": "Пісочниця увімкнена",
+      "sandboxOff": "Пісочниця вимкнена",
+      "mcpCount": "MCP · {connected}/{total}",
+      "skillsCount": "{used, plural, =0 {Skills · {count}} other {Skills · {count} · використано #}}",
+      "hooksCount": "{count, plural, one {Hooks · # запуск} few {Hooks · # запуски} many {Hooks · # запусків} other {Hooks · # запуску}}",
+      "subagentsCount": "Субагенти · {count}",
+      "used": "використано",
+      "times": "{count, plural, one {# раз} few {# рази} many {# разів} other {# раза}}",
+      "lastFailed": "останній із помилкою",
+      "running": "працює",
+      "failed": "помилка",
+      "done": "готово",
+      "subagents": "Субагенти"
+    },
+    "decisionCount": "{reason} ×{count}"
   },
   "toolWindow": {
     "sessions": "Сесії",

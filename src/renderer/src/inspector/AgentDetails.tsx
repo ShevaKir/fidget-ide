@@ -9,7 +9,12 @@ import type {
   PermissionDecision,
   PermissionRule,
 } from '../../../shared/agent/events';
-import { ruleFor, sessionProblems, type Problem } from '../../../shared/agent/permissions';
+import {
+  groupDecisions,
+  ruleFor,
+  sessionProblems,
+  type Problem,
+} from '../../../shared/agent/permissions';
 import { emptyTranscript } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { summarizeTool } from '../session/toolSummary';
@@ -18,8 +23,9 @@ import { Button, Menu, MenuItem, SectionLabel } from '../ui';
 import styles from './AgentDetails.module.css';
 
 /** Decisions that explain something; the rest only add to a counter. */
-const NOTABLE_SHOWN = 6;
+const NOTABLE_GROUPS = 6;
 const SKILL_TOOL = 'Skill';
+const SUBAGENT_TOOLS = new Set(['Agent', 'Task']);
 
 type Translate = (key: string, values?: Record<string, unknown>) => string;
 
@@ -238,6 +244,56 @@ function DecisionRow({ decision, rule }: DecisionRowProps) {
   );
 }
 
+function DecisionGroup({
+  group,
+  rules,
+}: {
+  group: PermissionDecision[];
+  rules: PermissionRule[] | null;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const latest = group.at(-1);
+  if (!latest) return null;
+  if (group.length === 1) return <DecisionRow decision={latest} rule={ruleFor(rules, latest)} />;
+  const Mark = latest.allowed ? Check : X;
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <li className={styles.decision} data-allowed={latest.allowed}>
+      <Mark size={12} aria-hidden className={styles.mark} />
+      <span className={styles.decisionText}>
+        <button
+          type="button"
+          className={styles.groupToggle}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <span className={styles.tool}>{latest.tool}</span>
+          <span className={styles.muted}>
+            {t('inspector.decisionCount', {
+              reason: reasonText(t, latest, null),
+              count: group.length,
+            })}
+          </span>
+          <Chevron size={12} aria-hidden />
+        </button>
+        {open && (
+          <ul className={styles.targets}>
+            {group
+              .slice()
+              .reverse()
+              .map((decision) => (
+                <li key={decision.toolUseId} className={styles.call}>
+                  {target(decision.tool, decision.input)}
+                </li>
+              ))}
+          </ul>
+        )}
+      </span>
+    </li>
+  );
+}
+
 function RuleList({ rules }: { rules: PermissionRule[] }) {
   const { t } = useTranslation();
   return (
@@ -274,7 +330,7 @@ export function PermissionsSection({ sessionId, className }: SectionProps) {
       return { decisions: session.decisions, rules: session.rules, mode: session.mode };
     }),
   );
-  const notable = decisions.filter(isNotable).slice(-NOTABLE_SHOWN).reverse();
+  const notable = groupDecisions(decisions.filter(isNotable)).slice(0, NOTABLE_GROUPS);
   const routine = decisions.filter((decision) => !isNotable(decision) && !isProblem(decision));
   const hasRules = rules !== null && rules.length > 0;
   const Chevron = routineOpen ? ChevronDown : ChevronRight;
@@ -285,12 +341,8 @@ export function PermissionsSection({ sessionId, className }: SectionProps) {
       {decisions.length === 0 && <p className={styles.empty}>{t('inspector.noDecisions')}</p>}
       {notable.length > 0 && (
         <ul className={styles.rows} aria-label={t('inspector.decisions')}>
-          {notable.map((decision) => (
-            <DecisionRow
-              key={decision.toolUseId}
-              decision={decision}
-              rule={ruleFor(rules, decision)}
-            />
+          {notable.map((group) => (
+            <DecisionGroup key={group[0]?.toolUseId} group={group} rules={rules} />
           ))}
         </ul>
       )}
@@ -328,44 +380,86 @@ export function PermissionsSection({ sessionId, className }: SectionProps) {
   );
 }
 
-function McpChip({ server, sessionId }: { server: McpServer; sessionId: string }) {
+function McpRow({ server, sessionId }: { server: McpServer; sessionId: string }) {
   const { t } = useTranslation();
   const mcp = useMcpAction(sessionId);
   const disabled = server.status === 'disabled';
   return (
-    <Menu
-      trigger={
-        <button
-          type="button"
-          className={styles.chip}
-          data-status={server.status}
-          title={`${server.name} · ${t(`inspector.mcp.status.${server.status}`)}`}
-          disabled={mcp.busy === server.name}
-        >
-          {shortName(server.name)}
-        </button>
-      }
-    >
-      {server.status === 'failed' && (
-        <MenuItem onSelect={() => void mcp.run(server.name, 'reconnect')}>
-          {t('inspector.mcp.reconnect')}
-        </MenuItem>
-      )}
-      <MenuItem
-        description={t('inspector.mcp.projectWide')}
-        onSelect={() => void mcp.run(server.name, disabled ? 'enable' : 'disable')}
+    <li className={styles.item}>
+      <Menu
+        trigger={
+          <button
+            type="button"
+            className={styles.chip}
+            data-status={server.status}
+            title={server.name}
+            disabled={mcp.busy === server.name}
+          >
+            {shortName(server.name)}
+          </button>
+        }
       >
-        {t(disabled ? 'inspector.mcp.enable' : 'inspector.mcp.disable')}
-      </MenuItem>
-    </Menu>
+        {server.status === 'failed' && (
+          <MenuItem onSelect={() => void mcp.run(server.name, 'reconnect')}>
+            {t('inspector.mcp.reconnect')}
+          </MenuItem>
+        )}
+        <MenuItem
+          description={t('inspector.mcp.projectWide')}
+          onSelect={() => void mcp.run(server.name, disabled ? 'enable' : 'disable')}
+        >
+          {t(disabled ? 'inspector.mcp.enable' : 'inspector.mcp.disable')}
+        </MenuItem>
+      </Menu>
+      <span className={styles.muted}>{t(`inspector.mcp.status.${server.status}`)}</span>
+      {mcp.error && <span className={styles.itemError}>{mcp.error.text}</span>}
+    </li>
   );
 }
 
-/** `UserPromptSubmit ×4 · SessionStart`: what ran, not every run. */
-function hookSummary(runs: HookRun[]): { name: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const run of runs) counts.set(run.name, (counts.get(run.name) ?? 0) + 1);
-  return [...counts].map(([name, count]) => ({ name, count }));
+interface ExpandableProps {
+  label: string;
+  /** Nothing to open: the label is plain text. */
+  empty: boolean;
+  listLabel: string;
+  children: ReactNode;
+}
+
+/** A count that opens into its list, like the memory entries. */
+function Expandable({ label, empty, listLabel, children }: ExpandableProps) {
+  const [open, setOpen] = useState(false);
+  if (empty) return <p className={styles.plain}>{label}</p>;
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <div>
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Chevron size={12} aria-hidden />
+        {label}
+      </button>
+      {open && (
+        <ul className={styles.items} aria-label={listLabel}>
+          {children}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** `UserPromptSubmit ×4`: what ran and how often, with the last outcome. */
+function hookSummary(runs: HookRun[]): { name: string; count: number; failed: boolean }[] {
+  const groups = new Map<string, { name: string; count: number; failed: boolean }>();
+  for (const run of runs) {
+    const group = groups.get(run.name) ?? { name: run.name, count: 0, failed: false };
+    group.count += 1;
+    group.failed = run.status === 'error';
+    groups.set(run.name, group);
+  }
+  return [...groups.values()];
 }
 
 export function ToolsSection({ sessionId, className }: SectionProps) {
@@ -382,60 +476,95 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
     }),
   );
   // Element by element: unchanged items keep their identity between text deltas.
-  const skillCalls = useSessions(
+  const calls = useSessions(
     useShallow((state) =>
       (state.sessions[sessionId]?.items ?? []).flatMap((item) =>
-        item.kind === 'tool' && item.name === SKILL_TOOL ? [item] : [],
+        item.kind === 'tool' && (item.name === SKILL_TOOL || SUBAGENT_TOOLS.has(item.name))
+          ? [item]
+          : [],
       ),
     ),
   );
-  const usedSkills = [
-    ...new Set(
-      skillCalls.map((item) => {
+  const usedSkills = new Set(
+    calls
+      .filter((item) => item.name === SKILL_TOOL)
+      .map((item) => {
         const input = item.input as { skill?: unknown } | null;
         return typeof input?.skill === 'string' ? input.skill : target(item.name, item.input);
       }),
-    ),
-  ];
+  );
+  const subagents = calls.filter((item) => SUBAGENT_TOOLS.has(item.name));
   const servers = mcpServers ?? [];
+  const connected = servers.filter((server) => server.status === 'connected').length;
+  const allSkills = [...usedSkills, ...(skills ?? []).filter((name) => !usedSkills.has(name))];
   const hooks = hookSummary(hookRuns);
-  const available = skills?.length ?? 0;
 
   return (
     <section aria-label={t('inspector.tools.title')} className={className}>
       <SectionLabel>{t('inspector.tools.title')}</SectionLabel>
-      <dl className={styles.grid}>
-        <dt>{t('inspector.tools.mcp')}</dt>
-        <dd>
-          {servers.length === 0
-            ? t('inspector.tools.none')
-            : servers.map((server) => (
-                <McpChip key={server.name} server={server} sessionId={sessionId} />
-              ))}
-        </dd>
-        <dt>{t('inspector.tools.skills')}</dt>
-        <dd>
-          {usedSkills.length > 0
-            ? t('inspector.tools.skillsUsed', { names: usedSkills.join(', '), available })
-            : t('inspector.tools.skillsAvailable', { count: available })}
-        </dd>
-        <dt>{t('inspector.tools.hooks')}</dt>
-        <dd>
-          {hooks.length === 0
-            ? t('inspector.tools.none')
-            : hooks
-                .map(({ name, count }) =>
-                  count > 1 ? t('inspector.tools.hookCount', { name, count }) : name,
-                )
-                .join(' · ')}
-        </dd>
-        {sandbox !== null && (
-          <>
-            <dt>{t('inspector.tools.sandbox')}</dt>
-            <dd>{t(sandbox ? 'inspector.tools.sandboxOn' : 'inspector.tools.sandboxOff')}</dd>
-          </>
-        )}
-      </dl>
+      <Expandable
+        label={t('inspector.tools.mcpCount', { connected, total: servers.length })}
+        empty={servers.length === 0}
+        listLabel={t('inspector.tools.mcp')}
+      >
+        {servers.map((server) => (
+          <McpRow key={server.name} server={server} sessionId={sessionId} />
+        ))}
+      </Expandable>
+      <Expandable
+        label={t('inspector.tools.skillsCount', { count: allSkills.length, used: usedSkills.size })}
+        empty={allSkills.length === 0}
+        listLabel={t('inspector.tools.skills')}
+      >
+        {allSkills.map((name) => (
+          <li key={name} className={styles.item}>
+            <span className={usedSkills.has(name) ? styles.name : styles.faintName}>{name}</span>
+            {usedSkills.has(name) && (
+              <span className={styles.muted}>{t('inspector.tools.used')}</span>
+            )}
+          </li>
+        ))}
+      </Expandable>
+      <Expandable
+        label={t('inspector.tools.hooksCount', { count: hookRuns.length })}
+        empty={hookRuns.length === 0}
+        listLabel={t('inspector.tools.hooks')}
+      >
+        {hooks.map((hook) => (
+          <li key={hook.name} className={styles.item} data-failed={hook.failed || undefined}>
+            <span className={styles.name}>{hook.name}</span>
+            <span className={styles.muted}>
+              {t('inspector.tools.times', { count: hook.count })}
+              {hook.failed && ` · ${t('inspector.tools.lastFailed')}`}
+            </span>
+          </li>
+        ))}
+      </Expandable>
+      <Expandable
+        label={t('inspector.tools.subagentsCount', { count: subagents.length })}
+        empty={subagents.length === 0}
+        listLabel={t('inspector.tools.subagents')}
+      >
+        {subagents.map((item) => (
+          <li key={item.id} className={styles.item}>
+            <span className={styles.plainName}>{target(item.name, item.input)}</span>
+            <span className={styles.muted}>
+              {t(
+                item.output === null
+                  ? 'inspector.tools.running'
+                  : item.isError
+                    ? 'inspector.tools.failed'
+                    : 'inspector.tools.done',
+              )}
+            </span>
+          </li>
+        ))}
+      </Expandable>
+      {sandbox !== null && (
+        <p className={styles.plain}>
+          {t(sandbox ? 'inspector.tools.sandboxOn' : 'inspector.tools.sandboxOff')}
+        </p>
+      )}
     </section>
   );
 }

@@ -87,3 +87,17 @@ export function sessionProblems(transcript: ProblemSources): Problem[] {
     }));
   return [...mcp, ...settings, ...hooks, ...blocked];
 }
+
+/** Same tool, same answer: twenty approved writes read as one line with a count. */
+export function groupDecisions(decisions: PermissionDecision[]): PermissionDecision[][] {
+  const groups = new Map<string, { items: PermissionDecision[]; last: number }>();
+  decisions.forEach((decision, index) => {
+    const key = `${decision.tool}|${String(decision.allowed)}|${decision.reason}`;
+    const group = groups.get(key) ?? { items: [], last: index };
+    group.items.push(decision);
+    group.last = index;
+    groups.set(key, group);
+  });
+  // Newest group first, by its latest decision.
+  return [...groups.values()].sort((a, b) => b.last - a.last).map((group) => group.items);
+}

@@ -219,14 +219,21 @@
       "mcp": "MCP",
       "skills": "Skills",
       "hooks": "Hooks",
-      "sandbox": "Sandbox",
-      "none": "none",
-      "skillsUsed": "used: {names} · of {available}",
-      "skillsAvailable": "{count} available, none used",
-      "hookCount": "{name} ×{count}",
-      "sandboxOn": "on",
-      "sandboxOff": "off"
-    }
+      "sandboxOn": "Sandbox on",
+      "sandboxOff": "Sandbox off",
+      "mcpCount": "MCP · {connected}/{total}",
+      "skillsCount": "{used, plural, =0 {Skills · {count}} other {Skills · {count} · used #}}",
+      "hooksCount": "{count, plural, one {Hooks · # run} other {Hooks · # runs}}",
+      "subagentsCount": "Subagents · {count}",
+      "used": "used",
+      "times": "{count, plural, one {# time} other {# times}}",
+      "lastFailed": "last run failed",
+      "running": "running",
+      "failed": "error",
+      "done": "done",
+      "subagents": "Subagents"
+    },
+    "decisionCount": "{reason} ×{count}"
   },
   "toolWindow": {
     "sessions": "Sessions",
