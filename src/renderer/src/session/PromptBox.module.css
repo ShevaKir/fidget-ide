@@ -77,6 +77,14 @@
   white-space: nowrap;
 }
 
+.suggestionGroup {
+  padding: 4px 8px 2px;
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
 .suggestionNote {
   margin-left: 10px;
   color: var(--text-faint);

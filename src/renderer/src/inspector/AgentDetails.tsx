@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import type {
   AgentInfo,
+  AgentSource,
   HookRun,
   McpAction,
   McpServer,
@@ -419,14 +420,30 @@ function subagentType(input: unknown): string {
   return typeof type === 'string' ? type : '';
 }
 
-/** `caveman:cavecrew-builder` belongs to the plugin `caveman`. */
-function groupByPlugin(agents: AgentInfo[]): [string, AgentInfo[]][] {
-  const groups = new Map<string, AgentInfo[]>();
+const SOURCE_ORDER: AgentSource[] = ['project', 'user', 'plugin', 'builtin'];
+
+/**
+ * Project and global agents are the user's own and open by default; plugin agents fold by
+ * plugin and built-in ones into one group.
+ */
+function groupAgents(
+  agents: AgentInfo[],
+): { key: string; source: AgentSource; plugin?: string; agents: AgentInfo[] }[] {
+  const groups = new Map<
+    string,
+    { key: string; source: AgentSource; plugin?: string; agents: AgentInfo[] }
+  >();
   for (const agent of agents) {
-    const plugin = agent.name.includes(':') ? agent.name.split(':')[0] : undefined;
-    if (plugin) groups.set(plugin, [...(groups.get(plugin) ?? []), agent]);
+    const source = agent.source ?? (agent.name.includes(':') ? 'plugin' : 'builtin');
+    const plugin = source === 'plugin' ? agent.name.split(':')[0] : undefined;
+    const key = plugin ? `plugin:${plugin}` : source;
+    const group = groups.get(key) ?? { key, source, ...(plugin ? { plugin } : {}), agents: [] };
+    group.agents.push(agent);
+    groups.set(key, group);
   }
-  return [...groups];
+  return [...groups.values()].sort(
+    (a, b) => SOURCE_ORDER.indexOf(a.source) - SOURCE_ORDER.indexOf(b.source),
+  );
 }
 
 function AgentRow({ agent, sessionId }: { agent: AgentInfo; sessionId: string }) {
@@ -434,7 +451,18 @@ function AgentRow({ agent, sessionId }: { agent: AgentInfo; sessionId: string })
   return (
     <li className={styles.agent}>
       <span className={styles.agentHead}>
-        <span className={styles.name}>{shortName(agent.name)}</span>
+        {agent.file ? (
+          <button
+            type="button"
+            className={styles.ruleLink}
+            title={t('inspector.openFile', { path: agent.file })}
+            onClick={() => openFile(agent.file ?? '')}
+          >
+            {shortName(agent.name)}
+          </button>
+        ) : (
+          <span className={styles.name}>{shortName(agent.name)}</span>
+        )}
         {agent.model && <span className={styles.muted}>{agent.model}</span>}
         <Button
           variant="ghost"
@@ -456,16 +484,18 @@ function AgentRow({ agent, sessionId }: { agent: AgentInfo; sessionId: string })
   );
 }
 
-function PluginAgents({
-  plugin,
+function AgentGroup({
+  label,
   agents,
   sessionId,
+  startOpen,
 }: {
-  plugin: string;
+  label: string;
   agents: AgentInfo[];
   sessionId: string;
+  startOpen: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <li>
@@ -476,7 +506,7 @@ function PluginAgents({
         onClick={() => setOpen(!open)}
       >
         <Chevron size={12} aria-hidden />
-        {plugin} · {agents.length}
+        {label} · {agents.length}
       </button>
       {open && (
         <ul className={styles.items}>
@@ -567,8 +597,7 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
       }),
   );
   const subagents = calls.filter((item) => SUBAGENT_TOOLS.has(item.name));
-  const own = (agents ?? []).filter((agent) => !agent.name.includes(':'));
-  const plugins = groupByPlugin(agents ?? []);
+  const agentGroups = groupAgents(agents ?? []);
   const servers = mcpServers ?? [];
   const connected = servers.filter((server) => server.status === 'connected').length;
   const allSkills = [...usedSkills, ...(skills ?? []).filter((name) => !usedSkills.has(name))];
@@ -643,11 +672,14 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
         {(agents?.length ?? 0) > 0 && (
           <li className={styles.subhead}>{t('inspector.tools.available')}</li>
         )}
-        {own.map((agent) => (
-          <AgentRow key={agent.name} agent={agent} sessionId={sessionId} />
-        ))}
-        {plugins.map(([plugin, list]) => (
-          <PluginAgents key={plugin} plugin={plugin} agents={list} sessionId={sessionId} />
+        {agentGroups.map((group) => (
+          <AgentGroup
+            key={group.key}
+            label={group.plugin ?? t(`inspector.tools.agentSource.${group.source}`)}
+            agents={group.agents}
+            sessionId={sessionId}
+            startOpen={group.source === 'project' || group.source === 'user'}
+          />
         ))}
         {(agents?.length ?? 0) > 0 && (
           <li className={styles.hint}>{t('inspector.tools.agentsHint')}</li>

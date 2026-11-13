@@ -354,8 +354,10 @@ test.describe('problems, permissions and tools', () => {
     await expect(tools.getByRole('button', { name: 'MCP · 1/2' })).toBeVisible();
     await expect(tools.getByRole('button', { name: 'Skills · 1' })).toBeVisible();
     await expect(tools.getByRole('button', { name: 'Hooks · 1 run' })).toBeVisible();
-    await tools.getByRole('button', { name: 'Subagents · 2' }).click();
-    await expect(tools.getByRole('list', { name: 'Subagents' })).toContainText('file-counter');
+    await tools.getByRole('button', { name: /^Subagents · \d+$/ }).click();
+    const subagents = tools.getByRole('list', { name: 'Subagents' });
+    await subagents.getByRole('button', { name: /^Built-in · \d+$/ }).click();
+    await expect(subagents).toContainText('file-counter');
     await expect(tools).toContainText('Sandbox on');
 
     await tools.getByRole('button', { name: 'Hooks · 1 run' }).click();

@@ -2,7 +2,7 @@ export { Button, type ButtonVariant } from './Button';
 export { Dialog } from './Dialog';
 export { Input, Textarea } from './Field';
 export { IconButton } from './IconButton';
-export { Menu, MenuItem } from './Menu';
+export { Menu, MenuItem, MenuLabel } from './Menu';
 export { Pill } from './Pill';
 export { SectionLabel } from './SectionLabel';
 export { Segmented } from './Segmented';

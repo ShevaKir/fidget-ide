@@ -94,7 +94,7 @@ export interface SessionEvent {
   event: AgentEvent;
 }
 
-export type AgentFileKind = 'instructions' | 'memory' | 'settings';
+export type AgentFileKind = 'instructions' | 'memory' | 'settings' | 'agent';
 
 export interface AgentFile {
   kind: AgentFileKind;

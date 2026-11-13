@@ -118,7 +118,12 @@
     "subagentCallsLabel": "Subagent calls",
     "mentionAgent": "Add a subagent",
     "agentsLater": "Subagents appear after the first message",
-    "subagent": "Subagent"
+    "subagent": "Subagent",
+    "mentionGroup": {
+      "agents": "Agents",
+      "files": "Files",
+      "commands": "Commands"
+    }
   },
   "inspector": {
     "context": "Context",
@@ -238,7 +243,13 @@
       "started": "Started",
       "available": "Available",
       "mention": "Add to prompt",
-      "agentsHint": "The agent picks a subagent by its description. To call one yourself, add @agent-name to the prompt."
+      "agentsHint": "The agent picks a subagent by its description. To call one yourself, add @agent-name to the prompt.",
+      "agentSource": {
+        "project": "Project",
+        "user": "Global",
+        "plugin": "Plugins",
+        "builtin": "Built-in"
+      }
     },
     "decisionCount": "{reason} ×{count}"
   },

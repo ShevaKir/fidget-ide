@@ -880,14 +880,22 @@ test('nests subagent calls under the subagent and folds them when it ends', asyn
 
 test.describe('subagents in the prompt', () => {
   test('offers agents with descriptions after @ and from the button', async () => {
+    const folder = harness.folder('a');
+    writeFileSync(path.join(folder, 'notes.md'), 'notes\n');
     const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'simple' } });
-    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    const page = await openTrusted(app, await app.firstWindow(), folder);
     const prompt = page.getByRole('textbox', { name: 'Message to agent' });
     await page.getByRole('button', { name: 'Add a subagent' }).click();
     await expect(page.getByRole('menuitem', { name: /Subagents appear after/ })).toBeVisible();
     await page.keyboard.press('Escape');
     await send(page, 'first');
     await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+    await prompt.fill('ask @');
+    const groups = page.getByRole('listbox', { name: 'Suggestions' });
+    await expect(groups).toContainText('Agents');
+    await expect(groups).toContainText('Files');
+    await expect(groups.getByRole('option').filter({ hasText: '@agent-' })).toHaveCount(3);
 
     await prompt.fill('ask @file');
     const suggestions = page.getByRole('listbox', { name: 'Suggestions' });
@@ -906,8 +914,12 @@ test.describe('subagents in the prompt', () => {
   });
 
   test('shows the subagent type in the stream and lists agents in Tools', async () => {
+    const folder = harness.folder('a');
+    const agentFile = path.join(folder, '.claude', 'agents', 'counter.md');
+    mkdirSync(path.dirname(agentFile), { recursive: true });
+    writeFileSync(agentFile, '---\nname: file-counter\ndescription: Counts files.\n---\nCount.\n');
     const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'subagent' } });
-    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    const page = await openTrusted(app, await app.firstWindow(), folder);
     await send(page, 'explore');
     await expect(
       stream(page).getByRole('button', { name: /Subagent\s*Explore\s*List files/ }),
@@ -921,14 +933,24 @@ test.describe('subagents in the prompt', () => {
     await expect(list).toContainText('StartedList filesExplore');
     await expect(list).toContainText('file-counterhaiku');
     await expect(list).toContainText('Counts files in a folder.');
+    await expect(list.getByRole('button', { name: 'Project · 1' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(list.getByRole('button', { name: 'Built-in · 1' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     await list.getByRole('button', { name: 'caveman · 1' }).click();
     await expect(list).toContainText('builder');
 
-    const fileCounter = list.getByRole('listitem').filter({ hasText: 'file-counter' });
+    const fileCounter = list.getByRole('listitem').filter({ hasText: 'file-counter' }).last();
     await fileCounter.getByRole('button', { name: 'Add to prompt' }).click();
     await expect(page.getByRole('textbox', { name: 'Message to agent' })).toHaveValue(
       '@agent-file-counter ',
     );
+    await fileCounter.getByRole('button', { name: 'file-counter' }).click();
+    await expect(page.getByRole('textbox', { name: 'Text of counter.md' })).toBeVisible();
     await app.close();
   });
 });

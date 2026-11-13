@@ -134,7 +134,13 @@ export interface AgentInfo {
   name: string;
   description?: string;
   model?: string;
+  /** Where it is defined; Fidget finds it by the documented folders, the CLI does not say. */
+  source?: AgentSource;
+  /** The definition file, for project and user agents. */
+  file?: string;
 }
+
+export type AgentSource = 'project' | 'user' | 'plugin' | 'builtin';
 
 export type McpServerStatus =
   'connected' | 'failed' | 'pending' | 'needs-auth' | 'disabled' | 'other';

@@ -118,7 +118,12 @@
     "subagentCallsLabel": "Виклики субагента",
     "mentionAgent": "Додати субагента",
     "agentsLater": "Субагенти з’являться після першого повідомлення",
-    "subagent": "Субагент"
+    "subagent": "Субагент",
+    "mentionGroup": {
+      "agents": "Агенти",
+      "files": "Файли",
+      "commands": "Команди"
+    }
   },
   "inspector": {
     "context": "Контекст",
@@ -238,7 +243,13 @@
       "started": "Запущені",
       "available": "Доступні",
       "mention": "В запит",
-      "agentsHint": "Агент сам обирає субагента за описом. Щоб викликати явно, додайте @agent-назва в запит."
+      "agentsHint": "Агент сам обирає субагента за описом. Щоб викликати явно, додайте @agent-назва в запит.",
+      "agentSource": {
+        "project": "Проєкт",
+        "user": "Глобальні",
+        "plugin": "Плагіни",
+        "builtin": "Вбудовані"
+      }
     },
     "decisionCount": "{reason} ×{count}"
   },

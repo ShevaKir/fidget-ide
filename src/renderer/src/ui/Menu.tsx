@@ -53,3 +53,8 @@ export function MenuItem({ children, selected, description, disabled, onSelect }
     </DropdownMenu.Item>
   );
 }
+
+/** A heading inside a menu, such as a group of agents. */
+export function MenuLabel({ children }: { children: ReactNode }) {
+  return <DropdownMenu.Label className={styles.label}>{children}</DropdownMenu.Label>;
+}

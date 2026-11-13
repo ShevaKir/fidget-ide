@@ -1,5 +1,6 @@
 import { Bot, ImagePlus, Square, X } from 'lucide-react';
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -10,8 +11,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { agentMention, commands } from '../commands';
 import { useSessions } from '../store/session';
-import { Button, IconButton, Menu, MenuItem } from '../ui';
-import { shortDescription } from './agents';
+import { Button, IconButton, Menu, MenuItem, MenuLabel } from '../ui';
+import { mentionSuggestions, shortDescription, sortAgents } from './agents';
 import { imageUrl, isSupportedImage, readImage } from './attachments';
 import {
   applyCompletion,
@@ -27,6 +28,12 @@ interface PromptBoxProps {
   sessionId: string;
   busy: boolean;
   onStop(): void;
+}
+
+interface Suggestion {
+  group: 'agents' | 'files' | 'commands';
+  value: string;
+  note?: string | undefined;
 }
 
 export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
@@ -57,16 +64,26 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
     }
   }, [token, files]);
 
-  // `@` offers subagents first, then files: both are mentions the CLI understands.
-  const agentValues = knownAgents.map((agent) => agentMention(agent.name).slice(1));
-  const source = token?.kind === 'file' ? [...agentValues, ...(files ?? [])] : commandNames;
-  const descriptions = new Map(
-    knownAgents.map((agent) => [
-      agentMention(agent.name).slice(1),
-      shortDescription(agent.description),
-    ]),
-  );
-  const suggestions = token ? filterSuggestions(source, token.query) : [];
+  // `@` mentions agents and files, each in its own group; `/` completes commands.
+  const mentions =
+    token?.kind === 'file' ? mentionSuggestions(knownAgents, files ?? [], token.query) : null;
+  const suggestions: Suggestion[] = mentions
+    ? [
+        ...mentions.agents.map((agent) => ({
+          group: 'agents' as const,
+          value: agentMention(agent.name).slice(1),
+          note: shortDescription(agent.description),
+        })),
+        ...mentions.files.map((file) => ({ group: 'files' as const, value: file })),
+      ]
+    : token
+      ? filterSuggestions(commandNames, token.query).map((name) => ({
+          group: 'commands' as const,
+          value: name,
+        }))
+      : [];
+  const grouped = new Set(suggestions.map((item) => item.group)).size > 1;
+  const sortedAgents = sortAgents(knownAgents);
 
   function updateText(value: string, caret: number) {
     setDraft(sessionId, value);
@@ -125,8 +142,8 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setSelected((selected + step + suggestions.length) % suggestions.length);
     } else if (event.key === 'Enter' || event.key === 'Tab') {
-      const value = suggestions[selected];
-      if (value) accept(value);
+      const item = suggestions[selected];
+      if (item) accept(item.value);
     } else if (event.key === 'Escape') {
       setToken(null);
     } else {
@@ -173,23 +190,28 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
       >
         {suggestions.length > 0 && (
           <ul className={styles.suggestions} role="listbox" aria-label={t('session.suggestions')}>
-            {suggestions.map((value, index) => (
-              <li key={value} role="option" aria-selected={index === selected}>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                    accept(value);
-                  }}
-                >
-                  {token?.kind === 'file' ? '@' : '/'}
-                  {value}
-                  {token?.kind === 'file' && descriptions.get(value) && (
-                    <span className={styles.suggestionNote}>{descriptions.get(value)}</span>
-                  )}
-                </button>
-              </li>
+            {suggestions.map((item, index) => (
+              <Fragment key={`${item.group}:${item.value}`}>
+                {grouped && suggestions[index - 1]?.group !== item.group && (
+                  <li role="presentation" className={styles.suggestionGroup}>
+                    {t(`session.mentionGroup.${item.group}`)}
+                  </li>
+                )}
+                <li role="option" aria-selected={index === selected}>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      accept(item.value);
+                    }}
+                  >
+                    {item.group === 'commands' ? '/' : '@'}
+                    {item.value}
+                    {item.note && <span className={styles.suggestionNote}>{item.note}</span>}
+                  </button>
+                </li>
+              </Fragment>
             ))}
           </ul>
         )}
@@ -259,7 +281,12 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
             {knownAgents.length === 0 ? (
               <MenuItem disabled>{t('session.agentsLater')}</MenuItem>
             ) : (
-              knownAgents.map((agent) => (
+              sortedAgents.map((agent, index) => [
+                sortedAgents[index - 1]?.source !== agent.source && (
+                  <MenuLabel key={`label:${agent.source ?? ''}`}>
+                    {t(`inspector.tools.agentSource.${agent.source ?? 'builtin'}`)}
+                  </MenuLabel>
+                ),
                 <MenuItem
                   key={agent.name}
                   description={shortDescription(agent.description)}
@@ -269,8 +296,8 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
                   }}
                 >
                   {agent.name}
-                </MenuItem>
-              ))
+                </MenuItem>,
+              ])
             )}
           </Menu>
           <SessionControls sessionId={sessionId} />

@@ -28,6 +28,7 @@ import {
   parseInstructionFiles,
   parseMemoryFolder,
 } from './memory';
+import { locateAgents } from './agent-files';
 import { settingsFileFor } from './settings-files';
 import { ClaudeNormalizer, type PendingRequest } from './normalizer';
 
@@ -374,9 +375,11 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   });
 
   // Agents with descriptions, before the first answer (0.2.3).
-  void ask('initialize', parseAgents).then((agents) => {
-    if (agents && !stopped) onEvent({ type: 'agents_changed', agents });
-  });
+  void ask('initialize', parseAgents)
+    .then((agents) => (agents ? locateAgents(agents, cwd) : null))
+    .then((agents) => {
+      if (agents && !stopped) onEvent({ type: 'agents_changed', agents });
+    });
   inspector.request();
   void refreshModelSource();
   void refreshTools();
