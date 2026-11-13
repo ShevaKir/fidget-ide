@@ -203,8 +203,7 @@
     "mcp": {
       "reconnect": "Reconnect",
       "disable": "Disable for the project",
-      "enable": "Enable for the project",
-      "projectWide": "Like /mcp in the terminal: stays for the next sessions",
+      "projectWide": "Turning a server off stays for this project in the next sessions, like /mcp in the terminal.",
       "status": {
         "connected": "connected",
         "failed": "error",
@@ -212,7 +211,8 @@
         "needs-auth": "needs sign-in",
         "disabled": "disabled",
         "other": "unknown"
-      }
+      },
+      "switch": "MCP server {name}"
     },
     "tools": {
       "title": "Tools",
@@ -224,7 +224,7 @@
       "mcpCount": "MCP · {connected}/{total}",
       "skillsCount": "{used, plural, =0 {Skills · {count}} other {Skills · {count} · used #}}",
       "hooksCount": "{count, plural, one {Hooks · # run} other {Hooks · # runs}}",
-      "subagentsCount": "Subagents · {count}",
+      "subagentsCount": "{used, plural, =0 {Subagents · {count}} other {Subagents · {count} · started #}}",
       "used": "used",
       "times": "{count, plural, one {# time} other {# times}}",
       "lastFailed": "last run failed",

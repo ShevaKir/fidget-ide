@@ -19,7 +19,7 @@ import { emptyTranscript } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { summarizeTool } from '../session/toolSummary';
 import { useSessions } from '../store/session';
-import { Button, Menu, MenuItem, SectionLabel } from '../ui';
+import { Button, SectionLabel, Switch } from '../ui';
 import styles from './AgentDetails.module.css';
 
 /** Decisions that explain something; the rest only add to a counter. */
@@ -383,35 +383,30 @@ export function PermissionsSection({ sessionId, className }: SectionProps) {
 function McpRow({ server, sessionId }: { server: McpServer; sessionId: string }) {
   const { t } = useTranslation();
   const mcp = useMcpAction(sessionId);
-  const disabled = server.status === 'disabled';
+  const enabled = server.status !== 'disabled';
+  const busy = mcp.busy === server.name;
   return (
-    <li className={styles.item}>
-      <Menu
-        trigger={
-          <button
-            type="button"
-            className={styles.chip}
-            data-status={server.status}
-            title={server.name}
-            disabled={mcp.busy === server.name}
-          >
-            {shortName(server.name)}
-          </button>
-        }
-      >
-        {server.status === 'failed' && (
-          <MenuItem onSelect={() => void mcp.run(server.name, 'reconnect')}>
-            {t('inspector.mcp.reconnect')}
-          </MenuItem>
-        )}
-        <MenuItem
-          description={t('inspector.mcp.projectWide')}
-          onSelect={() => void mcp.run(server.name, disabled ? 'enable' : 'disable')}
-        >
-          {t(disabled ? 'inspector.mcp.enable' : 'inspector.mcp.disable')}
-        </MenuItem>
-      </Menu>
+    <li className={styles.mcpRow}>
+      <Switch
+        checked={enabled}
+        label={t('inspector.mcp.switch', { name: shortName(server.name) })}
+        disabled={busy}
+        onChange={(on) => void mcp.run(server.name, on ? 'enable' : 'disable')}
+      />
+      <span className={styles.name} data-status={server.status} title={server.name}>
+        {shortName(server.name)}
+      </span>
       <span className={styles.muted}>{t(`inspector.mcp.status.${server.status}`)}</span>
+      {server.status === 'failed' && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() => void mcp.run(server.name, 'reconnect')}
+        >
+          {t('inspector.mcp.reconnect')}
+        </Button>
+      )}
       {mcp.error && <span className={styles.itemError}>{mcp.error.text}</span>}
     </li>
   );
@@ -464,12 +459,13 @@ function hookSummary(runs: HookRun[]): { name: string; count: number; failed: bo
 
 export function ToolsSection({ sessionId, className }: SectionProps) {
   const { t } = useTranslation();
-  const { mcpServers, skills, hookRuns, sandbox } = useSessions(
+  const { mcpServers, skills, agents, hookRuns, sandbox } = useSessions(
     useShallow((state) => {
       const session = state.sessions[sessionId] ?? emptyTranscript;
       return {
         mcpServers: session.mcpServers,
         skills: session.skills,
+        agents: session.agents,
         hookRuns: session.hookRuns,
         sandbox: session.sandbox,
       };
@@ -494,6 +490,12 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
       }),
   );
   const subagents = calls.filter((item) => SUBAGENT_TOOLS.has(item.name));
+  const startedTypes = new Set(
+    subagents.map((item) => {
+      const input = item.input as { subagent_type?: unknown } | null;
+      return typeof input?.subagent_type === 'string' ? input.subagent_type : '';
+    }),
+  );
   const servers = mcpServers ?? [];
   const connected = servers.filter((server) => server.status === 'connected').length;
   const allSkills = [...usedSkills, ...(skills ?? []).filter((name) => !usedSkills.has(name))];
@@ -510,6 +512,7 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
         {servers.map((server) => (
           <McpRow key={server.name} server={server} sessionId={sessionId} />
         ))}
+        <li className={styles.hint}>{t('inspector.mcp.projectWide')}</li>
       </Expandable>
       <Expandable
         label={t('inspector.tools.skillsCount', { count: allSkills.length, used: usedSkills.size })}
@@ -541,8 +544,11 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
         ))}
       </Expandable>
       <Expandable
-        label={t('inspector.tools.subagentsCount', { count: subagents.length })}
-        empty={subagents.length === 0}
+        label={t('inspector.tools.subagentsCount', {
+          count: Math.max(agents?.length ?? 0, subagents.length),
+          used: subagents.length,
+        })}
+        empty={subagents.length === 0 && (agents?.length ?? 0) === 0}
         listLabel={t('inspector.tools.subagents')}
       >
         {subagents.map((item) => (
@@ -557,6 +563,11 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
                     : 'inspector.tools.done',
               )}
             </span>
+          </li>
+        ))}
+        {(agents ?? []).map((name) => (
+          <li key={`agent:${name}`} className={styles.item}>
+            <span className={startedTypes.has(name) ? styles.name : styles.faintName}>{name}</span>
           </li>
         ))}
       </Expandable>

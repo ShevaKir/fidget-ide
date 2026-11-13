@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -207,6 +207,43 @@ test('shows a blocked action with its rule and a failed MCP server', async () =>
       .getByRole('button', { name: 'Agent overview' }),
   ).toHaveAttribute('data-indicator', 'error');
   expect(existsSync(path.join(folder, 'a.txt'))).toBe(true);
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
+test('nests a real subagent and counts it in Tools', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-subagent');
+  writeFileSync(path.join(folder, 'a.txt'), 'hello\n');
+  mkdirSync(path.join(folder, '.claude', 'agents'), { recursive: true });
+  writeFileSync(
+    path.join(folder, '.claude', 'agents', 'lister.md'),
+    [
+      '---',
+      'name: lister',
+      'description: Lists the files of the project folder.',
+      'tools: Glob',
+      'model: haiku',
+      '---',
+      '',
+      'List the files with Glob and reply with their names only.',
+      '',
+    ].join('\n'),
+  );
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill('Use the lister subagent to list the files. Then reply with just: done');
+  await prompt.press('Enter');
+
+  const log = page.getByRole('log');
+  await expect(log.getByRole('button', { name: /^\d+ calls?$/ })).toBeVisible({ timeout: 90_000 });
+  const tools = page
+    .getByRole('region', { name: 'Agent overview' })
+    .getByRole('region', { name: 'Tools' });
+  await expect(tools.getByRole('button', { name: /^Subagents · \d+ · started 1$/ })).toBeVisible();
 
   await app.close();
   forgetLiveProject(folder);

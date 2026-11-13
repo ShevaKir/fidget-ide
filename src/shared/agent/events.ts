@@ -35,6 +35,8 @@ export type AgentEvent =
   | { type: 'permission_rules'; rules: PermissionRule[] }
   | { type: 'mcp_changed'; servers: McpServer[] }
   | { type: 'skills_changed'; skills: string[] }
+  /** Subagent types the agent can start, such as `Explore` or a project's own. */
+  | { type: 'agents_changed'; agents: string[] }
   | { type: 'hook_run'; run: HookRun }
   | { type: 'agent_settings'; sandbox: boolean | null; errors: SettingsProblem[] }
   /** Subscription limits belong to the agent, not to the session; main keeps them. */

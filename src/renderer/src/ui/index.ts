@@ -10,3 +10,4 @@ export { StatusDot, type Status } from './StatusDot';
 export { Tabs, type TabItem } from './Tabs';
 export { ToolButton, ToolCapsule } from './ToolButton';
 export { Tooltip, TooltipProvider } from './Tooltip';
+export { Switch } from './Switch';

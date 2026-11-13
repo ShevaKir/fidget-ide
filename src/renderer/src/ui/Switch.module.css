@@ -1,0 +1,50 @@
+.switch {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: 7px;
+  background: var(--bg-selected);
+}
+
+.thumb {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  transition: transform 120ms ease;
+}
+
+.switch[aria-checked='true'] {
+  border-color: var(--accent-surface-border);
+  background: var(--accent-surface);
+}
+
+.switch[aria-checked='true'] .thumb {
+  background: var(--accent);
+  transform: translateX(12px);
+}
+
+.switch:hover:enabled {
+  border-color: var(--accent);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb {
+    transition: none;
+  }
+}

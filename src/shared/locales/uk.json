@@ -203,8 +203,7 @@
     "mcp": {
       "reconnect": "Перепідключити",
       "disable": "Вимкнути для проєкту",
-      "enable": "Увімкнути для проєкту",
-      "projectWide": "Як /mcp у терміналі: діє і в наступних сесіях",
+      "projectWide": "Вимкнення діє для проєкту і в наступних сесіях, як /mcp у терміналі.",
       "status": {
         "connected": "підключено",
         "failed": "помилка",
@@ -212,7 +211,8 @@
         "needs-auth": "потрібен вхід",
         "disabled": "вимкнено",
         "other": "невідомо"
-      }
+      },
+      "switch": "MCP-сервер {name}"
     },
     "tools": {
       "title": "Інструменти",
@@ -224,7 +224,7 @@
       "mcpCount": "MCP · {connected}/{total}",
       "skillsCount": "{used, plural, =0 {Skills · {count}} other {Skills · {count} · використано #}}",
       "hooksCount": "{count, plural, one {Hooks · # запуск} few {Hooks · # запуски} many {Hooks · # запусків} other {Hooks · # запуску}}",
-      "subagentsCount": "Субагенти · {count}",
+      "subagentsCount": "{used, plural, =0 {Субагенти · {count}} other {Субагенти · {count} · запущено #}}",
       "used": "використано",
       "times": "{count, plural, one {# раз} few {# рази} many {# разів} other {# раза}}",
       "lastFailed": "останній із помилкою",

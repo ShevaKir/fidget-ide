@@ -289,6 +289,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
         { name: 'broken', status: 'failed' },
       ],
       skills: ['review-skill'],
+      agents: ['general-purpose', 'file-counter'],
     });
     emit({ type: 'system', subtype: 'hook_started', hook_id: 'h1', hook_name: 'PreToolUse:Bash' });
     emit({

@@ -80,6 +80,7 @@ export interface Transcript {
   rules: PermissionRule[] | null;
   mcpServers: McpServer[] | null;
   skills: string[] | null;
+  agents: string[] | null;
   /** Newest last, the last few only. */
   hookRuns: HookRun[];
   sandbox: boolean | null;
@@ -105,6 +106,7 @@ export const emptyTranscript: Transcript = {
   rules: null,
   mcpServers: null,
   skills: null,
+  agents: null,
   hookRuns: [],
   sandbox: null,
   settingsErrors: [],
@@ -400,6 +402,9 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
 
     case 'skills_changed':
       return { ...state, skills: event.skills };
+
+    case 'agents_changed':
+      return { ...state, agents: event.agents };
 
     case 'hook_run':
       return {

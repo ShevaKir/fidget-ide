@@ -354,7 +354,8 @@ test.describe('problems, permissions and tools', () => {
     await expect(tools.getByRole('button', { name: 'MCP · 1/2' })).toBeVisible();
     await expect(tools.getByRole('button', { name: 'Skills · 1' })).toBeVisible();
     await expect(tools.getByRole('button', { name: 'Hooks · 1 run' })).toBeVisible();
-    await expect(tools).toContainText('Subagents · 0');
+    await tools.getByRole('button', { name: 'Subagents · 2' }).click();
+    await expect(tools.getByRole('list', { name: 'Subagents' })).toContainText('file-counter');
     await expect(tools).toContainText('Sandbox on');
 
     await tools.getByRole('button', { name: 'Hooks · 1 run' }).click();
@@ -362,12 +363,11 @@ test.describe('problems, permissions and tools', () => {
       'PreToolUse:Bash1 time · last run failed',
     );
     await tools.getByRole('button', { name: 'MCP · 1/2' }).click();
-    await tools.getByRole('button', { name: 'docs' }).click();
-    await page.getByRole('menuitem', { name: /Disable for the project/ }).click();
-    await expect(tools.getByRole('button', { name: 'docs' })).toHaveAttribute(
-      'data-status',
-      'disabled',
-    );
+    const docs = tools.getByRole('switch', { name: 'MCP server docs' });
+    await expect(docs).toHaveAttribute('aria-checked', 'true');
+    await docs.click();
+    await expect(docs).toHaveAttribute('aria-checked', 'false');
+    await expect(tools).toContainText('docsdisabled');
     await expect(tools.getByRole('button', { name: 'MCP · 0/2' })).toBeVisible();
 
     await problems(page).getByRole('button', { name: 'Reconnect' }).click();

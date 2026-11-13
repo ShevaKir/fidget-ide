@@ -24,6 +24,7 @@ const initMessage = z.object({
   slash_commands: z.array(z.string()).optional(),
   mcp_servers: z.array(z.object({ name: z.string(), status: z.string() })).optional(),
   skills: z.array(z.string()).optional(),
+  agents: z.array(z.string()).optional(),
 });
 
 const commandsChanged = z.object({
@@ -401,6 +402,9 @@ export class ClaudeNormalizer {
         { type: 'mcp_changed', servers },
         ...(init.data.skills
           ? [{ type: 'skills_changed' as const, skills: init.data.skills }]
+          : []),
+        ...(init.data.agents
+          ? [{ type: 'agents_changed' as const, agents: init.data.agents }]
           : []),
       ];
     }

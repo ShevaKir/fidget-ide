@@ -143,31 +143,30 @@
   color: var(--text-primary);
 }
 
-.chip {
-  padding: 0;
-  font-family: var(--font-mono);
-  border: none;
-  background: none;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
+.mcpRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
 }
 
-.chip:hover {
-  color: var(--text-primary);
-}
-
-.chip[data-status='disabled'] {
+.name[data-status='disabled'] {
   color: var(--text-faint);
-  text-decoration: line-through;
 }
 
-.chip[data-status='failed'] {
+.name[data-status='failed'] {
   color: var(--status-error-text);
 }
 
-.chip[data-status='pending'],
-.chip[data-status='needs-auth'] {
+.name[data-status='pending'],
+.name[data-status='needs-auth'] {
   color: var(--status-waiting-text);
+}
+
+.hint {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
 }
 
 .toggle {
