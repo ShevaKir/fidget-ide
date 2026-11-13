@@ -1,10 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { createHarness, launch, openTrusted } from './support/app';
+import { fileURLToPath } from 'node:url';
+import { createHarness, launch, openTrusted, type Harness } from './support/app';
 
 // Uses the real CLI and your subscription: run with `npm run test:e2e:live`.
+// Not part of the regular run. The wrapper picks a small model and caps the spend.
+const cheapClaude = fileURLToPath(new URL('./support/cheap-claude.mjs', import.meta.url));
+const launchLive = (harness: Harness) => launch(harness, { claudePath: cheapClaude });
+
 /** The real CLI records these throwaway folders in the user's history. */
 function forgetLiveProject(folder: string) {
   const encoded = folder.replace(/[^a-zA-Z0-9]/g, '-');
@@ -19,7 +24,7 @@ test('talks to the real claude', async () => {
   const folder = harness.folder('live');
   writeFileSync(path.join(folder, 'README.md'), 'The secret word is mango.\n');
 
-  const app = await launch(harness, { claudePath: '' });
+  const app = await launchLive(harness);
   const page = await openTrusted(app, await app.firstWindow(), folder);
   const prompt = page.getByRole('textbox', { name: 'Message to agent' });
   await prompt.fill('What is the secret word in README.md? Reply with just that word.');
@@ -36,7 +41,7 @@ test('talks to the real claude', async () => {
 test('fills the Inspector from the real session', async () => {
   const harness = createHarness();
   const folder = harness.folder('live-inspector');
-  const app = await launch(harness, { claudePath: '' });
+  const app = await launchLive(harness);
   const page = await openTrusted(app, await app.firstWindow(), folder);
   const context = page.getByRole('region', { name: 'Context', exact: true });
   const prompt = page.getByRole('textbox', { name: 'Message to agent' });
@@ -63,7 +68,7 @@ test('fills the Inspector from the real session', async () => {
 test('asks before changing files, saves a rule and respects a denial', async () => {
   const harness = createHarness();
   const folder = harness.folder('live-permissions');
-  const app = await launch(harness, { claudePath: '' });
+  const app = await launchLive(harness);
   const page = await openTrusted(app, await app.firstWindow(), folder);
   const prompt = page.getByRole('textbox', { name: 'Message to agent' });
 
@@ -91,7 +96,7 @@ test('reopens a past session from the real history', async () => {
   const harness = createHarness();
   const folder = harness.folder('live-history');
 
-  let app = await launch(harness, { claudePath: '' });
+  let app = await launchLive(harness);
   let page = await openTrusted(app, await app.firstWindow(), folder);
   let prompt = page.getByRole('textbox', { name: 'Message to agent' });
   await prompt.fill('Remember the word kiwi. Reply with just: saved');
@@ -101,7 +106,7 @@ test('reopens a past session from the real history', async () => {
   });
   await app.close();
 
-  app = await launch(harness, { claudePath: '' });
+  app = await launchLive(harness);
   const launcher = await app.firstWindow();
   [page] = await Promise.all([
     app.waitForEvent('window'),
@@ -114,6 +119,52 @@ test('reopens a past session from the real history', async () => {
   await prompt.fill('Which word did I ask you to remember? Reply with just that word.');
   await prompt.press('Enter');
   await expect(page.getByRole('log').getByText(/^kiwi/i).last()).toBeVisible({ timeout: 60_000 });
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
+test('shows instructions and the memory the agent saved', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-memory');
+  writeFileSync(path.join(folder, 'CLAUDE.md'), 'Answer in one short line.\n');
+  const memoryFolder = path.join(
+    homedir(),
+    '.claude/projects',
+    folder.replace(/[^a-zA-Z0-9]/g, '-'),
+    'memory',
+  );
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const memory = page
+    .getByRole('region', { name: 'Agent overview' })
+    .getByRole('region', { name: 'Instructions and memory' });
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill(
+    'Save a project memory entry: STL files are generated from SCAD. Then reply with just: done',
+  );
+  await prompt.press('Enter');
+
+  await expect(memory.getByRole('list', { name: 'Instruction files' })).toContainText('CLAUDE.md', {
+    timeout: 60_000,
+  });
+  const card = memory.getByRole('group', { name: 'The agent remembered' });
+  await expect(card).toContainText(/SCAD/i, { timeout: 90_000 });
+  await card.getByRole('button', { name: 'Delete' }).click();
+  await page
+    .getByRole('dialog', { name: 'Delete this memory entry?' })
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(memory).toContainText('No memory entries');
+  const left = existsSync(memoryFolder) ? readdirSync(memoryFolder) : [];
+  expect(left.filter((name) => name !== 'MEMORY.md')).toEqual([]);
+
+  const field = memory.getByRole('textbox', { name: 'Remember for the project' });
+  await field.fill('Run the linter before commits');
+  await field.press('Enter');
+  await expect(memory).toContainText('Memory · 1 entry');
+  expect(readdirSync(memoryFolder)).toContain('run-the-linter-before-commits.md');
 
   await app.close();
   forgetLiveProject(folder);
