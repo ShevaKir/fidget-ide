@@ -16,6 +16,8 @@ interface LayoutState extends Layout {
   openTab(tab: CenterTab): void;
   activateTab(id: string): void;
   closeTab(id: string): void;
+  /** Puts another tab in the same place, such as a fresh session after Clear. */
+  replaceTab(id: string, tab: CenterTab): void;
 }
 
 export const useLayout = create<LayoutState>((set) => ({
@@ -63,6 +65,13 @@ export const useLayout = create<LayoutState>((set) => ({
       const isSession = state.tabs.find((tab) => tab.id === id)?.kind === 'session';
       return { activeTabId: id, ...(isSession ? { lastSessionTabId: id } : {}) };
     }),
+
+  replaceTab: (id, tab) =>
+    set((state) => ({
+      tabs: state.tabs.map((item) => (item.id === id ? tab : item)),
+      activeTabId: state.activeTabId === id ? tab.id : state.activeTabId,
+      lastSessionTabId: state.lastSessionTabId === id ? tab.id : state.lastSessionTabId,
+    })),
 
   closeTab: (id) =>
     set((state) => {

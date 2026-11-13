@@ -954,3 +954,26 @@ test.describe('subagents in the prompt', () => {
     await app.close();
   });
 });
+
+test('Clear starts a fresh session in the same tab', async () => {
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  const clear = page.getByRole('button', { name: 'Clear' });
+  await expect(clear).toBeDisabled();
+  await send(page, 'first task');
+  await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+  await clear.click();
+  await expect(page.getByText('Ask the agent about this project.')).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Open tabs' }).getByRole('tab')).toHaveCount(1);
+
+  await send(page, 'second task');
+  await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill('/clear');
+  await prompt.press('Enter');
+  await expect(page.getByText('Ask the agent about this project.')).toBeVisible();
+  const sent = claudeLog(harness).filter((entry) => entry['event'] === 'message');
+  expect(JSON.stringify(sent)).not.toContain('/clear');
+  await app.close();
+});

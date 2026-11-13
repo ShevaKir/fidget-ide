@@ -67,4 +67,16 @@ describe('center tabs', () => {
     closeTab('one');
     expect(useLayout.getState().activeTabId).toBe('');
   });
+
+  it('replaces a tab in place and keeps it active', () => {
+    const { openTab, replaceTab } = useLayout.getState();
+    openTab({ id: 's1', kind: 'session' });
+    openTab({ id: 's2', kind: 'session' });
+    openTab({ id: 's1', kind: 'session' });
+    replaceTab('s1', { id: 's3', kind: 'session' });
+    const state = useLayout.getState();
+    expect(state.tabs.map((tab) => tab.id)).toEqual(['s3', 's2']);
+    expect(state.activeTabId).toBe('s3');
+    expect(state.lastSessionTabId).toBe('s3');
+  });
 });

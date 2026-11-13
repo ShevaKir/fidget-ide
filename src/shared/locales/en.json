@@ -123,7 +123,9 @@
       "agents": "Agents",
       "files": "Files",
       "commands": "Commands"
-    }
+    },
+    "clear": "Clear",
+    "clearHint": "Start over in a fresh session; this one stays in history"
   },
   "inspector": {
     "context": "Context",

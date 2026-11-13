@@ -33,6 +33,11 @@ interface SessionsState {
   /** Newest first. */
   promptHistory: string[];
   create(): string;
+  /**
+   * A fresh session with the same mode and model; the old one stays in history.
+   * The CLI's own `/clear` switches to a new session id behind the app's back.
+   */
+  clear(id: string): string | null;
   discardIfEmpty(id: string): void;
   open(summary: SessionSummary): Promise<void>;
   refreshHistory(): Promise<void>;
@@ -127,6 +132,20 @@ export const useSessions = create<SessionsState>((set, get) => {
         history: state.history.map((item) => (item.id === id ? { ...item, title } : item)),
       }));
       await window.fidget.renameSession(id, title);
+    },
+
+    clear: (id) => {
+      const old = get().sessions[id];
+      if (!old || old.turnActive) return null;
+      const next = crypto.randomUUID();
+      set((state) => ({
+        sessions: {
+          ...state.sessions,
+          [next]: { ...newSession(next), mode: old.mode, model: old.model },
+        },
+      }));
+      get().close(id);
+      return next;
     },
 
     close: (id) => {

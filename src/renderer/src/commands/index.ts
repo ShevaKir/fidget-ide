@@ -57,6 +57,15 @@ commands.register({
 });
 
 commands.register({
+  id: 'session.clear',
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => {
+    const next = useSessions.getState().clear(id);
+    if (next) layout().replaceTab(id, { id: next, kind: 'session' });
+  },
+});
+
+commands.register({
   id: 'session.close',
   params: z.object({ id: z.string() }),
   run: ({ id }) => {

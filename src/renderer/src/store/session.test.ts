@@ -10,9 +10,27 @@ const request = {
 beforeEach(() => {
   useSessions.setState({ sessions: {}, history: [], knownCommands: [], promptHistory: [] });
   vi.stubGlobal('window', {
-    fidget: { sendToAgent: vi.fn(async () => undefined), renameSession: vi.fn() },
+    fidget: {
+      sendToAgent: vi.fn(async () => undefined),
+      renameSession: vi.fn(),
+      closeSession: vi.fn(),
+      listSessions: vi.fn(async () => []),
+    },
   });
 });
+
+function newSessionFor(id: string) {
+  return {
+    ...emptyTranscript,
+    id,
+    title: null,
+    model: null,
+    draft: '',
+    draftImages: [],
+    queue: [],
+    resume: false,
+  };
+}
 
 describe('sessions', () => {
   it('keeps events inside their session', () => {
@@ -132,5 +150,30 @@ describe('sessions', () => {
     discardIfEmpty(empty);
     discardIfEmpty(used);
     expect(Object.keys(useSessions.getState().sessions)).toEqual([used]);
+  });
+
+  it('clears into a fresh session with the same mode and closes the old one', () => {
+    const { create, send, clear } = useSessions.getState();
+    const id = create();
+    send(id, 'hello');
+    useSessions.setState((state) => ({
+      sessions: {
+        ...state.sessions,
+        [id]: { ...(state.sessions[id] ?? newSessionFor(id)), mode: 'plan', turnActive: false },
+      },
+    }));
+    const next = clear(id);
+    expect(next).not.toBe(id);
+    const sessions = useSessions.getState().sessions;
+    expect(sessions[id]).toBeUndefined();
+    expect(sessions[next ?? '']).toMatchObject({ mode: 'plan', items: [] });
+    expect(window.fidget.closeSession).toHaveBeenCalledWith(id);
+  });
+
+  it('does not clear while the agent works', () => {
+    const { create, send, clear } = useSessions.getState();
+    const id = create();
+    send(id, 'hello');
+    expect(clear(id)).toBeNull();
   });
 });

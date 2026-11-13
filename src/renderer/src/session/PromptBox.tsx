@@ -1,4 +1,4 @@
-import { Bot, ImagePlus, Square, X } from 'lucide-react';
+import { Bot, Eraser, ImagePlus, Square, X } from 'lucide-react';
 import {
   Fragment,
   useEffect,
@@ -30,6 +30,8 @@ interface PromptBoxProps {
   onStop(): void;
 }
 
+const CLEAR_COMMAND = '/clear';
+
 interface Suggestion {
   group: 'agents' | 'files' | 'commands';
   value: string;
@@ -47,6 +49,7 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   const commandNames = useSessions((state) => state.knownCommands);
   const promptHistory = useSessions((state) => state.promptHistory);
   const knownAgents = useSessions((state) => state.knownAgents);
+  const hasHistory = useSessions((state) => (state.sessions[sessionId]?.items.length ?? 0) > 0);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -174,6 +177,11 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
     if (!text.trim() && !images?.length) return;
+    // `/clear` in the CLI moves to a new session id; the app opens a fresh session instead.
+    if (text.trim() === CLEAR_COMMAND) {
+      if (!busy) commands.execute('session.clear', { id: sessionId });
+      return;
+    }
     submit(sessionId);
     setHistoryIndex(null);
     setToken(null);
@@ -300,6 +308,14 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
               ])
             )}
           </Menu>
+          <IconButton
+            aria-label={t('session.clear')}
+            title={t('session.clearHint')}
+            disabled={busy || !hasHistory}
+            onClick={() => commands.execute('session.clear', { id: sessionId })}
+          >
+            <Eraser size={15} aria-hidden />
+          </IconButton>
           <SessionControls sessionId={sessionId} />
           {busy && (
             <Button variant="danger" size="sm" onClick={onStop}>
