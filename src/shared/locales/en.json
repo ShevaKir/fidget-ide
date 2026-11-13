@@ -113,7 +113,9 @@
       "automatic": "switched automatically",
       "default": "default"
     },
-    "compacting": "Compacting context…"
+    "compacting": "Compacting context…",
+    "subagentCalls": "{count, plural, one {# call} other {# calls}}",
+    "subagentCallsLabel": "Subagent calls"
   },
   "inspector": {
     "context": "Context",
@@ -164,7 +166,63 @@
       "seven_day": "7 days"
     },
     "globalInstructionsEmpty": "Global instructions appear after the first session.",
-    "globalInstructions": "Global instructions"
+    "globalInstructions": "Global instructions",
+    "problems": "Problems",
+    "problem": {
+      "mcp": "MCP server {name} failed to start",
+      "settings": "Settings file {file} is broken",
+      "hook": "{count, plural, one {Hook {name} failed} other {Hook {name} failed # times}}",
+      "blocked": "Blocked: {tool} {target}"
+    },
+    "reason": {
+      "rule": "rule",
+      "ruleNamed": "rule {rule}",
+      "ruleOrSafe": "rule or a safe command",
+      "classifier": "auto mode",
+      "user": "your answer",
+      "userAllowed": "you allowed it",
+      "userDenied": "you denied it",
+      "hook": "hook",
+      "other": "decided by the CLI"
+    },
+    "permissions": "Permissions",
+    "permissionsAllowed": "{count} allowed",
+    "permissionsBlocked": "{count} blocked",
+    "noDecisions": "No tool calls yet.",
+    "decisions": "Decisions",
+    "sandboxBlocked": "the sandbox stopped part of it",
+    "rules": "{count, plural, one {# rule} other {# rules}}",
+    "rulesList": "Permission rules",
+    "behavior": {
+      "allow": "allow",
+      "deny": "deny",
+      "ask": "ask"
+    },
+    "tools": {
+      "title": "Tools",
+      "mcpSummary": "MCP {connected}/{total}",
+      "skillsSummary": "Skills {count}",
+      "hooksSummary": "Hooks {count}",
+      "subagentsSummary": "Subagents {count}",
+      "sandboxOn": "Sandbox on",
+      "sandboxOff": "Sandbox off",
+      "mcp": "MCP servers",
+      "skills": "Skills",
+      "hooks": "Hook runs",
+      "subagents": "Subagents",
+      "sandbox": "Sandbox",
+      "none": "None.",
+      "mcpStatus": {
+        "connected": "connected",
+        "failed": "error",
+        "pending": "connecting",
+        "needs-auth": "needs sign-in",
+        "other": "unknown"
+      },
+      "exitCode": "exit {code}",
+      "sandboxOnLong": "Bash commands run in the sandbox: file and network access is limited.",
+      "sandboxOffLong": "Bash commands run without the sandbox."
+    }
   },
   "toolWindow": {
     "sessions": "Sessions",

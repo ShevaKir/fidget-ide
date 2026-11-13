@@ -1,3 +1,4 @@
+import { emptyTranscript } from '../../../shared/agent/transcript';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectWaitingCount, useSessions } from './session';
 
@@ -54,21 +55,8 @@ describe('sessions', () => {
       sessions: {
         ...state.sessions,
         [id]: {
+          ...emptyTranscript,
           id,
-          items: [],
-          status: 'idle',
-          turnActive: false,
-          backgroundTasks: 0,
-          mode: 'manual',
-          activeModel: null,
-          modelSource: null,
-          contextUsage: null,
-          costUsd: null,
-          plan: null,
-          tasks: [],
-          instructions: null,
-          memory: null,
-          savedMemory: null,
           title: 'old',
           model: null,
           draft: '',

@@ -5,11 +5,15 @@ import type {
   AgentTaskStatus,
   ContextUsage,
   PermissionMode,
+  HookRun,
+  McpServer,
+  PermissionDecision,
+  PermissionReason,
   Question,
   RateLimitWindow,
 } from '../../../shared/agent/events';
 import { rateLimitWindowIds } from '../../../shared/agent/events';
-import { clampPercent } from './inspector';
+import { clampPercent, toMcpStatus } from './inspector';
 
 const initMessage = z.object({
   type: z.literal('system'),
@@ -18,6 +22,8 @@ const initMessage = z.object({
   model: z.string(),
   claude_code_version: z.string(),
   slash_commands: z.array(z.string()).optional(),
+  mcp_servers: z.array(z.object({ name: z.string(), status: z.string() })).optional(),
+  skills: z.array(z.string()).optional(),
 });
 
 const commandsChanged = z.object({
@@ -87,6 +93,43 @@ const toolResultBlock = z.object({
   is_error: z.boolean().optional(),
 });
 
+const resultMeta = z.object({
+  id: z.string(),
+  permission_decision: z
+    .object({
+      decision: z.string(),
+      source: z.string().optional(),
+      reason_type: z.string().optional(),
+    })
+    .optional(),
+  remedy: z.object({ kind: z.string() }).optional(),
+});
+
+const permissionDenied = z.object({
+  type: z.literal('system'),
+  subtype: z.literal('permission_denied'),
+  tool_name: z.string(),
+  tool_use_id: z.string(),
+  decision_reason_type: z.string().optional(),
+});
+
+const hookStarted = z.object({
+  type: z.literal('system'),
+  subtype: z.literal('hook_started'),
+  hook_id: z.string(),
+  hook_name: z.string(),
+});
+
+const hookResponse = z.object({
+  type: z.literal('system'),
+  subtype: z.literal('hook_response'),
+  hook_id: z.string(),
+  hook_name: z.string(),
+  exit_code: z.number().nullable().optional(),
+  outcome: z.string().optional(),
+  stderr: z.string().optional(),
+});
+
 const userMessage = z.object({
   type: z.literal('user'),
   message: z.object({ content: z.array(z.unknown()) }),
@@ -94,6 +137,7 @@ const userMessage = z.object({
   // The live stream and the history file spell this differently.
   tool_use_result: z.unknown().optional(),
   toolUseResult: z.unknown().optional(),
+  tool_result_meta: z.array(z.unknown()).optional(),
 });
 
 const compactBoundary = z.object({
@@ -186,6 +230,24 @@ function toLimitWindows(
   });
 }
 
+const HOOK_MESSAGE_CHARS = 300;
+
+function toReason(reasonType: string | undefined): PermissionReason {
+  if (reasonType === 'classifier') return 'classifier';
+  if (reasonType === 'hook') return 'hook';
+  // `other` with a config source covers allow rules and the CLI's built-in safe commands.
+  if (reasonType === 'rule' || reasonType === 'other' || reasonType === 'subcommandResults') {
+    return 'rule';
+  }
+  return 'other';
+}
+
+function hookMessage(stderr: string | undefined): string | undefined {
+  const text = stderr?.trim();
+  if (!text) return undefined;
+  return text.length > HOOK_MESSAGE_CHARS ? `…${text.slice(-HOOK_MESSAGE_CHARS)}` : text;
+}
+
 /** What the CLI needs back to answer a request; kept in main, not sent to the UI. */
 export interface PendingRequest {
   input: unknown;
@@ -232,6 +294,11 @@ export class ClaudeNormalizer {
   private readonly pending = new Map<string, PendingRequest>();
   private readonly tasks = new Map<string, AgentTask>();
   private lastContextTokens: number | null = null;
+  /** Main-session tool calls, to name the tool in a later decision. */
+  private readonly calls = new Map<string, { name: string; input: unknown }>();
+  /** Tool calls the user was asked about. */
+  private readonly asked = new Set<string>();
+  private readonly decided = new Set<string>();
   private contextWindow: number | null = null;
 
   takePending(requestId: string): PendingRequest | undefined {
@@ -243,6 +310,40 @@ export class ClaudeNormalizer {
   /** The CLI reports an interrupted turn as a failure; this tells the two apart. */
   markInterruptRequested(): void {
     this.interruptRequested = true;
+  }
+
+  private decisionFrom(raw: unknown): AgentEvent[] {
+    const meta = resultMeta.safeParse(raw);
+    const decision = meta.success ? meta.data.permission_decision : undefined;
+    if (!meta.success || !decision) return [];
+    const call = this.calls.get(meta.data.id);
+    const reason = this.asked.has(meta.data.id) ? 'user' : toReason(decision.reason_type);
+    const sandboxBlocked = meta.data.remedy?.kind === 'sandbox_violation';
+    return this.decide(meta.data.id, call?.name ?? '', decision.decision === 'accept', reason, {
+      sandboxBlocked,
+    });
+  }
+
+  /** One decision per call: the stream may report the same one twice. */
+  private decide(
+    toolUseId: string,
+    tool: string,
+    allowed: boolean,
+    reason: PermissionReason,
+    { sandboxBlocked = false } = {},
+  ): AgentEvent[] {
+    if (this.decided.has(toolUseId) && !sandboxBlocked) return [];
+    this.decided.add(toolUseId);
+    const call = this.calls.get(toolUseId);
+    const decision: PermissionDecision = {
+      toolUseId,
+      tool: call?.name ?? tool,
+      input: call?.input ?? null,
+      allowed,
+      reason,
+      ...(sandboxBlocked ? { sandboxBlocked } : {}),
+    };
+    return [{ type: 'permission_decision', decision }];
   }
 
   /** Totals taken from the stream, for when the CLI stops answering context queries. */
@@ -284,6 +385,10 @@ export class ClaudeNormalizer {
       // The CLI repeats init on every turn.
       if (this.startedSessionId === init.data.session_id) return [];
       this.startedSessionId = init.data.session_id;
+      const servers: McpServer[] = (init.data.mcp_servers ?? []).map((server) => ({
+        name: server.name,
+        status: toMcpStatus(server.status),
+      }));
       return [
         {
           type: 'session_started',
@@ -292,6 +397,10 @@ export class ClaudeNormalizer {
           cliVersion: init.data.claude_code_version,
           commands: init.data.slash_commands ?? [],
         },
+        { type: 'mcp_changed', servers },
+        ...(init.data.skills
+          ? [{ type: 'skills_changed' as const, skills: init.data.skills }]
+          : []),
       ];
     }
 
@@ -305,6 +414,7 @@ export class ClaudeNormalizer {
       const { request_id: requestId, request } = permission.data;
       const suggestions = request.permission_suggestions ?? [];
       this.pending.set(requestId, { input: request.input, suggestions });
+      if (request.tool_use_id) this.asked.add(request.tool_use_id);
 
       if (request.tool_name === 'AskUserQuestion') {
         const input = questionInput.safeParse(request.input);
@@ -357,8 +467,24 @@ export class ClaudeNormalizer {
 
     const assistant = assistantMessage.safeParse(message);
     if (assistant.success) {
-      if (assistant.data.parent_tool_use_id) return [];
       const { id, content } = assistant.data.message;
+      const parent = assistant.data.parent_tool_use_id;
+      // A subagent's text and thinking stay inside it; only its tool calls are shown.
+      if (parent) {
+        return content.flatMap((block): AgentEvent[] =>
+          block.type === 'tool_use' && block.id && block.name
+            ? [
+                {
+                  type: 'tool_call',
+                  toolUseId: block.id,
+                  name: block.name,
+                  input: block.input,
+                  parentToolUseId: parent,
+                },
+              ]
+            : [],
+        );
+      }
       const durationMs = assistant.data.thinking_duration_ms;
       const model = assistant.data.message.model;
       const usage = assistant.data.message.usage;
@@ -385,6 +511,7 @@ export class ClaudeNormalizer {
           ];
         }
         if (block.type === 'tool_use' && block.id && block.name) {
+          this.calls.set(block.id, { name: block.name, input: block.input });
           const call: AgentEvent = {
             type: 'tool_call',
             toolUseId: block.id,
@@ -401,7 +528,7 @@ export class ClaudeNormalizer {
 
     const user = userMessage.safeParse(message);
     if (user.success) {
-      if (user.data.parent_tool_use_id) return [];
+      const parent = user.data.parent_tool_use_id;
       const results = user.data.message.content.flatMap((block): AgentEvent[] => {
         const parsed = toolResultBlock.safeParse(block);
         if (!parsed.success) return [];
@@ -411,11 +538,45 @@ export class ClaudeNormalizer {
             toolUseId: parsed.data.tool_use_id,
             output: toolOutputText(parsed.data.content),
             isError: parsed.data.is_error === true,
+            ...(parent ? { parentToolUseId: parent } : {}),
           },
         ];
       });
+      if (parent) return results;
       const toolData = user.data.tool_use_result ?? user.data.toolUseResult;
-      return [...results, ...this.trackTasks(toolData)];
+      const decisions = (user.data.tool_result_meta ?? []).flatMap((raw) => this.decisionFrom(raw));
+      return [...decisions, ...results, ...this.trackTasks(toolData)];
+    }
+
+    const denied = permissionDenied.safeParse(message);
+    if (denied.success) {
+      const { tool_use_id: id, tool_name: tool, decision_reason_type: reasonType } = denied.data;
+      return this.decide(id, tool, false, toReason(reasonType));
+    }
+
+    const started = hookStarted.safeParse(message);
+    if (started.success) {
+      const run: HookRun = {
+        id: started.data.hook_id,
+        name: started.data.hook_name,
+        status: 'running',
+      };
+      return [{ type: 'hook_run', run }];
+    }
+
+    const response = hookResponse.safeParse(message);
+    if (response.success) {
+      const { hook_id: id, hook_name: name, exit_code: exitCode, outcome, stderr } = response.data;
+      const failed = outcome === 'error' || (typeof exitCode === 'number' && exitCode !== 0);
+      const message = failed ? hookMessage(stderr) : undefined;
+      const run: HookRun = {
+        id,
+        name,
+        status: failed ? 'error' : 'success',
+        ...(typeof exitCode === 'number' ? { exitCode } : {}),
+        ...(message ? { message } : {}),
+      };
+      return [{ type: 'hook_run', run }];
     }
 
     const limits = rateLimitEvent.safeParse(message);

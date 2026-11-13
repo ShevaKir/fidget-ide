@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { InspectorWindow } from '../inspector/InspectorWindow';
+import { useOverviewIndicator } from '../inspector/useOverviewSession';
 import { SessionsWindow } from '../session/SessionsWindow';
 import type { ToolSide } from '../store/layout';
 
@@ -20,6 +21,8 @@ export interface ToolWindow {
   /** Roadmap version where the real window arrives; used by the placeholder. */
   version: string;
   component?: ComponentType;
+  /** A hook: a dot on the window's button when something inside needs attention. */
+  useIndicator?: () => 'waiting' | 'error' | undefined;
 }
 
 const registry: ToolWindow[] = [];
@@ -49,6 +52,7 @@ registerToolWindow({
   icon: Gauge,
   version: '0.2',
   component: InspectorWindow,
+  useIndicator: useOverviewIndicator,
 });
 registerToolWindow({ id: 'changes', side: 'right', icon: GitCompare, version: '0.2' });
 registerToolWindow({ id: 'git', side: 'right', icon: GitBranch, version: '0.2' });

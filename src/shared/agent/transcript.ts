@@ -2,14 +2,19 @@ import type {
   AgentEvent,
   AgentTask,
   ContextUsage,
+  HookRun,
   InstructionFile,
+  McpServer,
   MemoryEntry,
   ModelSource,
+  PermissionDecision,
   PermissionMode,
   PermissionRequest,
+  PermissionRule,
   Question,
   RequestResponse,
   SessionStatus,
+  SettingsProblem,
 } from './events';
 
 export interface ToolItem {
@@ -19,6 +24,8 @@ export interface ToolItem {
   input: unknown;
   output: string | null;
   isError: boolean;
+  /** Calls a subagent made, for an `Agent` or `Task` call. */
+  children?: ToolItem[];
 }
 
 export type RequestState = 'pending' | 'allowed' | 'denied' | 'answered' | 'cancelled';
@@ -67,6 +74,16 @@ export interface Transcript {
   memory: MemoryEntry[] | null;
   /** An entry the agent saved that the user has not looked at yet. */
   savedMemory: MemoryEntry | null;
+  /** Newest last, one per tool call. */
+  decisions: PermissionDecision[];
+  /** Null until the provider reports them. */
+  rules: PermissionRule[] | null;
+  mcpServers: McpServer[] | null;
+  skills: string[] | null;
+  /** Newest last, the last few only. */
+  hookRuns: HookRun[];
+  sandbox: boolean | null;
+  settingsErrors: SettingsProblem[];
 }
 
 export const emptyTranscript: Transcript = {
@@ -84,7 +101,38 @@ export const emptyTranscript: Transcript = {
   instructions: null,
   memory: null,
   savedMemory: null,
+  decisions: [],
+  rules: null,
+  mcpServers: null,
+  skills: null,
+  hookRuns: [],
+  sandbox: null,
+  settingsErrors: [],
 };
+
+/** A subagent's calls live inside the call that started it; an unknown parent drops them. */
+function updateParent(
+  state: Transcript,
+  parentId: string,
+  change: (children: ToolItem[]) => ToolItem[],
+): Transcript {
+  const index = state.items.findLastIndex((item) => item.id === parentId);
+  const parent = state.items[index];
+  if (parent?.kind !== 'tool') return state;
+  return {
+    ...state,
+    items: state.items.with(index, { ...parent, children: change(parent.children ?? []) }),
+  };
+}
+
+/** Enough to show what happened lately without growing for the whole session. */
+export const HOOK_RUNS_KEPT = 50;
+
+function upsert<T>(list: T[], item: T, same: (a: T, b: T) => boolean, limit?: number): T[] {
+  const index = list.findIndex((old) => same(old, item));
+  const next = index === -1 ? [...list, item] : list.with(index, item);
+  return limit && next.length > limit ? next.slice(next.length - limit) : next;
+}
 
 export const COMPACT_COMMAND = '/compact';
 
@@ -234,10 +282,22 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
         output: null,
         isError: false,
       };
+      if (event.parentToolUseId) {
+        return updateParent(state, event.parentToolUseId, (children) => [...children, item]);
+      }
       return { ...state, items: [...state.items, item] };
     }
 
     case 'tool_result': {
+      if (event.parentToolUseId) {
+        return updateParent(state, event.parentToolUseId, (children) =>
+          children.map((child) =>
+            child.id === event.toolUseId
+              ? { ...child, output: event.output, isError: event.isError }
+              : child,
+          ),
+        );
+      }
       const index = state.items.findLastIndex((item) => item.id === event.toolUseId);
       const existing = state.items[index];
       if (existing?.kind !== 'tool') return state;
@@ -317,6 +377,38 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
 
     case 'memory_saved':
       return { ...state, savedMemory: event.entry };
+
+    case 'permission_decision':
+      return {
+        ...state,
+        decisions: upsert(state.decisions, event.decision, (a, b) => a.toolUseId === b.toolUseId),
+      };
+
+    case 'permission_rules':
+      return { ...state, rules: event.rules };
+
+    case 'mcp_changed': {
+      // `init` names the status without the error text that `mcp_status` gave earlier.
+      const servers = event.servers.map((server) => {
+        const old = state.mcpServers?.find((item) => item.name === server.name);
+        return !server.error && old?.error && old.status === server.status
+          ? { ...server, error: old.error }
+          : server;
+      });
+      return { ...state, mcpServers: servers };
+    }
+
+    case 'skills_changed':
+      return { ...state, skills: event.skills };
+
+    case 'hook_run':
+      return {
+        ...state,
+        hookRuns: upsert(state.hookRuns, event.run, (a, b) => a.id === b.id, HOOK_RUNS_KEPT),
+      };
+
+    case 'agent_settings':
+      return { ...state, sandbox: event.sandbox, settingsErrors: event.errors };
 
     case 'tasks_changed': {
       const next = { ...state, backgroundTasks: event.count };

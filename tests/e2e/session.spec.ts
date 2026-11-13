@@ -859,3 +859,21 @@ test.describe('activity line', () => {
     await app.close();
   });
 });
+
+test('nests subagent calls under the subagent and folds them when it ends', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'subagent' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  await send(page, 'explore');
+
+  const calls = stream(page).getByRole('list', { name: 'Subagent calls' });
+  await expect(stream(page).getByRole('button', { name: '2 calls' })).toBeVisible();
+  await expect(calls.getByRole('listitem')).toHaveCount(1);
+  await expect(calls).toContainText('a.txt');
+
+  await expect(stream(page).getByText('subagent finished')).toBeVisible();
+  await expect(calls).toBeHidden();
+  await stream(page).getByRole('button', { name: '2 calls' }).click();
+  await expect(calls.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByRole('log').getByText('Bash', { exact: true })).toHaveCount(1);
+  await app.close();
+});

@@ -113,7 +113,9 @@
       "automatic": "перемкнено автоматично",
       "default": "за замовчуванням"
     },
-    "compacting": "Стискаю контекст…"
+    "compacting": "Стискаю контекст…",
+    "subagentCalls": "{count, plural, one {# виклик} few {# виклики} many {# викликів} other {# виклику}}",
+    "subagentCallsLabel": "Виклики субагента"
   },
   "inspector": {
     "context": "Контекст",
@@ -164,7 +166,63 @@
       "seven_day": "7 днів"
     },
     "globalInstructionsEmpty": "Глобальні інструкції з’являться після першої сесії.",
-    "globalInstructions": "Глобальні інструкції"
+    "globalInstructions": "Глобальні інструкції",
+    "problems": "Проблеми",
+    "problem": {
+      "mcp": "MCP-сервер {name} не запустився",
+      "settings": "Файл налаштувань {file} пошкоджено",
+      "hook": "{count, plural, one {Hook {name} завершився з помилкою} other {Hook {name} завершився з помилкою # разів}}",
+      "blocked": "Заблоковано: {tool} {target}"
+    },
+    "reason": {
+      "rule": "правило",
+      "ruleNamed": "правило {rule}",
+      "ruleOrSafe": "правило або безпечна команда",
+      "classifier": "auto mode",
+      "user": "ваша відповідь",
+      "userAllowed": "ви дозволили",
+      "userDenied": "ви заборонили",
+      "hook": "hook",
+      "other": "рішення CLI"
+    },
+    "permissions": "Права",
+    "permissionsAllowed": "дозволено {count}",
+    "permissionsBlocked": "заблоковано {count}",
+    "noDecisions": "Інструменти ще не викликались.",
+    "decisions": "Рішення",
+    "sandboxBlocked": "пісочниця щось зупинила",
+    "rules": "{count, plural, one {# правило} few {# правила} many {# правил} other {# правила}}",
+    "rulesList": "Правила дозволів",
+    "behavior": {
+      "allow": "дозволити",
+      "deny": "заборонити",
+      "ask": "питати"
+    },
+    "tools": {
+      "title": "Інструменти",
+      "mcpSummary": "MCP {connected}/{total}",
+      "skillsSummary": "Skills {count}",
+      "hooksSummary": "Hooks {count}",
+      "subagentsSummary": "Субагенти {count}",
+      "sandboxOn": "Пісочниця увімк.",
+      "sandboxOff": "Пісочниця вимк.",
+      "mcp": "MCP-сервери",
+      "skills": "Skills",
+      "hooks": "Запуски hooks",
+      "subagents": "Субагенти",
+      "sandbox": "Пісочниця",
+      "none": "Немає.",
+      "mcpStatus": {
+        "connected": "підключено",
+        "failed": "помилка",
+        "pending": "підключається",
+        "needs-auth": "потрібен вхід",
+        "other": "невідомо"
+      },
+      "exitCode": "код {code}",
+      "sandboxOnLong": "Команди Bash виконуються в пісочниці: доступ до файлів і мережі обмежено.",
+      "sandboxOffLong": "Команди Bash виконуються без пісочниці."
+    }
   },
   "toolWindow": {
     "sessions": "Сесії",

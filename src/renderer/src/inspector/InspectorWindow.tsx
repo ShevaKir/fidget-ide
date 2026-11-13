@@ -7,14 +7,15 @@ import type { AgentTask, ContextUsage } from '../../../shared/agent/events';
 import { isCompacting } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { Markdown } from '../session/Markdown';
-import { useLayout } from '../store/layout';
 import { useAgentState } from '../store/agent';
 import { useSessions } from '../store/session';
 import { Button, SectionLabel } from '../ui';
 import { formatCost, formatTokens } from './format';
 import styles from './InspectorWindow.module.css';
+import { PermissionsSection, ProblemsSection, ToolsSection } from './AgentDetails';
 import { LimitsSection } from './LimitsSection';
 import { InstructionList, MemorySection } from './MemorySection';
+import { useOverviewSessionId } from './useOverviewSession';
 
 function ContextBar({ usage }: { usage: ContextUsage }) {
   const { t } = useTranslation();
@@ -197,11 +198,7 @@ function AgentSummary({ showInstructions }: { showInstructions: boolean }) {
 export function InspectorWindow() {
   const { t } = useTranslation();
   const [capabilities, setCapabilities] = useState<AgentCapabilities | null>(null);
-  // A file tab belongs to the session it was opened from, so the window stays on that session.
-  const sessionId = useLayout((state) => {
-    const active = state.tabs.find((tab) => tab.id === state.activeTabId);
-    return active?.kind === 'file' ? state.lastSessionTabId : state.activeTabId;
-  });
+  const sessionId = useOverviewSessionId();
   // Picked field by field: the stream changes the session on every text delta.
   const session = useSessions(
     useShallow((state) => {
@@ -236,6 +233,7 @@ export function InspectorWindow() {
       </header>
       {session ? (
         <>
+          <ProblemsSection sessionId={sessionId} />
           <ContextSection
             sessionId={sessionId}
             usage={session.usage}
@@ -256,6 +254,10 @@ export function InspectorWindow() {
               className={styles.section}
             />
           )}
+          {capabilities?.permissionReasons !== false && (
+            <PermissionsSection sessionId={sessionId} className={styles.section} />
+          )}
+          <ToolsSection sessionId={sessionId} className={styles.section} />
           <LimitsSection className={styles.section} />
         </>
       ) : (

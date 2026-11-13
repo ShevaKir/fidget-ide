@@ -154,6 +154,28 @@ const queryAnswers = {
   get_settings: () => ({
     applied: { model: 'claude-test-1' },
     sources: [{ source: 'projectSettings', settings: { model: 'test-1' } }],
+    effective: { sandbox: { enabled: mode === 'problems' } },
+    errors: [],
+  }),
+  mcp_status: () => ({
+    mcpServers:
+      mode === 'problems'
+        ? [
+            { name: 'docs', status: 'connected' },
+            { name: 'broken', status: 'failed', error: 'ENOENT: no such file or directory' },
+          ]
+        : [],
+  }),
+  list_permission_rules: () => ({
+    state: {
+      rules:
+        mode === 'problems'
+          ? [
+              { behavior: 'allow', rule: 'Bash(ls:*)', source: 'projectSettings' },
+              { behavior: 'deny', rule: 'Bash(rm:*)', source: 'projectSettings' },
+            ]
+          : [],
+    },
   }),
 };
 
@@ -215,6 +237,63 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       emit({ type: 'system', subtype: 'compact_boundary' });
       emit({ type: 'result', is_error: false, subtype: 'success' });
     }, 600);
+    return;
+  }
+  if (mode === 'problems') {
+    // Shaped like CLI 2.1.323: a rule allows ls, a rule blocks rm, a hook fails.
+    const call = (id, command) =>
+      emit({
+        type: 'assistant',
+        message: {
+          id: `msg_${id}`,
+          content: [{ type: 'tool_use', id, name: 'Bash', input: { command } }],
+        },
+      });
+    const result = (id, content, decision, reasonType, isError = false) =>
+      emit({
+        type: 'user',
+        message: {
+          content: [{ type: 'tool_result', tool_use_id: id, content, is_error: isError }],
+        },
+        tool_result_meta: [
+          { id, permission_decision: { decision, source: 'config', reason_type: reasonType } },
+        ],
+      });
+    emit({
+      type: 'system',
+      subtype: 'init',
+      session_id: 'fake-problems',
+      model: 'fake',
+      claude_code_version: '9.9.9',
+      mcp_servers: [
+        { name: 'docs', status: 'connected' },
+        { name: 'broken', status: 'failed' },
+      ],
+      skills: ['review-skill'],
+    });
+    emit({ type: 'system', subtype: 'hook_started', hook_id: 'h1', hook_name: 'PreToolUse:Bash' });
+    emit({
+      type: 'system',
+      subtype: 'hook_response',
+      hook_id: 'h1',
+      hook_name: 'PreToolUse:Bash',
+      exit_code: 1,
+      outcome: 'error',
+      stderr: 'lint failed\n',
+    });
+    call('t-ls', 'ls');
+    result('t-ls', 'a.txt', 'accept', 'other');
+    call('t-rm', 'rm a.txt');
+    emit({
+      type: 'system',
+      subtype: 'permission_denied',
+      tool_name: 'Bash',
+      tool_use_id: 't-rm',
+      decision_reason_type: 'rule',
+    });
+    result('t-rm', 'Permission denied.', 'reject', 'rule', true);
+    assistantText(`msg_problems_${turn}`, 'done');
+    emit({ type: 'result', is_error: false, subtype: 'success' });
     return;
   }
   if (mode === 'working') {
@@ -356,6 +435,31 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   if (mode === 'markdown') {
     assistantText('msg_md', markdownReply);
     emit({ type: 'result', is_error: false, subtype: 'success' });
+    return;
+  }
+  if (mode === 'subagent') {
+    const tool = (id, name, input, parent = null) =>
+      emit({
+        type: 'assistant',
+        parent_tool_use_id: parent,
+        message: { id: `msg_${id}`, content: [{ type: 'tool_use', id, name, input }] },
+      });
+    const done = (id, content, parent = null) =>
+      emit({
+        type: 'user',
+        parent_tool_use_id: parent,
+        message: { content: [{ type: 'tool_result', tool_use_id: id, content }] },
+      });
+    tool('agent-1', 'Agent', { description: 'List files', subagent_type: 'Explore' });
+    tool('sub-1', 'Bash', { command: 'ls' }, 'agent-1');
+    done('sub-1', 'a.txt', 'agent-1');
+    tool('sub-2', 'Read', { file_path: 'a.txt' }, 'agent-1');
+    setTimeout(() => {
+      done('sub-2', 'hello', 'agent-1');
+      done('agent-1', 'Found a.txt');
+      assistantText(`msg_sub_${turn}`, 'subagent finished');
+      emit({ type: 'result', is_error: false, subtype: 'success' });
+    }, 1500);
     return;
   }
   if (mode === 'background') {

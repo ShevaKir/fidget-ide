@@ -7,6 +7,8 @@ import {
   parseContextUsage,
   parseUsage,
   parsePlan,
+  parseMcpStatus,
+  parsePermissionRules,
   parseSettings,
   resolveModelSource,
 } from './inspector';
@@ -72,7 +74,35 @@ describe('Inspector queries on recorded sessions', () => {
 
   it('reads the applied model when sources were cut from the recording', () => {
     const answer = answersTo('inspector-queries-hooks-memory', 'get_settings')[0];
-    expect(parseSettings(answer)).toEqual({ model: 'claude-haiku-5-5', sources: [] });
+    expect(parseSettings(answer)).toMatchObject({ model: 'claude-haiku-5-5', sources: [] });
+  });
+
+  it('reads a broken settings file and the sandbox', () => {
+    const broken = parseSettings(answersTo('permission-rules-diff-plan', 'get_settings')[0]);
+    expect(broken.errors).toEqual([
+      {
+        file: '/workspace/proj/.claude/settings.local.json',
+        message: 'Invalid or malformed JSON',
+      },
+    ]);
+    const sandboxed = parseSettings(answersTo('deny-rule-hook-mcp', 'get_settings')[0]);
+    expect(sandboxed.sandbox).toBe(true);
+  });
+
+  it('reads the MCP error and the permission rules', () => {
+    expect(parseMcpStatus(answersTo('deny-rule-hook-mcp', 'mcp_status')[0])).toEqual([
+      {
+        name: 'broken',
+        status: 'failed',
+        error: "ENOENT: no such file or directory, posix_spawn 'stdio'",
+      },
+    ]);
+    expect(
+      parsePermissionRules(answersTo('deny-rule-hook-mcp', 'list_permission_rules')[0]),
+    ).toEqual([
+      { behavior: 'allow', rule: 'Bash(ls:*)', source: 'flagSettings' },
+      { behavior: 'deny', rule: 'Bash(rm:*)', source: 'flagSettings' },
+    ]);
   });
 
   it('rejects a changed format instead of showing wrong numbers', () => {

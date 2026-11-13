@@ -11,8 +11,15 @@ export type AgentEvent =
   | { type: 'assistant_delta'; messageId: string; text: string }
   | { type: 'assistant_text'; messageId: string; text: string }
   | { type: 'thinking'; messageId: string; text: string; durationMs?: number }
-  | { type: 'tool_call'; toolUseId: string; name: string; input: unknown }
-  | { type: 'tool_result'; toolUseId: string; output: string; isError: boolean }
+  /** `parentToolUseId`: a call made by a subagent, nested under the call that started it. */
+  | { type: 'tool_call'; toolUseId: string; name: string; input: unknown; parentToolUseId?: string }
+  | {
+      type: 'tool_result';
+      toolUseId: string;
+      output: string;
+      isError: boolean;
+      parentToolUseId?: string;
+    }
   | { type: 'permission_request'; request: PermissionRequest }
   | { type: 'question_request'; requestId: string; questions: Question[] }
   | { type: 'request_cancelled'; requestId: string }
@@ -23,6 +30,13 @@ export type AgentEvent =
   | { type: 'context_usage'; usage: ContextUsage }
   | { type: 'context_compacted' }
   | { type: 'session_cost'; costUsd: number }
+  /** Why a tool call ran or was blocked (0.2.3). */
+  | { type: 'permission_decision'; decision: PermissionDecision }
+  | { type: 'permission_rules'; rules: PermissionRule[] }
+  | { type: 'mcp_changed'; servers: McpServer[] }
+  | { type: 'skills_changed'; skills: string[] }
+  | { type: 'hook_run'; run: HookRun }
+  | { type: 'agent_settings'; sandbox: boolean | null; errors: SettingsProblem[] }
   /** Subscription limits belong to the agent, not to the session; main keeps them. */
   | { type: 'rate_limits'; windows: RateLimitWindow[] }
   | { type: 'plan_changed'; plan: string }
@@ -83,6 +97,52 @@ export interface MemoryEntry {
   /** The agent's own label, such as `project` or `feedback`. */
   type: string | null;
   updatedAt: number;
+}
+
+/**
+ * `rule`: an allow or deny rule, or the CLI's own list of safe commands; the two look the same.
+ * `classifier`: auto mode decided. `user`: the user answered a request. `hook`: a hook blocked it.
+ */
+export type PermissionReason = 'rule' | 'classifier' | 'user' | 'hook' | 'other';
+
+export interface PermissionDecision {
+  toolUseId: string;
+  tool: string;
+  input: unknown;
+  allowed: boolean;
+  reason: PermissionReason;
+  /** The sandbox stopped part of the command, for example a network request. */
+  sandboxBlocked?: boolean;
+}
+
+export interface PermissionRule {
+  behavior: 'allow' | 'deny' | 'ask';
+  rule: string;
+  /** Where the CLI found it, such as `projectSettings` or `flagSettings`. */
+  source: string;
+}
+
+export type McpServerStatus = 'connected' | 'failed' | 'pending' | 'needs-auth' | 'other';
+
+export interface McpServer {
+  name: string;
+  status: McpServerStatus;
+  error?: string;
+}
+
+export interface HookRun {
+  id: string;
+  /** `PreToolUse:Bash` and the like. */
+  name: string;
+  status: 'running' | 'success' | 'error';
+  exitCode?: number;
+  /** The end of stderr for a failed run, cut short. */
+  message?: string;
+}
+
+export interface SettingsProblem {
+  file: string;
+  message: string;
 }
 
 export const rateLimitWindowIds = ['five_hour', 'seven_day'] as const;

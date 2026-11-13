@@ -2,7 +2,11 @@ import { z } from 'zod';
 import {
   rateLimitWindowIds,
   type ContextUsage,
+  type McpServer,
+  type McpServerStatus,
   type ModelSource,
+  type PermissionRule,
+  type SettingsProblem,
   type RateLimitWindow,
 } from '../../../shared/agent/events';
 
@@ -106,13 +110,30 @@ const settingsSource = z.object({
 const settingsResponse = z.object({
   applied: z.object({ model: z.string().nullable().optional() }).optional(),
   sources: z.array(settingsSource).optional(),
+  effective: z
+    .object({ sandbox: z.object({ enabled: z.boolean().optional() }).nullable().optional() })
+    .optional(),
+  errors: z.array(z.object({ file: z.string().optional(), message: z.string() })).optional(),
 });
 
 export type SettingsSource = z.infer<typeof settingsSource>;
 
-export function parseSettings(raw: unknown): { model: string | null; sources: SettingsSource[] } {
-  const { applied, sources } = settingsResponse.parse(raw);
-  return { model: applied?.model ?? null, sources: sources ?? [] };
+export interface SettingsAnswer {
+  model: string | null;
+  sources: SettingsSource[];
+  sandbox: boolean | null;
+  errors: SettingsProblem[];
+}
+
+export function parseSettings(raw: unknown): SettingsAnswer {
+  const { applied, sources, effective, errors } = settingsResponse.parse(raw);
+  const sandbox = effective?.sandbox?.enabled;
+  return {
+    model: applied?.model ?? null,
+    sources: sources ?? [],
+    sandbox: typeof sandbox === 'boolean' ? sandbox : null,
+    errors: (errors ?? []).map((error) => ({ file: error.file ?? '', message: error.message })),
+  };
 }
 
 const SOURCE_KINDS: Record<string, ModelSource> = {
@@ -187,4 +208,43 @@ export function createRefresher(run: () => Promise<void>, intervalMs: number): R
       clearTimeout(timer);
     },
   };
+}
+
+const mcpResponse = z.object({
+  mcpServers: z.array(
+    z.object({ name: z.string(), status: z.string(), error: z.string().nullable().optional() }),
+  ),
+});
+
+export function parseMcpStatus(raw: unknown): McpServer[] {
+  return mcpResponse.parse(raw).mcpServers.map((server) => ({
+    name: server.name,
+    status: toMcpStatus(server.status),
+    ...(server.error ? { error: server.error } : {}),
+  }));
+}
+
+const rulesResponse = z.object({
+  state: z.object({
+    rules: z.array(z.object({ behavior: z.string(), rule: z.string(), source: z.string() })),
+  }),
+});
+
+export function parsePermissionRules(raw: unknown): PermissionRule[] {
+  return rulesResponse
+    .parse(raw)
+    .state.rules.flatMap((rule): PermissionRule[] =>
+      rule.behavior === 'allow' || rule.behavior === 'deny' || rule.behavior === 'ask'
+        ? [{ behavior: rule.behavior, rule: rule.rule, source: rule.source }]
+        : [],
+    );
+}
+
+export function toMcpStatus(status: string): McpServerStatus {
+  return status === 'connected' ||
+    status === 'failed' ||
+    status === 'pending' ||
+    status === 'needs-auth'
+    ? status
+    : 'other';
 }

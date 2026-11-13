@@ -27,6 +27,85 @@ describe('ClaudeNormalizer on recorded sessions', () => {
     expect(transcript.items.at(-1)).toMatchObject({ text: expect.stringMatching(/pong/i) });
   });
 
+  it('nests the calls of a subagent under the call that started it', () => {
+    const transcript = eventsFrom('subagent-ask-user').reduce(applyAgentEvent, emptyTranscript);
+    const agent = transcript.items.find((item) => item.kind === 'tool' && item.name === 'Agent');
+    expect(agent).toMatchObject({ kind: 'tool', children: [{ name: 'Bash' }] });
+    if (agent?.kind !== 'tool') return;
+    expect(agent.children?.[0]?.output).not.toBeNull();
+    expect(transcript.items.some((item) => item.kind === 'tool' && item.name === 'Bash')).toBe(
+      false,
+    );
+  });
+
+  it('says why each tool call ran or was blocked', () => {
+    const decisions = eventsFrom('deny-rule-hook-mcp').flatMap((event) =>
+      event.type === 'permission_decision' ? [event.decision] : [],
+    );
+    expect(
+      decisions.map(({ tool, input, allowed, reason }) => ({
+        tool,
+        command: (input as { command: string }).command,
+        allowed,
+        reason,
+      })),
+    ).toEqual([
+      { tool: 'Bash', command: 'ls', allowed: true, reason: 'rule' },
+      { tool: 'Bash', command: 'cat a.txt', allowed: true, reason: 'rule' },
+      { tool: 'Bash', command: 'rm a.txt', allowed: false, reason: 'rule' },
+    ]);
+  });
+
+  it('reports a failing hook and a failed MCP server', () => {
+    const events = eventsFrom('deny-rule-hook-mcp');
+    expect(events).toContainEqual({
+      type: 'mcp_changed',
+      servers: [{ name: 'broken', status: 'failed' }],
+    });
+    const transcript = events.reduce(applyAgentEvent, emptyTranscript);
+    expect(transcript.hookRuns).toHaveLength(3);
+    expect(transcript.hookRuns[0]).toMatchObject({
+      name: 'PreToolUse:Bash',
+      status: 'error',
+      exitCode: 1,
+      message: 'hook-ran',
+    });
+  });
+
+  it('marks auto mode decisions and sandbox blocks', () => {
+    const decisions = eventsFrom('auto-mode-sandbox').reduce(
+      applyAgentEvent,
+      emptyTranscript,
+    ).decisions;
+    expect(decisions).toHaveLength(4);
+    expect(decisions.every((item) => item.allowed && item.reason === 'classifier')).toBe(true);
+    expect(decisions.filter((item) => item.sandboxBlocked)).toHaveLength(1);
+  });
+
+  it('names the user as the reason after a request', () => {
+    const normalizer = new ClaudeNormalizer();
+    normalizer.normalize({
+      type: 'assistant',
+      message: { id: 'm', content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: {} }] },
+    });
+    normalizer.normalize({
+      type: 'control_request',
+      request_id: 'r1',
+      request: { subtype: 'can_use_tool', tool_name: 'Bash', input: {}, tool_use_id: 't1' },
+    });
+    const events = normalizer.normalize({
+      type: 'user',
+      message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] },
+      tool_result_meta: [
+        {
+          id: 't1',
+          permission_decision: { decision: 'accept', source: 'user', reason_type: 'other' },
+        },
+      ],
+    });
+    expect(events[0]).toMatchObject({ type: 'permission_decision', decision: { reason: 'user' } });
+  });
+
   it('reads both limit windows from rate_limit_event', () => {
     const limits = eventsFrom('simple-partial').find((event) => event.type === 'rate_limits');
     expect(limits).toEqual({

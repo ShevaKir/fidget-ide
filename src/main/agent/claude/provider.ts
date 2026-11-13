@@ -12,6 +12,8 @@ import {
   createRefresher,
   observedModelSource,
   parseContextUsage,
+  parseMcpStatus,
+  parsePermissionRules,
   parseUsage,
   parsePlan,
   parseSettings,
@@ -37,6 +39,8 @@ const BASE_ARGS = [
   '--include-partial-messages',
   '--permission-prompt-tool',
   'stdio',
+  // Hook runs for Agent overview (0.2.3).
+  '--include-hook-events',
 ];
 
 function buildArgs({ sessionId, resume, mode, model }: SessionOptions): string[] {
@@ -294,6 +298,7 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     if (!settings || stopped) return;
     const source = resolveModelSource(chosenModel, process.env, settings.sources);
     configured = settings.model ? { model: settings.model, source } : null;
+    onEvent({ type: 'agent_settings', sandbox: settings.sandbox, errors: settings.errors });
     shownSource = source;
     onEvent({ type: 'model_source', source, model: settings.model });
     if (observedModel) followObservedModel(observedModel);
@@ -308,6 +313,17 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     onEvent({ type: 'model_source', source, model });
   }
 
+  /** MCP status and the rules change rarely: at start and after each turn is enough. */
+  async function refreshTools(): Promise<void> {
+    const [servers, rules] = await Promise.all([
+      ask('mcp_status', parseMcpStatus),
+      ask('list_permission_rules', parsePermissionRules),
+    ]);
+    if (stopped) return;
+    if (servers) onEvent({ type: 'mcp_changed', servers });
+    if (rules) onEvent({ type: 'permission_rules', rules });
+  }
+
   function kill(): void {
     if (child.pid !== undefined) treeKill(child.pid);
   }
@@ -317,7 +333,10 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
       const message: unknown = JSON.parse(line);
       if (settleQuery(message)) return;
       for (const event of normalizer.normalize(message)) {
-        if (event.type === 'turn_finished') clearTimeout(interruptTimer);
+        if (event.type === 'turn_finished') {
+          clearTimeout(interruptTimer);
+          void refreshTools();
+        }
         onEvent(event);
         if (event.type === 'model_observed') followObservedModel(event.model);
         followMemoryWrites(event);
@@ -348,6 +367,7 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
 
   inspector.request();
   void refreshModelSource();
+  void refreshTools();
   findMemory();
 
   return {

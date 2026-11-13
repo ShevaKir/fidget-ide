@@ -24,6 +24,34 @@ function Mark({ item, waiting }: ToolRowProps) {
   return <Check size={12} className={styles.ok} aria-hidden />;
 }
 
+/** A subagent's calls, folded to the latest one while it works (spec 4.20). */
+function SubagentCalls({ calls, running }: { calls: ToolItem[]; running: boolean }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const shown = open ? calls : running ? calls.slice(-1) : [];
+  return (
+    <div className={styles.children}>
+      <button
+        type="button"
+        className={styles.childrenToggle}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {t('session.subagentCalls', { count: calls.length })}
+      </button>
+      {shown.length > 0 && (
+        <ul className={styles.childList} aria-label={t('session.subagentCallsLabel')}>
+          {shown.map((call) => (
+            <li key={call.id}>
+              <ToolRow item={call} waiting={false} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export const ToolRow = memo(function ToolRow({ item, waiting }: ToolRowProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -50,6 +78,9 @@ export const ToolRow = memo(function ToolRow({ item, waiting }: ToolRowProps) {
           <span className={styles.status}>{t('session.running')}</span>
         )}
       </button>
+      {item.children && item.children.length > 0 && (
+        <SubagentCalls calls={item.children} running={item.output === null} />
+      )}
       {open && (
         <div className={styles.details}>
           <span className={styles.label}>{t('session.input')}</span>

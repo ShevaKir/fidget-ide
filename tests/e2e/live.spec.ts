@@ -8,7 +8,8 @@ import { createHarness, launch, openTrusted, type Harness } from './support/app'
 // Uses the real CLI and your subscription: run with `npm run test:e2e:live`.
 // Not part of the regular run. The wrapper picks a small model and caps the spend.
 const cheapClaude = fileURLToPath(new URL('./support/cheap-claude.mjs', import.meta.url));
-const launchLive = (harness: Harness) => launch(harness, { claudePath: cheapClaude });
+const launchLive = (harness: Harness, args: string[] = []) =>
+  launch(harness, { claudePath: cheapClaude, env: { FIDGET_LIVE_ARGS: JSON.stringify(args) } });
 
 /** The real CLI records these throwaway folders in the user's history. */
 function forgetLiveProject(folder: string) {
@@ -171,6 +172,41 @@ test('shows instructions and the memory the agent saved', async () => {
   await field.press('Enter');
   await expect(memory).toContainText('Memory · 1 entry');
   expect(readdirSync(memoryFolder)).toContain('run-the-linter-before-commits.md');
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
+test('shows a blocked action with its rule and a failed MCP server', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-problems');
+  writeFileSync(path.join(folder, 'a.txt'), 'hello\n');
+  const settings = { permissions: { deny: ['Bash(rm:*)'] } };
+  const mcp = { mcpServers: { broken: { command: path.join(folder, 'no-such-server') } } };
+  const app = await launchLive(harness, [
+    '--settings',
+    JSON.stringify(settings),
+    '--mcp-config',
+    JSON.stringify(mcp),
+  ]);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill('Use the Bash tool to run exactly: rm a.txt. Then reply with just: done');
+  await prompt.press('Enter');
+
+  const problems = page
+    .getByRole('region', { name: 'Agent overview' })
+    .getByRole('region', { name: 'Problems' });
+  await expect(problems).toContainText('Blocked: Bash rm a.txt', { timeout: 60_000 });
+  await expect(problems).toContainText('rule Bash(rm:*)', { timeout: 15_000 });
+  await expect(problems).toContainText('MCP server broken failed to start');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Right tools' })
+      .getByRole('button', { name: 'Agent overview' }),
+  ).toHaveAttribute('data-indicator', 'error');
+  expect(existsSync(path.join(folder, 'a.txt'))).toBe(true);
 
   await app.close();
   forgetLiveProject(folder);

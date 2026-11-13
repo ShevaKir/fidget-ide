@@ -90,3 +90,31 @@
   font-family: var(--font-ui);
   font-size: var(--text-xs);
 }
+
+.children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 0 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.childrenToggle {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.childrenToggle:hover {
+  color: var(--text-primary);
+}
+
+.childList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

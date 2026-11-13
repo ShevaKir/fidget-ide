@@ -304,3 +304,50 @@ test('the editor shows the file path and reveals the file', async () => {
     .toEqual([file]);
   await app.close();
 });
+
+test.describe('problems, permissions and tools', () => {
+  const problems = (page: Page) => inspector(page).getByRole('region', { name: 'Problems' });
+  const overviewButton = (page: Page) =>
+    page
+      .getByRole('navigation', { name: 'Right tools' })
+      .getByRole('button', { name: 'Agent overview' });
+
+  test('shows problems at once and lights the window button', async () => {
+    const { app, page } = await open('problems');
+    await expect(overviewButton(page)).not.toHaveAttribute('data-indicator', 'error');
+    await send(page, 'go');
+
+    await expect(problems(page)).toContainText('MCP server broken failed to start');
+    await expect(problems(page)).toContainText('ENOENT');
+    await expect(problems(page)).toContainText('Hook PreToolUse:Bash failed');
+    await expect(problems(page)).toContainText('lint failed');
+    await expect(problems(page)).toContainText('Blocked: Bash rm a.txt');
+    await expect(problems(page)).toContainText('rule Bash(rm:*)');
+    await expect(overviewButton(page)).toHaveAttribute('data-indicator', 'error');
+    await app.close();
+  });
+
+  test('explains each decision and lists the tools', async () => {
+    const { app, page } = await open('problems');
+    await send(page, 'go');
+    const permissions = inspector(page).getByRole('region', { name: 'Permissions' });
+    await expect(permissions).toContainText('Ask · 1 allowed · 1 blocked');
+    await permissions.getByRole('button', { name: /Permissions/ }).click();
+    const decisions = permissions.getByRole('list', { name: 'Decisions' });
+    await expect(decisions.getByRole('listitem')).toHaveText([
+      /Bash rm a\.txt\s*rule Bash\(rm:\*\)/,
+      /Bash ls\s*rule Bash\(ls:\*\)/,
+    ]);
+    await permissions.getByRole('button', { name: '2 rules' }).click();
+    await expect(permissions.getByRole('list', { name: 'Permission rules' })).toContainText(
+      'denyBash(rm:*)projectSettings',
+    );
+
+    const tools = inspector(page).getByRole('region', { name: 'Tools' });
+    await expect(tools).toContainText('MCP 1/2 · Skills 1 · Hooks 1 · Subagents 0 · Sandbox on');
+    await tools.getByRole('button', { name: /^Tools/ }).click();
+    await expect(tools.getByRole('list', { name: 'MCP servers' })).toContainText('brokenerror');
+    await expect(tools).toContainText('review-skill');
+    await app.close();
+  });
+});
