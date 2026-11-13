@@ -271,8 +271,36 @@
 
 .agent {
   display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.agentBody {
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
+  padding: 3px 6px;
+  margin-left: -6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.agentBody {
+  cursor: pointer;
+}
+
+button.agentBody:hover {
+  background: var(--bg-selected);
+}
+
+button.agentBody:hover .name {
+  color: var(--text-primary);
 }
 
 .agentHead {
@@ -280,10 +308,6 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-}
-
-.agentAction {
-  margin-left: auto;
 }
 
 .description {

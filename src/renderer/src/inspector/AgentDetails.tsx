@@ -446,40 +446,43 @@ function groupAgents(
   );
 }
 
+/** Like a memory entry: an agent with a file opens it, the whole row is the target. */
 function AgentRow({ agent, sessionId }: { agent: AgentInfo; sessionId: string }) {
   const { t } = useTranslation();
-  return (
-    <li className={styles.agent}>
+  const body = (
+    <>
       <span className={styles.agentHead}>
-        {agent.file ? (
-          <button
-            type="button"
-            className={styles.ruleLink}
-            title={t('inspector.openFile', { path: agent.file })}
-            onClick={() => openFile(agent.file ?? '')}
-          >
-            {shortName(agent.name)}
-          </button>
-        ) : (
-          <span className={styles.name}>{shortName(agent.name)}</span>
-        )}
+        <span className={styles.name}>{shortName(agent.name)}</span>
         {agent.model && <span className={styles.muted}>{agent.model}</span>}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={styles.agentAction}
-          onClick={() =>
-            commands.execute('prompt.mentionAgent', { id: sessionId, name: agent.name })
-          }
-        >
-          {t('inspector.tools.mention')}
-        </Button>
       </span>
       {agent.description && (
-        <span className={styles.description} title={agent.description}>
-          {shortDescription(agent.description)}
+        <span className={styles.description}>{shortDescription(agent.description)}</span>
+      )}
+    </>
+  );
+  return (
+    <li className={styles.agent}>
+      {agent.file ? (
+        <button
+          type="button"
+          className={styles.agentBody}
+          title={t('inspector.openFile', { path: agent.file })}
+          onClick={() => openFile(agent.file ?? '')}
+        >
+          {body}
+        </button>
+      ) : (
+        <span className={styles.agentBody} title={agent.description}>
+          {body}
         </span>
       )}
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => commands.execute('prompt.mentionAgent', { id: sessionId, name: agent.name })}
+      >
+        {t('inspector.tools.mention')}
+      </Button>
     </li>
   );
 }

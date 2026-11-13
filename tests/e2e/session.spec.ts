@@ -949,7 +949,7 @@ test.describe('subagents in the prompt', () => {
     await expect(page.getByRole('textbox', { name: 'Message to agent' })).toHaveValue(
       '@agent-file-counter ',
     );
-    await fileCounter.getByRole('button', { name: 'file-counter' }).click();
+    await fileCounter.getByRole('button', { name: /^file-counter/ }).click();
     await expect(page.getByRole('textbox', { name: 'Text of counter.md' })).toBeVisible();
     await app.close();
   });
