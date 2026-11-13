@@ -163,9 +163,8 @@
       "five_hour": "5 годин",
       "seven_day": "7 днів"
     },
-    "agent": "Агент",
-    "cliVersion": "Claude Code {version}",
-    "globalInstructionsEmpty": "Глобальні інструкції з’являться після першої сесії."
+    "globalInstructionsEmpty": "Глобальні інструкції з’являться після першої сесії.",
+    "globalInstructions": "Глобальні інструкції"
   },
   "toolWindow": {
     "sessions": "Сесії",

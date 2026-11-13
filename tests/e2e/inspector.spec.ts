@@ -247,9 +247,9 @@ test('shows limits in a session and the agent state after all sessions close', a
   await expect(page.getByText('No open sessions.')).toBeVisible();
 
   await expect(limits(page).getByRole('img', { name: '5 hours: 13%' })).toBeVisible();
-  const agent = inspector(page).getByRole('region', { name: 'Agent' });
-  await expect(agent).toContainText('Claude Code 9.9.9');
-  await agent.getByRole('button', { name: /CLAUDE\.md/ }).click();
+  const global = inspector(page).getByRole('region', { name: 'Global instructions' });
+  await global.getByRole('button', { name: /CLAUDE\.md/ }).click();
+  await expect(page.getByText('Claude Code 9.9.9')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Text of CLAUDE.md' })).toBeVisible();
   await app.close();
 });

@@ -54,8 +54,7 @@ export function StatusBar({ inProject = false }: StatusBarProps) {
       )}
       {inProject && <LimitWarning />}
       {claude === null && <span>{t('statusBar.claudeMissing')}</span>}
-      {/* A project window shows the version in Agent overview; the launcher has no such window. */}
-      {claude && !inProject && (
+      {claude && (
         <span title={claude.path}>
           {claude.version
             ? t('statusBar.claudeFound', { version: claude.version })

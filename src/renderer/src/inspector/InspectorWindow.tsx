@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import type { AgentCapabilities } from '../../../shared/agent/capabilities';
 import type { AgentTask, ContextUsage } from '../../../shared/agent/events';
-import type { ClaudeInstall } from '../../../shared/ipc';
 import { isCompacting } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { Markdown } from '../session/Markdown';
@@ -175,32 +174,22 @@ function PlanSection({ plan, tasks }: { plan: string | null; tasks: AgentTask[] 
 /** Without a session the window shows what belongs to the agent itself (D-086). */
 function AgentSummary({ showInstructions }: { showInstructions: boolean }) {
   const { t } = useTranslation();
-  const [claude, setClaude] = useState<ClaudeInstall | null>(null);
   const globalInstructions = useAgentState((state) => state.globalInstructions);
-
-  useEffect(() => {
-    void window.fidget.getClaude().then(setClaude);
-  }, []);
 
   return (
     <>
       <p className={styles.empty}>{t('inspector.noSession')}</p>
       <LimitsSection className={styles.section} />
-      <section aria-label={t('inspector.agent')} className={styles.section}>
-        <SectionLabel
-          {...(claude?.version
-            ? { trailing: t('inspector.cliVersion', { version: claude.version }) }
-            : {})}
-        >
-          {t('inspector.agent')}
-        </SectionLabel>
-        {showInstructions &&
-          (globalInstructions.length > 0 ? (
+      {showInstructions && (
+        <section aria-label={t('inspector.globalInstructions')} className={styles.section}>
+          <SectionLabel>{t('inspector.globalInstructions')}</SectionLabel>
+          {globalInstructions.length > 0 ? (
             <InstructionList files={globalInstructions} />
           ) : (
             <p className={styles.empty}>{t('inspector.globalInstructionsEmpty')}</p>
-          ))}
-      </section>
+          )}
+        </section>
+      )}
     </>
   );
 }
