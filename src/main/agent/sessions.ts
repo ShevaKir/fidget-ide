@@ -2,7 +2,12 @@ import { app, shell, type WebContents } from 'electron';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { AgentEvent, PermissionMode, RequestResponse } from '../../shared/agent/events';
+import type {
+  AgentEvent,
+  McpAction,
+  PermissionMode,
+  RequestResponse,
+} from '../../shared/agent/events';
 import {
   IpcChannel,
   type AgentFile,
@@ -40,6 +45,10 @@ function rememberEditable(contents: WebContents, event: AgentEvent): void {
     for (const entry of event.entries) files.set(entry.path, 'memory');
   } else if (event.type === 'memory_saved') {
     files.set(event.entry.path, 'memory');
+  } else if (event.type === 'permission_rules') {
+    for (const rule of event.rules) if (rule.file) files.set(rule.file, 'settings');
+  } else if (event.type === 'agent_settings') {
+    for (const error of event.errors) if (error.file) files.set(error.file, 'settings');
   }
 }
 
@@ -183,6 +192,15 @@ export async function deleteMemoryFile(contents: WebContents, file: string): Pro
   await deleteMemory(path.dirname(file), path.basename(file));
   editable.get(contents)?.delete(file);
   refreshInspectorsOf(contents);
+}
+
+export function mcpAction(
+  contents: WebContents,
+  sessionId: string,
+  server: string,
+  action: McpAction,
+): Promise<void> {
+  return requireOwned(contents, sessionId).mcpAction(server, action);
 }
 
 export function remember(contents: WebContents, sessionId: string, text: string) {

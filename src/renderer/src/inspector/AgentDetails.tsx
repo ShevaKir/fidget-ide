@@ -1,24 +1,69 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
-import type { HookRun, PermissionDecision, PermissionRule } from '../../../shared/agent/events';
+import { useShallow } from 'zustand/react/shallow';
+import type {
+  HookRun,
+  McpAction,
+  McpServer,
+  PermissionDecision,
+  PermissionRule,
+} from '../../../shared/agent/events';
 import { ruleFor, sessionProblems, type Problem } from '../../../shared/agent/permissions';
 import { emptyTranscript } from '../../../shared/agent/transcript';
-import { useSessions } from '../store/session';
+import { commands } from '../commands';
 import { summarizeTool } from '../session/toolSummary';
-import { SectionLabel, StatusDot } from '../ui';
+import { useSessions } from '../store/session';
+import { Button, Menu, MenuItem, SectionLabel } from '../ui';
 import styles from './AgentDetails.module.css';
 
-const RECENT_DECISIONS = 30;
-const RECENT_HOOKS = 10;
-const SUBAGENT_TOOLS = new Set(['Task', 'Agent']);
+/** Decisions that explain something; the rest only add to a counter. */
+const NOTABLE_SHOWN = 6;
+const SKILL_TOOL = 'Skill';
+
+type Translate = (key: string, values?: Record<string, unknown>) => string;
+
+interface SectionProps {
+  sessionId: string;
+  className?: string;
+}
 
 function target(tool: string, input: unknown): string {
   return summarizeTool(tool, input).target;
 }
 
-/** One line per problem; hook failures of the same hook share a line. */
+/** `plugin:context7:context7` reads as `context7`. */
+function shortName(name: string): string {
+  return name.split(':').at(-1) || name;
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function openFile(path: string) {
+  commands.execute('file.open', { path });
+}
+
+/** Runs an MCP action and keeps its error next to the server. */
+function useMcpAction(sessionId: string) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<{ server: string; text: string } | null>(null);
+  async function run(server: string, action: McpAction) {
+    setBusy(server);
+    setError(null);
+    try {
+      await commands.executeAsync('mcp.action', { id: sessionId, server, action });
+    } catch (failure) {
+      setError({ server, text: errorText(failure) });
+    } finally {
+      setBusy(null);
+    }
+  }
+  return { busy, error, run };
+}
+
+/** One line per problem; failures of the same hook share a line. */
 function groupHooks(problems: Problem[]): { problem: Problem; count: number }[] {
   const groups: { problem: Problem; count: number }[] = [];
   for (const problem of problems) {
@@ -38,19 +83,66 @@ function groupHooks(problems: Problem[]): { problem: Problem; count: number }[] 
   return groups;
 }
 
-function ProblemLine({ problem, count }: { problem: Problem; count: number }) {
+function reasonText(t: Translate, decision: PermissionDecision, rule: PermissionRule | null) {
+  if (decision.reason === 'user') {
+    return t(decision.allowed ? 'inspector.reason.userAllowed' : 'inspector.reason.userDenied');
+  }
+  if (rule) return t('inspector.reason.ruleNamed', { rule: rule.rule });
+  if (decision.reason === 'rule' && decision.allowed) return t('inspector.reason.ruleOrSafe');
+  return t(`inspector.reason.${decision.reason}`);
+}
+
+interface ProblemLineProps {
+  problem: Problem;
+  count: number;
+  mcp: ReturnType<typeof useMcpAction>;
+}
+
+function ProblemLine({ problem, count, mcp }: ProblemLineProps) {
   const { t } = useTranslation();
   let title: string;
   let detail: string | undefined;
+  let actions: ReactNode = null;
   switch (problem.kind) {
-    case 'mcp':
-      title = t('inspector.problem.mcp', { name: problem.server.name });
-      detail = problem.server.error;
+    case 'mcp': {
+      const { name } = problem.server;
+      title = t('inspector.problem.mcp', { name: shortName(name) });
+      detail = mcp.error?.server === name ? mcp.error.text : problem.server.error;
+      actions = (
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={mcp.busy === name}
+            onClick={() => void mcp.run(name, 'reconnect')}
+          >
+            {t('inspector.mcp.reconnect')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={mcp.busy === name}
+            onClick={() => void mcp.run(name, 'disable')}
+          >
+            {t('inspector.mcp.disable')}
+          </Button>
+        </>
+      );
       break;
-    case 'settings':
-      title = t('inspector.problem.settings', { file: problem.error.file });
-      detail = problem.error.message;
+    }
+    case 'settings': {
+      const { file, message } = problem.error;
+      title = t('inspector.problem.settings', { file });
+      detail = message;
+      if (file) {
+        actions = (
+          <Button variant="outline" size="sm" onClick={() => openFile(file)}>
+            {t('inspector.openSettings')}
+          </Button>
+        );
+      }
       break;
+    }
     case 'hook':
       title = t('inspector.problem.hook', { name: problem.run.name, count });
       detail = problem.run.message;
@@ -61,9 +153,15 @@ function ProblemLine({ problem, count }: { problem: Problem; count: number }) {
         tool: decision.tool,
         target: target(decision.tool, decision.input),
       });
-      detail = rule
-        ? t('inspector.reason.ruleNamed', { rule: rule.rule })
-        : t(`inspector.reason.${decision.reason}`);
+      detail = reasonText(t, decision, rule);
+      const file = rule?.file;
+      if (file) {
+        actions = (
+          <Button variant="outline" size="sm" onClick={() => openFile(file)}>
+            {t('inspector.openRule')}
+          </Button>
+        );
+      }
       break;
     }
   }
@@ -71,18 +169,15 @@ function ProblemLine({ problem, count }: { problem: Problem; count: number }) {
     <li className={styles.problem}>
       <span className={styles.problemTitle}>{title}</span>
       {detail && <span className={styles.problemDetail}>{detail}</span>}
+      {actions && <span className={styles.problemActions}>{actions}</span>}
     </li>
   );
-}
-
-interface SectionProps {
-  sessionId: string;
-  className?: string;
 }
 
 /** Shown at once and with a border: these need the user (spec 4.4). */
 export function ProblemsSection({ sessionId, className }: SectionProps) {
   const { t } = useTranslation();
+  const mcp = useMcpAction(sessionId);
   const sources = useSessions(
     useShallow((state) => {
       const session = state.sessions[sessionId] ?? emptyTranscript;
@@ -101,135 +196,181 @@ export function ProblemsSection({ sessionId, className }: SectionProps) {
     <section aria-label={t('inspector.problems')} className={className}>
       <ul className={styles.problems}>
         {groupHooks(problems).map(({ problem, count }, index) => (
-          <ProblemLine key={index} problem={problem} count={count} />
+          <ProblemLine key={index} problem={problem} count={count} mcp={mcp} />
         ))}
       </ul>
     </section>
   );
 }
 
-interface CollapsibleProps {
-  title: string;
-  summary: string;
-  className?: string | undefined;
-  children: ReactNode;
+/** Answers and auto mode explain something; blocks already sit in Problems. */
+function isNotable(decision: PermissionDecision): boolean {
+  return decision.reason === 'user' || decision.reason === 'classifier';
 }
 
-/** A one-line summary that opens into details (spec 4.4: quiet while things are fine). */
-function Collapsible({ title, summary, className, children }: CollapsibleProps) {
-  const [open, setOpen] = useState(false);
-  const Chevron = open ? ChevronDown : ChevronRight;
+/** A block by a rule or hook is a problem; the user's own denial is not. */
+function isProblem(decision: PermissionDecision): boolean {
+  return !decision.allowed && decision.reason !== 'user';
+}
+
+interface DecisionRowProps {
+  decision: PermissionDecision;
+  rule: PermissionRule | null;
+}
+
+function DecisionRow({ decision, rule }: DecisionRowProps) {
+  const { t } = useTranslation();
+  const Mark = decision.allowed ? Check : X;
   return (
-    <section aria-label={title} className={className}>
-      <button
-        type="button"
-        className={styles.toggle}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <SectionLabel as="span" trailing={summary}>
-          <Chevron size={12} aria-hidden className={styles.chevron} />
-          {title}
-        </SectionLabel>
-      </button>
-      {open && <div className={styles.body}>{children}</div>}
-    </section>
+    <li className={styles.decision} data-allowed={decision.allowed}>
+      <Mark size={12} aria-hidden className={styles.mark} />
+      <span className={styles.decisionText}>
+        <span className={styles.call}>
+          <span className={styles.tool}>{decision.tool}</span>{' '}
+          {target(decision.tool, decision.input)}
+        </span>
+        <span className={styles.muted}>
+          {reasonText(t, decision, rule)}
+          {decision.sandboxBlocked && ` · ${t('inspector.sandboxBlocked')}`}
+        </span>
+      </span>
+    </li>
   );
 }
 
-function decisionReason(
-  t: (key: string, values?: Record<string, unknown>) => string,
-  decision: PermissionDecision,
-  rule: PermissionRule | null,
-): string {
-  if (decision.reason === 'user')
-    return t(decision.allowed ? 'inspector.reason.userAllowed' : 'inspector.reason.userDenied');
-  if (rule) return t('inspector.reason.ruleNamed', { rule: rule.rule });
-  if (decision.reason === 'rule' && decision.allowed) return t('inspector.reason.ruleOrSafe');
-  return t(`inspector.reason.${decision.reason}`);
+function RuleList({ rules }: { rules: PermissionRule[] }) {
+  const { t } = useTranslation();
+  return (
+    <ul className={styles.rows} aria-label={t('inspector.rulesList')}>
+      {rules.map((rule) => (
+        <li key={`${rule.behavior}:${rule.source}:${rule.rule}`} className={styles.rule}>
+          <span className={styles.behavior} data-behavior={rule.behavior}>
+            {t(`inspector.behavior.${rule.behavior}`)}
+          </span>
+          {rule.file ? (
+            <button
+              type="button"
+              className={styles.ruleLink}
+              title={rule.file}
+              onClick={() => openFile(rule.file ?? '')}
+            >
+              {rule.rule}
+            </button>
+          ) : (
+            <span className={styles.tool}>{rule.rule}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function PermissionsSection({ sessionId, className }: SectionProps) {
   const { t } = useTranslation();
-  const [rulesOpen, setRulesOpen] = useState(false);
+  const [routineOpen, setRoutineOpen] = useState(false);
   const { decisions, rules, mode } = useSessions(
     useShallow((state) => {
       const session = state.sessions[sessionId] ?? emptyTranscript;
       return { decisions: session.decisions, rules: session.rules, mode: session.mode };
     }),
   );
-  const allowed = decisions.filter((item) => item.allowed).length;
-  const blocked = decisions.length - allowed;
-  const summary = [
-    t(`session.mode.${mode}`),
-    t('inspector.permissionsAllowed', { count: allowed }),
-    ...(blocked > 0 ? [t('inspector.permissionsBlocked', { count: blocked })] : []),
-  ].join(' · ');
-  const recent = decisions.slice(-RECENT_DECISIONS).reverse();
-  const RulesChevron = rulesOpen ? ChevronDown : ChevronRight;
+  const notable = decisions.filter(isNotable).slice(-NOTABLE_SHOWN).reverse();
+  const routine = decisions.filter((decision) => !isNotable(decision) && !isProblem(decision));
+  const hasRules = rules !== null && rules.length > 0;
+  const Chevron = routineOpen ? ChevronDown : ChevronRight;
 
   return (
-    <Collapsible title={t('inspector.permissions')} summary={summary} className={className}>
-      {recent.length === 0 ? (
-        <p className={styles.empty}>{t('inspector.noDecisions')}</p>
-      ) : (
+    <section aria-label={t('inspector.permissions')} className={className}>
+      <SectionLabel trailing={t(`session.mode.${mode}`)}>{t('inspector.permissions')}</SectionLabel>
+      {decisions.length === 0 && <p className={styles.empty}>{t('inspector.noDecisions')}</p>}
+      {notable.length > 0 && (
         <ul className={styles.rows} aria-label={t('inspector.decisions')}>
-          {recent.map((decision) => (
-            <li
+          {notable.map((decision) => (
+            <DecisionRow
               key={decision.toolUseId}
-              className={styles.decision}
-              data-allowed={decision.allowed}
-            >
-              <span className={styles.call}>
-                <span className={styles.tool}>{decision.tool}</span>{' '}
-                {target(decision.tool, decision.input)}
-              </span>
-              <span className={styles.muted}>
-                {decisionReason(t, decision, ruleFor(rules, decision))}
-                {decision.sandboxBlocked && ` · ${t('inspector.sandboxBlocked')}`}
-              </span>
-            </li>
+              decision={decision}
+              rule={ruleFor(rules, decision)}
+            />
           ))}
         </ul>
       )}
-      {rules && rules.length > 0 && (
+      {(routine.length > 0 || hasRules) && (
+        <button
+          type="button"
+          className={styles.link}
+          aria-expanded={routineOpen}
+          onClick={() => setRoutineOpen(!routineOpen)}
+        >
+          {t('inspector.routine', { count: routine.length, rules: rules?.length ?? 0 })}
+          <Chevron size={12} aria-hidden />
+        </button>
+      )}
+      {routineOpen && (
         <>
-          <button
-            type="button"
-            className={styles.link}
-            aria-expanded={rulesOpen}
-            onClick={() => setRulesOpen(!rulesOpen)}
-          >
-            <RulesChevron size={12} aria-hidden />
-            {t('inspector.rules', { count: rules.length })}
-          </button>
-          {rulesOpen && (
-            <ul className={styles.rows} aria-label={t('inspector.rulesList')}>
-              {rules.map((rule) => (
-                <li key={`${rule.behavior}:${rule.source}:${rule.rule}`} className={styles.rule}>
-                  <span className={styles.behavior} data-behavior={rule.behavior}>
-                    {t(`inspector.behavior.${rule.behavior}`)}
-                  </span>
-                  <span className={styles.tool}>{rule.rule}</span>
-                  <span className={styles.muted}>{rule.source}</span>
-                </li>
-              ))}
+          {routine.length > 0 && (
+            <ul className={styles.rows} aria-label={t('inspector.routineList')}>
+              {routine
+                .slice()
+                .reverse()
+                .map((decision) => (
+                  <DecisionRow
+                    key={decision.toolUseId}
+                    decision={decision}
+                    rule={ruleFor(rules, decision)}
+                  />
+                ))}
             </ul>
           )}
+          {hasRules && <RuleList rules={rules} />}
         </>
       )}
-    </Collapsible>
+    </section>
   );
 }
 
-function hookStatus(run: HookRun) {
-  if (run.status === 'running') return 'running' as const;
-  return run.status === 'error' ? ('error' as const) : ('done' as const);
+function McpChip({ server, sessionId }: { server: McpServer; sessionId: string }) {
+  const { t } = useTranslation();
+  const mcp = useMcpAction(sessionId);
+  const disabled = server.status === 'disabled';
+  return (
+    <Menu
+      trigger={
+        <button
+          type="button"
+          className={styles.chip}
+          data-status={server.status}
+          title={`${server.name} · ${t(`inspector.mcp.status.${server.status}`)}`}
+          disabled={mcp.busy === server.name}
+        >
+          {shortName(server.name)}
+        </button>
+      }
+    >
+      {server.status === 'failed' && (
+        <MenuItem onSelect={() => void mcp.run(server.name, 'reconnect')}>
+          {t('inspector.mcp.reconnect')}
+        </MenuItem>
+      )}
+      <MenuItem
+        description={t('inspector.mcp.projectWide')}
+        onSelect={() => void mcp.run(server.name, disabled ? 'enable' : 'disable')}
+      >
+        {t(disabled ? 'inspector.mcp.enable' : 'inspector.mcp.disable')}
+      </MenuItem>
+    </Menu>
+  );
+}
+
+/** `UserPromptSubmit ×4 · SessionStart`: what ran, not every run. */
+function hookSummary(runs: HookRun[]): { name: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const run of runs) counts.set(run.name, (counts.get(run.name) ?? 0) + 1);
+  return [...counts].map(([name, count]) => ({ name, count }));
 }
 
 export function ToolsSection({ sessionId, className }: SectionProps) {
   const { t } = useTranslation();
-  const transcript = useSessions(
+  const { mcpServers, skills, hookRuns, sandbox } = useSessions(
     useShallow((state) => {
       const session = state.sessions[sessionId] ?? emptyTranscript;
       return {
@@ -240,103 +381,61 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
       };
     }),
   );
-  // Element by element: unchanged tool items keep their identity between text deltas.
-  const subagents = useSessions(
+  // Element by element: unchanged items keep their identity between text deltas.
+  const skillCalls = useSessions(
     useShallow((state) =>
       (state.sessions[sessionId]?.items ?? []).flatMap((item) =>
-        item.kind === 'tool' && SUBAGENT_TOOLS.has(item.name) ? [item] : [],
+        item.kind === 'tool' && item.name === SKILL_TOOL ? [item] : [],
       ),
     ),
   );
-  const servers = transcript.mcpServers ?? [];
-  const skills = transcript.skills ?? [];
-  const hooks = transcript.hookRuns.slice(-RECENT_HOOKS).reverse();
-  const connected = servers.filter((server) => server.status === 'connected').length;
-  const summary = [
-    t('inspector.tools.mcpSummary', { connected, total: servers.length }),
-    t('inspector.tools.skillsSummary', { count: skills.length }),
-    t('inspector.tools.hooksSummary', { count: transcript.hookRuns.length }),
-    t('inspector.tools.subagentsSummary', { count: subagents.length }),
-    ...(transcript.sandbox === null
-      ? []
-      : [t(transcript.sandbox ? 'inspector.tools.sandboxOn' : 'inspector.tools.sandboxOff')]),
-  ].join(' · ');
+  const usedSkills = [
+    ...new Set(
+      skillCalls.map((item) => {
+        const input = item.input as { skill?: unknown } | null;
+        return typeof input?.skill === 'string' ? input.skill : target(item.name, item.input);
+      }),
+    ),
+  ];
+  const servers = mcpServers ?? [];
+  const hooks = hookSummary(hookRuns);
+  const available = skills?.length ?? 0;
 
   return (
-    <Collapsible title={t('inspector.tools.title')} summary={summary} className={className}>
-      <h4 className={styles.subhead}>{t('inspector.tools.mcp')}</h4>
-      {servers.length === 0 ? (
-        <p className={styles.empty}>{t('inspector.tools.none')}</p>
-      ) : (
-        <ul className={styles.rows} aria-label={t('inspector.tools.mcp')}>
-          {servers.map((server) => (
-            <li key={server.name} className={styles.status}>
-              <StatusDot
-                status={
-                  server.status === 'connected'
-                    ? 'done'
-                    : server.status === 'failed'
-                      ? 'error'
-                      : 'waiting'
-                }
-              />
-              <span className={styles.tool}>{server.name}</span>
-              <span className={styles.muted}>
-                {t(`inspector.tools.mcpStatus.${server.status}`)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <h4 className={styles.subhead}>{t('inspector.tools.skills')}</h4>
-      <p className={skills.length === 0 ? styles.empty : styles.inline}>
-        {skills.length === 0 ? t('inspector.tools.none') : skills.join(', ')}
-      </p>
-      <h4 className={styles.subhead}>{t('inspector.tools.hooks')}</h4>
-      {hooks.length === 0 ? (
-        <p className={styles.empty}>{t('inspector.tools.none')}</p>
-      ) : (
-        <ul className={styles.rows} aria-label={t('inspector.tools.hooks')}>
-          {hooks.map((run) => (
-            <li key={run.id} className={styles.status}>
-              <StatusDot status={hookStatus(run)} />
-              <span className={styles.tool}>{run.name}</span>
-              {run.exitCode !== undefined && run.exitCode !== 0 && (
-                <span className={styles.muted}>
-                  {t('inspector.tools.exitCode', { code: run.exitCode })}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      <h4 className={styles.subhead}>{t('inspector.tools.subagents')}</h4>
-      {subagents.length === 0 ? (
-        <p className={styles.empty}>{t('inspector.tools.none')}</p>
-      ) : (
-        <ul className={styles.rows} aria-label={t('inspector.tools.subagents')}>
-          {subagents.map((item) => (
-            <li key={item.id} className={styles.status}>
-              <StatusDot
-                status={item.output === null ? 'running' : item.isError ? 'error' : 'done'}
-              />
-              <span>{target(item.name, item.input)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {transcript.sandbox !== null && (
-        <>
-          <h4 className={styles.subhead}>{t('inspector.tools.sandbox')}</h4>
-          <p className={styles.inline}>
-            {t(
-              transcript.sandbox
-                ? 'inspector.tools.sandboxOnLong'
-                : 'inspector.tools.sandboxOffLong',
-            )}
-          </p>
-        </>
-      )}
-    </Collapsible>
+    <section aria-label={t('inspector.tools.title')} className={className}>
+      <SectionLabel>{t('inspector.tools.title')}</SectionLabel>
+      <dl className={styles.grid}>
+        <dt>{t('inspector.tools.mcp')}</dt>
+        <dd>
+          {servers.length === 0
+            ? t('inspector.tools.none')
+            : servers.map((server) => (
+                <McpChip key={server.name} server={server} sessionId={sessionId} />
+              ))}
+        </dd>
+        <dt>{t('inspector.tools.skills')}</dt>
+        <dd>
+          {usedSkills.length > 0
+            ? t('inspector.tools.skillsUsed', { names: usedSkills.join(', '), available })
+            : t('inspector.tools.skillsAvailable', { count: available })}
+        </dd>
+        <dt>{t('inspector.tools.hooks')}</dt>
+        <dd>
+          {hooks.length === 0
+            ? t('inspector.tools.none')
+            : hooks
+                .map(({ name, count }) =>
+                  count > 1 ? t('inspector.tools.hookCount', { name, count }) : name,
+                )
+                .join(' · ')}
+        </dd>
+        {sandbox !== null && (
+          <>
+            <dt>{t('inspector.tools.sandbox')}</dt>
+            <dd>{t(sandbox ? 'inspector.tools.sandboxOn' : 'inspector.tools.sandboxOff')}</dd>
+          </>
+        )}
+      </dl>
+    </section>
   );
 }

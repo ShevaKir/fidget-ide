@@ -29,6 +29,7 @@ import {
   deleteSession,
   interruptSession,
   loadSession,
+  mcpAction,
   readAgentFile,
   remember,
   respondToRequest,
@@ -223,6 +224,14 @@ export function registerIpc(): void {
   );
   handle(IpcChannel.DeleteMemory, (event, file: unknown) =>
     deleteMemoryFile(event.sender, filePathSchema.parse(file)),
+  );
+  handle(IpcChannel.McpAction, (event, sessionId: unknown, server: unknown, action: unknown) =>
+    mcpAction(
+      event.sender,
+      sessionIdSchema.parse(sessionId),
+      z.string().min(1).max(200).parse(server),
+      z.enum(['reconnect', 'disable', 'enable']).parse(action),
+    ),
   );
   handle(IpcChannel.RevealAgentFile, (event, file: unknown) =>
     revealAgentFile(event.sender, filePathSchema.parse(file)),

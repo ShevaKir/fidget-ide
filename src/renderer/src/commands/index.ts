@@ -100,6 +100,16 @@ commands.register({
 });
 
 commands.register({
+  id: 'mcp.action',
+  params: z.object({
+    id: z.string(),
+    server: z.string(),
+    action: z.enum(['reconnect', 'disable', 'enable']),
+  }),
+  run: ({ id, server, action }) => window.fidget.mcpAction(id, server, action),
+});
+
+commands.register({
   id: 'file.save',
   params: filePath.extend({ text: z.string() }),
   run: ({ path, text }) => window.fidget.writeAgentFile(path, text),

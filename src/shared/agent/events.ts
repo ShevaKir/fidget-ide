@@ -101,9 +101,10 @@ export interface MemoryEntry {
 
 /**
  * `rule`: an allow or deny rule, or the CLI's own list of safe commands; the two look the same.
+ * `mode`: the permission mode allows it, such as reading project files in Ask mode.
  * `classifier`: auto mode decided. `user`: the user answered a request. `hook`: a hook blocked it.
  */
-export type PermissionReason = 'rule' | 'classifier' | 'user' | 'hook' | 'other';
+export type PermissionReason = 'rule' | 'mode' | 'classifier' | 'user' | 'hook' | 'other';
 
 export interface PermissionDecision {
   toolUseId: string;
@@ -120,9 +121,14 @@ export interface PermissionRule {
   rule: string;
   /** Where the CLI found it, such as `projectSettings` or `flagSettings`. */
   source: string;
+  /** The settings file that holds it; none for flags and managed policy. */
+  file?: string;
 }
 
-export type McpServerStatus = 'connected' | 'failed' | 'pending' | 'needs-auth' | 'other';
+export type McpAction = 'reconnect' | 'disable' | 'enable';
+
+export type McpServerStatus =
+  'connected' | 'failed' | 'pending' | 'needs-auth' | 'disabled' | 'other';
 
 export interface McpServer {
   name: string;

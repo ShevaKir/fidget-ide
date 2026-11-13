@@ -27,6 +27,7 @@ import {
   parseInstructionFiles,
   parseMemoryFolder,
 } from './memory';
+import { settingsFileFor } from './settings-files';
 import { ClaudeNormalizer, type PendingRequest } from './normalizer';
 
 const BASE_ARGS = [
@@ -168,9 +169,9 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     return requestId;
   }
 
-  function query(subtype: string): Promise<unknown> {
+  function query(subtype: string, fields: Record<string, unknown> = {}): Promise<unknown> {
     return new Promise((resolve, reject) => {
-      const requestId = control({ subtype });
+      const requestId = control({ subtype, ...fields });
       const timer = setTimeout(() => {
         queries.delete(requestId);
         reject(new Error('No answer from the CLI'));
@@ -321,7 +322,13 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     ]);
     if (stopped) return;
     if (servers) onEvent({ type: 'mcp_changed', servers });
-    if (rules) onEvent({ type: 'permission_rules', rules });
+    if (rules) {
+      const withFiles = rules.map((rule) => {
+        const file = settingsFileFor(rule.source, cwd);
+        return file ? { ...rule, file } : rule;
+      });
+      onEvent({ type: 'permission_rules', rules: withFiles });
+    }
   }
 
   function kill(): void {
@@ -402,6 +409,14 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
       void refreshModelSource();
     },
     remember: (text) => changeMemory((folder) => addMemory(folder, text)),
+    async mcpAction(server, action) {
+      try {
+        if (action === 'reconnect') await query('mcp_reconnect', { serverName: server });
+        else await query('mcp_toggle', { serverName: server, enabled: action === 'enable' });
+      } finally {
+        await refreshTools();
+      }
+    },
     refreshInspector() {
       inspector.request();
       void refreshMemory();

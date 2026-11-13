@@ -327,27 +327,44 @@ test.describe('problems, permissions and tools', () => {
     await app.close();
   });
 
-  test('explains each decision and lists the tools', async () => {
+  test('keeps routine decisions in a counter and opens the rule', async () => {
     const { app, page } = await open('problems');
     await send(page, 'go');
     const permissions = inspector(page).getByRole('region', { name: 'Permissions' });
-    await expect(permissions).toContainText('Ask · 1 allowed · 1 blocked');
-    await permissions.getByRole('button', { name: /Permissions/ }).click();
-    const decisions = permissions.getByRole('list', { name: 'Decisions' });
-    await expect(decisions.getByRole('listitem')).toHaveText([
-      /Bash rm a\.txt\s*rule Bash\(rm:\*\)/,
-      /Bash ls\s*rule Bash\(ls:\*\)/,
-    ]);
-    await permissions.getByRole('button', { name: '2 rules' }).click();
+    await expect(permissions.getByRole('list', { name: 'Decisions' })).toBeHidden();
+    const routine = permissions.getByRole('button', { name: /^Without asking/ });
+    await expect(routine).toHaveText('Without asking: 1 · 2 rules');
+    await routine.click();
+    await expect(permissions.getByRole('list', { name: 'Allowed without asking' })).toContainText(
+      'Bash ls',
+    );
     await expect(permissions.getByRole('list', { name: 'Permission rules' })).toContainText(
-      'denyBash(rm:*)projectSettings',
+      'denyBash(rm:*)',
     );
 
+    await problems(page).getByRole('button', { name: 'Open rule' }).click();
+    await expect(page.getByRole('textbox', { name: 'Text of settings.json' })).toBeVisible();
+    await app.close();
+  });
+
+  test('lists tools in short lines and acts on MCP servers', async () => {
+    const { app, page } = await open('problems');
+    await send(page, 'go');
     const tools = inspector(page).getByRole('region', { name: 'Tools' });
-    await expect(tools).toContainText('MCP 1/2 · Skills 1 · Hooks 1 · Subagents 0 · Sandbox on');
-    await tools.getByRole('button', { name: /^Tools/ }).click();
-    await expect(tools.getByRole('list', { name: 'MCP servers' })).toContainText('brokenerror');
-    await expect(tools).toContainText('review-skill');
+    await expect(tools).toContainText('MCPdocsbroken');
+    await expect(tools).toContainText('Skills1 available, none used');
+    await expect(tools).toContainText('HooksPreToolUse:Bash');
+    await expect(tools).toContainText('Sandboxon');
+
+    await tools.getByRole('button', { name: 'docs' }).click();
+    await page.getByRole('menuitem', { name: /Disable for the project/ }).click();
+    await expect(tools.getByRole('button', { name: 'docs' })).toHaveAttribute(
+      'data-status',
+      'disabled',
+    );
+
+    await problems(page).getByRole('button', { name: 'Reconnect' }).click();
+    await expect(problems(page)).toContainText('ENOENT: still missing');
     await app.close();
   });
 });

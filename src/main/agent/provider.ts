@@ -1,5 +1,10 @@
 import type { AgentCapabilities } from '../../shared/agent/capabilities';
-import type { AgentEvent, PermissionMode, RequestResponse } from '../../shared/agent/events';
+import type {
+  AgentEvent,
+  McpAction,
+  PermissionMode,
+  RequestResponse,
+} from '../../shared/agent/events';
 import type { ClaudeInstall, ImageAttachment } from '../../shared/ipc';
 
 export interface SessionOptions {
@@ -22,6 +27,7 @@ export interface SessionHandle {
   setModel(model: string | null): void;
   /** Needs a running session: it knows where the agent keeps memory. */
   remember(text: string): Promise<void>;
+  mcpAction(server: string, action: McpAction): Promise<void>;
   /** Rereads instructions and memory after Fidget changed them. */
   refreshInspector(): void;
   stop(): void;

@@ -241,6 +241,7 @@ export function parsePermissionRules(raw: unknown): PermissionRule[] {
 }
 
 export function toMcpStatus(status: string): McpServerStatus {
+  if (status === 'disabled') return 'disabled';
   return status === 'connected' ||
     status === 'failed' ||
     status === 'pending' ||

@@ -234,6 +234,7 @@ const HOOK_MESSAGE_CHARS = 300;
 
 function toReason(reasonType: string | undefined): PermissionReason {
   if (reasonType === 'classifier') return 'classifier';
+  if (reasonType === 'mode') return 'mode';
   if (reasonType === 'hook') return 'hook';
   // `other` with a config source covers allow rules and the CLI's built-in safe commands.
   if (reasonType === 'rule' || reasonType === 'other' || reasonType === 'subcommandResults') {

@@ -183,45 +183,49 @@
       "userAllowed": "ви дозволили",
       "userDenied": "ви заборонили",
       "hook": "hook",
-      "other": "рішення CLI"
+      "other": "рішення CLI",
+      "mode": "дозволено режимом"
     },
     "permissions": "Права",
-    "permissionsAllowed": "дозволено {count}",
-    "permissionsBlocked": "заблоковано {count}",
     "noDecisions": "Інструменти ще не викликались.",
     "decisions": "Рішення",
     "sandboxBlocked": "пісочниця щось зупинила",
-    "rules": "{count, plural, one {# правило} few {# правила} many {# правил} other {# правила}}",
     "rulesList": "Правила дозволів",
     "behavior": {
       "allow": "дозволити",
       "deny": "заборонити",
       "ask": "питати"
     },
-    "tools": {
-      "title": "Інструменти",
-      "mcpSummary": "MCP {connected}/{total}",
-      "skillsSummary": "Skills {count}",
-      "hooksSummary": "Hooks {count}",
-      "subagentsSummary": "Субагенти {count}",
-      "sandboxOn": "Пісочниця увімк.",
-      "sandboxOff": "Пісочниця вимк.",
-      "mcp": "MCP-сервери",
-      "skills": "Skills",
-      "hooks": "Запуски hooks",
-      "subagents": "Субагенти",
-      "sandbox": "Пісочниця",
-      "none": "Немає.",
-      "mcpStatus": {
+    "openRule": "Відкрити правило",
+    "openSettings": "Відкрити файл",
+    "routine": "Без питань: {count} · {rules, plural, one {# правило} few {# правила} many {# правил} other {# правила}}",
+    "routineList": "Дозволено без питань",
+    "mcp": {
+      "reconnect": "Перепідключити",
+      "disable": "Вимкнути для проєкту",
+      "enable": "Увімкнути для проєкту",
+      "projectWide": "Як /mcp у терміналі: діє і в наступних сесіях",
+      "status": {
         "connected": "підключено",
         "failed": "помилка",
         "pending": "підключається",
         "needs-auth": "потрібен вхід",
+        "disabled": "вимкнено",
         "other": "невідомо"
-      },
-      "exitCode": "код {code}",
-      "sandboxOnLong": "Команди Bash виконуються в пісочниці: доступ до файлів і мережі обмежено.",
-      "sandboxOffLong": "Команди Bash виконуються без пісочниці."
+      }
+    },
+    "tools": {
+      "title": "Інструменти",
+      "mcp": "MCP",
+      "skills": "Skills",
+      "hooks": "Hooks",
+      "sandbox": "Пісочниця",
+      "none": "немає",
+      "skillsUsed": "використано: {names} · з {available}",
+      "skillsAvailable": "{count} доступно, не використовувались",
+      "hookCount": "{name} ×{count}",
+      "sandboxOn": "увімкнена",
+      "sandboxOff": "вимкнена"
     }
   },
   "toolWindow": {

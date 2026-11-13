@@ -42,6 +42,8 @@ const api: FidgetApi = {
   readAgentFile: (path) => ipcRenderer.invoke(IpcChannel.ReadAgentFile, path),
   writeAgentFile: (path, text) => ipcRenderer.invoke(IpcChannel.WriteAgentFile, path, text),
   deleteMemory: (path) => ipcRenderer.invoke(IpcChannel.DeleteMemory, path),
+  mcpAction: (sessionId, server, action) =>
+    ipcRenderer.invoke(IpcChannel.McpAction, sessionId, server, action),
   revealAgentFile: (path) => ipcRenderer.invoke(IpcChannel.RevealAgentFile, path),
   remember: (sessionId, text) => ipcRenderer.invoke(IpcChannel.Remember, sessionId, text),
   openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),

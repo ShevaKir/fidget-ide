@@ -135,6 +135,8 @@ function contextAnswer() {
   };
 }
 
+const disabledServers = new Set();
+
 const queryAnswers = {
   get_context_usage: contextAnswer,
   get_usage: () => ({
@@ -161,11 +163,16 @@ const queryAnswers = {
     mcpServers:
       mode === 'problems'
         ? [
-            { name: 'docs', status: 'connected' },
+            { name: 'docs', status: disabledServers.has('docs') ? 'disabled' : 'connected' },
             { name: 'broken', status: 'failed', error: 'ENOENT: no such file or directory' },
           ]
         : [],
   }),
+  mcp_toggle: (request) => {
+    if (request.enabled) disabledServers.delete(request.serverName);
+    else disabledServers.add(request.serverName);
+    return {};
+  },
   list_permission_rules: () => ({
     state: {
       rules:
@@ -205,6 +212,18 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   if (message.type === 'control_request') {
     const { subtype } = message.request;
     const answer = queryAnswers[subtype];
+    // Like the real CLI: a server that cannot start fails to reconnect with the same error.
+    if (subtype === 'mcp_reconnect') {
+      emit({
+        type: 'control_response',
+        response: {
+          request_id: message.request_id,
+          subtype: 'error',
+          error: 'ENOENT: still missing',
+        },
+      });
+      return;
+    }
     const failing = mode === 'broken-queries' && answer;
     emit({
       type: 'control_response',
@@ -212,7 +231,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
         request_id: message.request_id,
         subtype: failing ? 'error' : 'success',
         ...(failing ? { error: 'Unknown request' } : {}),
-        ...(answer && !failing ? { response: answer() } : {}),
+        ...(answer && !failing ? { response: answer(message.request) } : {}),
       },
     });
     if (subtype === 'set_permission_mode') {

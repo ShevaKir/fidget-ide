@@ -183,45 +183,49 @@
       "userAllowed": "you allowed it",
       "userDenied": "you denied it",
       "hook": "hook",
-      "other": "decided by the CLI"
+      "other": "decided by the CLI",
+      "mode": "allowed by the mode"
     },
     "permissions": "Permissions",
-    "permissionsAllowed": "{count} allowed",
-    "permissionsBlocked": "{count} blocked",
     "noDecisions": "No tool calls yet.",
     "decisions": "Decisions",
     "sandboxBlocked": "the sandbox stopped part of it",
-    "rules": "{count, plural, one {# rule} other {# rules}}",
     "rulesList": "Permission rules",
     "behavior": {
       "allow": "allow",
       "deny": "deny",
       "ask": "ask"
     },
-    "tools": {
-      "title": "Tools",
-      "mcpSummary": "MCP {connected}/{total}",
-      "skillsSummary": "Skills {count}",
-      "hooksSummary": "Hooks {count}",
-      "subagentsSummary": "Subagents {count}",
-      "sandboxOn": "Sandbox on",
-      "sandboxOff": "Sandbox off",
-      "mcp": "MCP servers",
-      "skills": "Skills",
-      "hooks": "Hook runs",
-      "subagents": "Subagents",
-      "sandbox": "Sandbox",
-      "none": "None.",
-      "mcpStatus": {
+    "openRule": "Open rule",
+    "openSettings": "Open file",
+    "routine": "Without asking: {count} · {rules, plural, one {# rule} other {# rules}}",
+    "routineList": "Allowed without asking",
+    "mcp": {
+      "reconnect": "Reconnect",
+      "disable": "Disable for the project",
+      "enable": "Enable for the project",
+      "projectWide": "Like /mcp in the terminal: stays for the next sessions",
+      "status": {
         "connected": "connected",
         "failed": "error",
         "pending": "connecting",
         "needs-auth": "needs sign-in",
+        "disabled": "disabled",
         "other": "unknown"
-      },
-      "exitCode": "exit {code}",
-      "sandboxOnLong": "Bash commands run in the sandbox: file and network access is limited.",
-      "sandboxOffLong": "Bash commands run without the sandbox."
+      }
+    },
+    "tools": {
+      "title": "Tools",
+      "mcp": "MCP",
+      "skills": "Skills",
+      "hooks": "Hooks",
+      "sandbox": "Sandbox",
+      "none": "none",
+      "skillsUsed": "used: {names} · of {available}",
+      "skillsAvailable": "{count} available, none used",
+      "hookCount": "{name} ×{count}",
+      "sandboxOn": "on",
+      "sandboxOff": "off"
     }
   },
   "toolWindow": {

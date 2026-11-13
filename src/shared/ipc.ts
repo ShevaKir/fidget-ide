@@ -2,6 +2,7 @@ import type { AgentCapabilities } from './agent/capabilities';
 import type {
   AgentEvent,
   InstructionFile,
+  McpAction,
   PermissionMode,
   RateLimitWindow,
   RequestResponse,
@@ -36,6 +37,7 @@ export const IpcChannel = {
   ReadAgentFile: 'agent:read-file',
   WriteAgentFile: 'agent:write-file',
   DeleteMemory: 'agent:delete-memory',
+  McpAction: 'agent:mcp-action',
   RevealAgentFile: 'agent:reveal-file',
   Remember: 'agent:remember',
   OpenExternal: 'app:open-external',
@@ -92,7 +94,7 @@ export interface SessionEvent {
   event: AgentEvent;
 }
 
-export type AgentFileKind = 'instructions' | 'memory';
+export type AgentFileKind = 'instructions' | 'memory' | 'settings';
 
 export interface AgentFile {
   kind: AgentFileKind;
@@ -146,6 +148,8 @@ export interface FidgetApi {
   readAgentFile(path: string): Promise<AgentFile>;
   writeAgentFile(path: string, text: string): Promise<void>;
   deleteMemory(path: string): Promise<void>;
+  /** Reconnect, or disable and enable for the project through the CLI (`/mcp` does the same). */
+  mcpAction(sessionId: string, server: string, action: McpAction): Promise<void>;
   /** Shows the file in Finder, Explorer or the file manager. */
   revealAgentFile(path: string): Promise<void>;
   remember(sessionId: string, text: string): Promise<void>;
