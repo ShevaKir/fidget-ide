@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import type { ContextUsage, ModelSource } from '../../../shared/agent/events';
+import {
+  rateLimitWindowIds,
+  type ContextUsage,
+  type ModelSource,
+  type RateLimitWindow,
+} from '../../../shared/agent/events';
 
 /** Answer to a `control_request`. The format is internal to the CLI (D-069). */
 export const controlAnswer = z.object({
@@ -57,10 +62,33 @@ export function parseContextUsage(raw: unknown): ContextUsage {
   };
 }
 
-const usageResponse = z.object({ session: z.object({ total_cost_usd: z.number() }) });
+const usageLimit = z.object({
+  utilization: z.number().nullable().optional(),
+  resets_at: z.string().nullable().optional(),
+});
+const usageResponse = z.object({
+  session: z.object({ total_cost_usd: z.number() }),
+  rate_limits: z.record(z.string(), usageLimit.nullable()).nullable().optional(),
+});
 
-export function parseCost(raw: unknown): number {
-  return usageResponse.parse(raw).session.total_cost_usd;
+export interface UsageAnswer {
+  costUsd: number;
+  limits: RateLimitWindow[];
+}
+
+/** `get_usage` gives limits in percent, unlike `rate_limit_event`. */
+export function parseUsage(raw: unknown): UsageAnswer {
+  const { session, rate_limits: limits } = usageResponse.parse(raw);
+  const windows = rateLimitWindowIds.flatMap((id): RateLimitWindow[] => {
+    const window = limits?.[id];
+    if (typeof window?.utilization !== 'number') return [];
+    return [{ id, percent: clampPercent(window.utilization), resetsAt: window.resets_at ?? null }];
+  });
+  return { costUsd: session.total_cost_usd, limits: windows };
+}
+
+export function clampPercent(value: number): number {
+  return Math.min(100, Math.max(0, Math.round(value)));
 }
 
 const planResponse = z.object({ exists: z.boolean(), content: z.string().optional() });

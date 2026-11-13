@@ -833,3 +833,29 @@ test.describe('prompt', () => {
     await app.close();
   });
 });
+
+test.describe('activity line', () => {
+  const activity = (page: Page) => page.getByRole('status');
+
+  test('says what the agent is doing and how long it has been working', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'working' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await expect(activity(page)).toBeHidden();
+    await send(page, 'long task');
+
+    await expect(activity(page)).toContainText('Running sleep 60');
+    await expect(activity(page)).toContainText(/\d+ s/);
+    await expect(activity(page)).toContainText(/[1-9] s/, { timeout: 5_000 });
+    await app.close();
+  });
+
+  test('turns amber while waiting for an answer and disappears at the end', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'permission' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await send(page, 'make a folder');
+    await expect(activity(page)).toContainText('Waiting for you');
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect(activity(page)).toBeHidden();
+    await app.close();
+  });
+});

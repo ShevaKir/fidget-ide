@@ -1,5 +1,6 @@
 import Store from 'electron-store';
 import type { Language } from '../shared/i18n';
+import type { AgentState } from '../shared/ipc';
 import type { Layout } from '../shared/layout';
 import type { RecentEntry } from './projects/recents';
 
@@ -13,6 +14,7 @@ interface Settings {
   language?: Language;
   recents: RecentEntry[];
   projects: Record<string, ProjectRecord>;
+  agent?: AgentState;
 }
 
 // Project keys are file paths, which may contain dots.
@@ -31,6 +33,14 @@ export const settings = {
   setLanguage: (language: Language) => store.set('language', language),
   getRecents: () => store.get('recents'),
   setRecents: (recents: RecentEntry[]) => store.set('recents', recents),
+  getAgentState: (): AgentState | undefined => {
+    const saved = store.get('agent');
+    // Written by an older version without some fields: start over.
+    return saved && Array.isArray(saved.limits) && Array.isArray(saved.globalInstructions)
+      ? saved
+      : undefined;
+  },
+  saveAgentState: (state: AgentState) => store.set('agent', state),
   getProject: (path: string): ProjectRecord => store.get('projects')[path] ?? {},
   trustProject: (path: string) => updateProject(path, { trusted: true }),
   saveLayout: (path: string, layout: Layout) => updateProject(path, { layout }),

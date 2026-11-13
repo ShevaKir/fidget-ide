@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Language } from '../shared/i18n';
-import { IpcChannel, type FidgetApi, type SessionEvent } from '../shared/ipc';
+import { IpcChannel, type AgentState, type FidgetApi, type SessionEvent } from '../shared/ipc';
 
 const api: FidgetApi = {
   getContext: () => ipcRenderer.invoke(IpcChannel.GetContext),
@@ -32,10 +32,17 @@ const api: FidgetApi = {
     ipcRenderer.on(IpcChannel.AgentEvent, handler);
     return () => ipcRenderer.off(IpcChannel.AgentEvent, handler);
   },
+  getAgentState: () => ipcRenderer.invoke(IpcChannel.GetAgentState),
+  onAgentStateChanged: (listener) => {
+    const handler = (_event: unknown, state: AgentState) => listener(state);
+    ipcRenderer.on(IpcChannel.AgentStateChanged, handler);
+    return () => ipcRenderer.off(IpcChannel.AgentStateChanged, handler);
+  },
   interruptAgent: (sessionId) => ipcRenderer.send(IpcChannel.InterruptAgent, sessionId),
   readAgentFile: (path) => ipcRenderer.invoke(IpcChannel.ReadAgentFile, path),
   writeAgentFile: (path, text) => ipcRenderer.invoke(IpcChannel.WriteAgentFile, path, text),
   deleteMemory: (path) => ipcRenderer.invoke(IpcChannel.DeleteMemory, path),
+  revealAgentFile: (path) => ipcRenderer.invoke(IpcChannel.RevealAgentFile, path),
   remember: (sessionId, text) => ipcRenderer.invoke(IpcChannel.Remember, sessionId, text),
   openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
   setLanguage: (language) => ipcRenderer.invoke(IpcChannel.SetLanguage, language),

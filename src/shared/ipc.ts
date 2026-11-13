@@ -1,5 +1,11 @@
 import type { AgentCapabilities } from './agent/capabilities';
-import type { AgentEvent, PermissionMode, RequestResponse } from './agent/events';
+import type {
+  AgentEvent,
+  InstructionFile,
+  PermissionMode,
+  RateLimitWindow,
+  RequestResponse,
+} from './agent/events';
 import type { Transcript } from './agent/transcript';
 import type { Language } from './i18n';
 import type { Layout } from './layout';
@@ -30,9 +36,12 @@ export const IpcChannel = {
   ReadAgentFile: 'agent:read-file',
   WriteAgentFile: 'agent:write-file',
   DeleteMemory: 'agent:delete-memory',
+  RevealAgentFile: 'agent:reveal-file',
   Remember: 'agent:remember',
   OpenExternal: 'app:open-external',
   AgentEvent: 'agent:event',
+  GetAgentState: 'agent:get-state',
+  AgentStateChanged: 'agent:state-changed',
   SetLanguage: 'settings:set-language',
   LanguageChanged: 'settings:language-changed',
 } as const;
@@ -88,6 +97,16 @@ export type AgentFileKind = 'instructions' | 'memory';
 export interface AgentFile {
   kind: AgentFileKind;
   text: string;
+  /** The path for display, with the home folder shortened to `~`. */
+  displayPath: string;
+}
+
+/** Agent-wide state: limits and global instructions, kept in main between sessions. */
+export interface AgentState {
+  limits: RateLimitWindow[];
+  /** When the CLI last reported limits, ISO time. */
+  limitsUpdatedAt: string | null;
+  globalInstructions: InstructionFile[];
 }
 
 export interface ClaudeInstall {
@@ -127,9 +146,14 @@ export interface FidgetApi {
   readAgentFile(path: string): Promise<AgentFile>;
   writeAgentFile(path: string, text: string): Promise<void>;
   deleteMemory(path: string): Promise<void>;
+  /** Shows the file in Finder, Explorer or the file manager. */
+  revealAgentFile(path: string): Promise<void>;
   remember(sessionId: string, text: string): Promise<void>;
   openExternal(url: string): void;
   onAgentEvent(listener: (event: SessionEvent) => void): () => void;
+  /** Also lets this window open the global instruction files. */
+  getAgentState(): Promise<AgentState>;
+  onAgentStateChanged(listener: (state: AgentState) => void): () => void;
   setLanguage(language: Language): Promise<void>;
   onLanguageChanged(listener: (language: Language) => void): () => void;
 }

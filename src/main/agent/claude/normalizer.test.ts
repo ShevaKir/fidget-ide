@@ -27,6 +27,27 @@ describe('ClaudeNormalizer on recorded sessions', () => {
     expect(transcript.items.at(-1)).toMatchObject({ text: expect.stringMatching(/pong/i) });
   });
 
+  it('reads both limit windows from rate_limit_event', () => {
+    const limits = eventsFrom('simple-partial').find((event) => event.type === 'rate_limits');
+    expect(limits).toEqual({
+      type: 'rate_limits',
+      windows: [
+        { id: 'five_hour', percent: 8, resetsAt: new Date(1793967600 * 1000).toISOString() },
+        { id: 'seven_day', percent: 61, resetsAt: new Date(1794355200 * 1000).toISOString() },
+      ],
+    });
+  });
+
+  it('reads one window when the event has no unified windows', () => {
+    const events = new ClaudeNormalizer().normalize({
+      type: 'rate_limit_event',
+      rate_limit_info: { rateLimitType: 'five_hour', utilization: 0.856, resetsAt: null },
+    });
+    expect(events).toEqual([
+      { type: 'rate_limits', windows: [{ id: 'five_hour', percent: 86, resetsAt: null }] },
+    ]);
+  });
+
   it('reports one session across several turns', () => {
     const events = eventsFrom('multi-turn-allow');
     const started = events.filter((event) => event.type === 'session_started');

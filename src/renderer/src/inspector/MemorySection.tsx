@@ -65,7 +65,7 @@ function SavedCard({ sessionId, entry }: { sessionId: string; entry: MemoryEntry
   );
 }
 
-function InstructionList({ files }: { files: InstructionFile[] }) {
+export function InstructionList({ files }: { files: InstructionFile[] }) {
   const { t, i18n } = useTranslation();
   if (files.length === 0) return <p className={styles.empty}>{t('inspector.noInstructions')}</p>;
   return (

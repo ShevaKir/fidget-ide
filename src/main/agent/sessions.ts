@@ -1,4 +1,4 @@
-import { app, type WebContents } from 'electron';
+import { app, shell, type WebContents } from 'electron';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,7 +11,9 @@ import {
   type SessionConfig,
   type SessionSummary,
 } from '../../shared/ipc';
+import { shortenHome } from '../env/shorten-home';
 import { settings } from '../settings';
+import { agentState } from './agent-state';
 import { findProjectFolder, listSessions, loadTranscript } from './claude/history';
 import { deleteMemory } from './claude/memory';
 import { claudeProvider } from './claude/provider';
@@ -42,7 +44,9 @@ function rememberEditable(contents: WebContents, event: AgentEvent): void {
 }
 
 function editableKind(contents: WebContents, file: string): AgentFileKind {
-  const kind = editable.get(contents)?.get(file);
+  const kind =
+    editable.get(contents)?.get(file) ??
+    (agentState.isGlobalInstruction(file) ? 'instructions' : undefined);
   if (!kind) throw new Error('This file was not reported by a session');
   return kind;
 }
@@ -69,6 +73,11 @@ async function startSession(
     mode: config.mode,
     model: config.model,
     onEvent: (event) => {
+      if (event.type === 'rate_limits') {
+        agentState.updateLimits(event.windows);
+        return;
+      }
+      if (event.type === 'instructions_changed') agentState.updateInstructions(event.files);
       rememberEditable(contents, event);
       if (!contents.isDestroyed()) {
         contents.send(IpcChannel.AgentEvent, { sessionId, event });
@@ -150,7 +159,12 @@ export async function readAgentFile(contents: WebContents, file: string): Promis
   const kind = editableKind(contents, file);
   // A deleted file opens empty and is created again on save.
   const text = existsSync(file) ? await readFile(file, 'utf8') : '';
-  return { kind, text };
+  return { kind, text, displayPath: shortenHome(file, app.getPath('home')) };
+}
+
+export function revealAgentFile(contents: WebContents, file: string): void {
+  editableKind(contents, file);
+  shell.showItemInFolder(file);
 }
 
 export async function writeAgentFile(

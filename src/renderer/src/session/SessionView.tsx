@@ -6,6 +6,7 @@ import { useSessions } from '../store/session';
 import { StatusDot } from '../ui';
 import { Markdown } from './Markdown';
 import { PermissionCard } from './PermissionCard';
+import { ActivityLine } from './ActivityLine';
 import { PromptBox } from './PromptBox';
 import { QuestionCard } from './QuestionCard';
 import styles from './SessionView.module.css';
@@ -143,6 +144,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           </div>
         )}
       </div>
+      <ActivityLine sessionId={sessionId} />
       <PromptBox
         key={sessionId}
         sessionId={sessionId}

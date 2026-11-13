@@ -26,6 +26,14 @@ commands.register({
 });
 
 commands.register({
+  id: 'toolWindow.show',
+  params: z.object({ side, id: z.string() }),
+  run: ({ side, id }) => {
+    if (!layout().openTools[side].includes(id)) layout().toggleTool(side, id);
+  },
+});
+
+commands.register({
   id: 'tab.activate',
   params: z.object({ id: z.string() }),
   run: ({ id }) => layout().activateTab(id),
@@ -95,6 +103,12 @@ commands.register({
   id: 'file.save',
   params: filePath.extend({ text: z.string() }),
   run: ({ path, text }) => window.fidget.writeAgentFile(path, text),
+});
+
+commands.register({
+  id: 'file.reveal',
+  params: filePath,
+  run: ({ path }) => window.fidget.revealAgentFile(path),
 });
 
 commands.register({

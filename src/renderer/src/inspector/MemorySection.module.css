@@ -47,7 +47,6 @@
 .row:hover .name,
 .entry:hover .name {
   color: var(--text-primary);
-  text-decoration: underline;
 }
 
 .name {

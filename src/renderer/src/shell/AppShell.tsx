@@ -61,7 +61,7 @@ export function AppShell({ projectName, projectPath }: AppShellProps) {
         </Group>
         <ToolGutter side="right" />
       </div>
-      <StatusBar showKit />
+      <StatusBar inProject />
     </div>
   );
 }

@@ -5,22 +5,36 @@
   min-height: 0;
 }
 
-.header {
+.footer {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .path {
-  flex: 1 1 auto;
-  overflow: hidden;
-  color: var(--text-faint);
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.folder {
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+}
+
+.fileName {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.grow {
+  flex: 1 1 auto;
 }
 
 .unsaved {

@@ -122,7 +122,7 @@
     "whatsInContext": "What's in context",
     "contextEmpty": "Appears after the first message.",
     "planEmpty": "The agent has no plan yet.",
-    "noSession": "Open a session to see what is happening inside it.",
+    "noSession": "Context and plan appear when a session is open.",
     "tokens": "{used} / {max}",
     "planProgress": "{done} / {total}",
     "barLabel": "Context {percent}%: {parts}",
@@ -152,7 +152,20 @@
       "other": "other"
     },
     "compacting": "Compacting…",
-    "openFile": "Open {path}"
+    "openFile": "Open {path}",
+    "limits": "Limits",
+    "limitsEmpty": "Appear after the first message to the agent.",
+    "limitsUpdated": "updated {when}",
+    "limitsJustNow": "updated just now",
+    "limitResets": "resets {time}",
+    "limitLabel": "{name}: {percent}%",
+    "limitWindow": {
+      "five_hour": "5 hours",
+      "seven_day": "7 days"
+    },
+    "agent": "Agent",
+    "cliVersion": "Claude Code {version}",
+    "globalInstructionsEmpty": "Global instructions appear after the first session."
   },
   "toolWindow": {
     "sessions": "Sessions",
@@ -180,8 +193,13 @@
   },
   "statusBar": {
     "uiKit": "UI kit",
-    "claudeFound": "Claude Code {version} ✓",
     "claudeMissing": "Claude Code not found",
+    "limitWarning": {
+      "five_hour": "5-hour limit: {percent}%",
+      "seven_day": "Weekly limit: {percent}%"
+    },
+    "limitWarningHint": "Open Agent overview",
+    "claudeFound": "Claude Code {version} ✓",
     "claudeUnknownVersion": "Claude Code ✓"
   },
   "launcher": {
@@ -209,6 +227,27 @@
     "label": "Text of {name}",
     "deleteTitle": "Delete this memory entry?",
     "deleteBody": "“{name}” will be removed from the agent’s memory on this computer. This cannot be undone.",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "revealMac": "Show in Finder",
+    "revealWindows": "Show in Explorer",
+    "revealOther": "Show in folder"
+  },
+  "activity": {
+    "thinking": "Thinking…",
+    "writing": "Writing the answer…",
+    "waiting": "Waiting for you",
+    "compacting": "Compacting context…",
+    "background": "{count, plural, one {# background task} other {# background tasks}}",
+    "tool": {
+      "read": "Reading {target}",
+      "edit": "Editing {target}",
+      "run": "Running {target}",
+      "search": "Searching {target}",
+      "web": "Searching the web",
+      "agent": "Subagent: {target}",
+      "other": "{tool} {target}"
+    },
+    "seconds": "{seconds} s",
+    "minutes": "{minutes} min {seconds} s"
   }
 }

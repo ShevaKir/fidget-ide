@@ -6,7 +6,10 @@ import type {
   ContextUsage,
   PermissionMode,
   Question,
+  RateLimitWindow,
 } from '../../../shared/agent/events';
+import { rateLimitWindowIds } from '../../../shared/agent/events';
+import { clampPercent } from './inspector';
 
 const initMessage = z.object({
   type: z.literal('system'),
@@ -153,6 +156,35 @@ const questionInput = z.object({
     }),
   ),
 });
+
+const limitWindow = z.object({
+  utilization: z.number().nullable().optional(),
+  resetsAt: z.number().nullable().optional(),
+});
+const rateLimitEvent = z.object({
+  type: z.literal('rate_limit_event'),
+  rate_limit_info: z.object({
+    rateLimitType: z.string().optional(),
+    utilization: z.number().nullable().optional(),
+    resetsAt: z.number().nullable().optional(),
+    unifiedWindows: z.record(z.string(), limitWindow.nullable()).optional(),
+  }),
+});
+
+/** Here utilization is a share of 1 and the reset time is in Unix seconds. */
+function toLimitWindows(
+  info: z.infer<typeof rateLimitEvent>['rate_limit_info'],
+): RateLimitWindow[] {
+  const windows = info.unifiedWindows ?? {
+    ...(info.rateLimitType ? { [info.rateLimitType]: info } : {}),
+  };
+  return rateLimitWindowIds.flatMap((id): RateLimitWindow[] => {
+    const window = windows[id];
+    if (typeof window?.utilization !== 'number') return [];
+    const resetsAt = window.resetsAt ? new Date(window.resetsAt * 1000).toISOString() : null;
+    return [{ id, percent: clampPercent(window.utilization * 100), resetsAt }];
+  });
+}
 
 /** What the CLI needs back to answer a request; kept in main, not sent to the UI. */
 export interface PendingRequest {
@@ -384,6 +416,12 @@ export class ClaudeNormalizer {
       });
       const toolData = user.data.tool_use_result ?? user.data.toolUseResult;
       return [...results, ...this.trackTasks(toolData)];
+    }
+
+    const limits = rateLimitEvent.safeParse(message);
+    if (limits.success) {
+      const windows = toLimitWindows(limits.data.rate_limit_info);
+      return windows.length > 0 ? [{ type: 'rate_limits', windows }] : [];
     }
 
     const tasks = tasksChanged.safeParse(message);

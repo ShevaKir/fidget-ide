@@ -12,7 +12,7 @@ import {
   createRefresher,
   observedModelSource,
   parseContextUsage,
-  parseCost,
+  parseUsage,
   parsePlan,
   parseSettings,
   resolveModelSource,
@@ -207,9 +207,9 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   }
 
   const inspector = createRefresher(async () => {
-    const [rawUsage, cost, plan] = await Promise.all([
+    const [rawUsage, usageAnswer, plan] = await Promise.all([
       ask('get_context_usage', (raw) => raw),
-      ask('get_usage', parseCost),
+      ask('get_usage', parseUsage),
       ask('get_plan', parsePlan),
     ]);
     if (stopped) return;
@@ -221,7 +221,12 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     const context = usage ?? normalizer.contextFromStream();
     if (context) onEvent({ type: 'context_usage', usage: context });
     if (instructions) onEvent({ type: 'instructions_changed', files: instructions });
-    if (cost !== null) onEvent({ type: 'session_cost', costUsd: cost });
+    if (usageAnswer) {
+      onEvent({ type: 'session_cost', costUsd: usageAnswer.costUsd });
+      if (usageAnswer.limits.length > 0) {
+        onEvent({ type: 'rate_limits', windows: usageAnswer.limits });
+      }
+    }
     if (plan !== null) onEvent({ type: 'plan_changed', plan });
   }, INSPECTOR_REFRESH_MS);
 

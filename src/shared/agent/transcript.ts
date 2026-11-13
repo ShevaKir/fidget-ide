@@ -205,6 +205,7 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
   switch (event.type) {
     case 'session_started':
     case 'commands_changed':
+    case 'rate_limits':
       return state;
 
     case 'assistant_delta':

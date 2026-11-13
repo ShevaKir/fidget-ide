@@ -1,3 +1,4 @@
+import { FolderOpen } from 'lucide-react';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AgentFileKind } from '../../../shared/ipc';
@@ -6,6 +7,26 @@ import { isDirty, useFiles } from '../store/files';
 import { Button } from '../ui';
 import { DeleteMemoryDialog } from './DeleteMemoryDialog';
 import styles from './FileEditor.module.css';
+
+/** The file manager has a different name on each system. */
+const revealKey = navigator.userAgent.includes('Mac')
+  ? 'editor.revealMac'
+  : navigator.userAgent.includes('Windows')
+    ? 'editor.revealWindows'
+    : 'editor.revealOther';
+
+/** The folder may be cut from the start; the file name always stays visible. */
+function SplitPath({ path }: { path: string }) {
+  const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
+  return (
+    <span className={styles.path} title={path}>
+      <span className={styles.folder} dir="rtl">
+        <bdi dir="ltr">{path.slice(0, cut)}</bdi>
+      </span>
+      <span className={styles.fileName}>{path.slice(cut)}</span>
+    </span>
+  );
+}
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -17,6 +38,7 @@ export function FileEditor({ path }: { path: string }) {
   const draft = useFiles((state) => state.drafts[path]);
   const { load, edit, markSaved, forget } = useFiles.getState();
   const [kind, setKind] = useState<AgentFileKind | null>(null);
+  const [displayPath, setDisplayPath] = useState(path);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -30,6 +52,7 @@ export function FileEditor({ path }: { path: string }) {
       .then((file) => {
         if (cancelled) return;
         setKind(file.kind);
+        setDisplayPath(file.displayPath);
         // A draft from an earlier visit wins over the disk.
         if (!useFiles.getState().drafts[path]) load(path, file.text);
       })
@@ -75,20 +98,6 @@ export function FileEditor({ path }: { path: string }) {
 
   return (
     <div className={styles.editor}>
-      <header className={styles.header}>
-        <span className={styles.path} title={path}>
-          {path}
-        </span>
-        {dirty && <span className={styles.unsaved}>{t('editor.unsaved')}</span>}
-        {kind === 'memory' && (
-          <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
-            {t('editor.deleteMemory')}
-          </Button>
-        )}
-        <Button variant="primary" size="sm" disabled={!dirty || saving} onClick={() => void save()}>
-          {t('editor.save')}
-        </Button>
-      </header>
       {error && <p className={styles.error}>{error}</p>}
       {draft && (
         <textarea
@@ -100,6 +109,27 @@ export function FileEditor({ path }: { path: string }) {
           onKeyDown={onKeyDown}
         />
       )}
+      <footer className={styles.footer}>
+        <SplitPath path={displayPath} />
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => void commands.executeAsync('file.reveal', { path })}
+        >
+          <FolderOpen size={14} aria-hidden />
+          {t(revealKey)}
+        </Button>
+        <span className={styles.grow} />
+        {dirty && <span className={styles.unsaved}>{t('editor.unsaved')}</span>}
+        {kind === 'memory' && (
+          <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
+            {t('editor.deleteMemory')}
+          </Button>
+        )}
+        <Button variant="primary" size="sm" disabled={!dirty || saving} onClick={() => void save()}>
+          {t('editor.save')}
+        </Button>
+      </footer>
       <DeleteMemoryDialog
         name={confirming ? name : null}
         onConfirm={() => void remove()}

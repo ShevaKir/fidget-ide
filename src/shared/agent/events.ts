@@ -23,6 +23,8 @@ export type AgentEvent =
   | { type: 'context_usage'; usage: ContextUsage }
   | { type: 'context_compacted' }
   | { type: 'session_cost'; costUsd: number }
+  /** Subscription limits belong to the agent, not to the session; main keeps them. */
+  | { type: 'rate_limits'; windows: RateLimitWindow[] }
   | { type: 'plan_changed'; plan: string }
   | { type: 'agent_tasks_changed'; tasks: AgentTask[] }
   | { type: 'instructions_changed'; files: InstructionFile[] }
@@ -81,6 +83,17 @@ export interface MemoryEntry {
   /** The agent's own label, such as `project` or `feedback`. */
   type: string | null;
   updatedAt: number;
+}
+
+export const rateLimitWindowIds = ['five_hour', 'seven_day'] as const;
+export type RateLimitWindowId = (typeof rateLimitWindowIds)[number];
+
+export interface RateLimitWindow {
+  id: RateLimitWindowId;
+  /** 0–100. */
+  percent: number;
+  /** ISO time, or null when the CLI did not say. */
+  resetsAt: string | null;
 }
 
 export interface PermissionRequest {

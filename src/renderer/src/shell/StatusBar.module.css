@@ -31,3 +31,16 @@
 .link[aria-pressed='true'] {
   color: var(--text-primary);
 }
+
+.warning {
+  padding: 0 8px;
+  border: 1px solid var(--status-waiting-border);
+  border-radius: var(--radius-lg);
+  background: var(--status-waiting-bg);
+  color: var(--status-waiting-text);
+  font-size: var(--text-xs);
+}
+
+.warning:hover {
+  border-color: var(--status-waiting);
+}

@@ -4,15 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import type { AgentCapabilities } from '../../../shared/agent/capabilities';
 import type { AgentTask, ContextUsage } from '../../../shared/agent/events';
+import type { ClaudeInstall } from '../../../shared/ipc';
 import { isCompacting } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { Markdown } from '../session/Markdown';
 import { useLayout } from '../store/layout';
+import { useAgentState } from '../store/agent';
 import { useSessions } from '../store/session';
 import { Button, SectionLabel } from '../ui';
 import { formatCost, formatTokens } from './format';
 import styles from './InspectorWindow.module.css';
-import { MemorySection } from './MemorySection';
+import { LimitsSection } from './LimitsSection';
+import { InstructionList, MemorySection } from './MemorySection';
 
 function ContextBar({ usage }: { usage: ContextUsage }) {
   const { t } = useTranslation();
@@ -169,6 +172,39 @@ function PlanSection({ plan, tasks }: { plan: string | null; tasks: AgentTask[] 
   );
 }
 
+/** Without a session the window shows what belongs to the agent itself (D-086). */
+function AgentSummary({ showInstructions }: { showInstructions: boolean }) {
+  const { t } = useTranslation();
+  const [claude, setClaude] = useState<ClaudeInstall | null>(null);
+  const globalInstructions = useAgentState((state) => state.globalInstructions);
+
+  useEffect(() => {
+    void window.fidget.getClaude().then(setClaude);
+  }, []);
+
+  return (
+    <>
+      <p className={styles.empty}>{t('inspector.noSession')}</p>
+      <LimitsSection className={styles.section} />
+      <section aria-label={t('inspector.agent')} className={styles.section}>
+        <SectionLabel
+          {...(claude?.version
+            ? { trailing: t('inspector.cliVersion', { version: claude.version }) }
+            : {})}
+        >
+          {t('inspector.agent')}
+        </SectionLabel>
+        {showInstructions &&
+          (globalInstructions.length > 0 ? (
+            <InstructionList files={globalInstructions} />
+          ) : (
+            <p className={styles.empty}>{t('inspector.globalInstructionsEmpty')}</p>
+          ))}
+      </section>
+    </>
+  );
+}
+
 export function InspectorWindow() {
   const { t } = useTranslation();
   const [capabilities, setCapabilities] = useState<AgentCapabilities | null>(null);
@@ -231,9 +267,10 @@ export function InspectorWindow() {
               className={styles.section}
             />
           )}
+          <LimitsSection className={styles.section} />
         </>
       ) : (
-        <p className={styles.empty}>{t('inspector.noSession')}</p>
+        <AgentSummary showInstructions={showInstructions} />
       )}
     </div>
   );

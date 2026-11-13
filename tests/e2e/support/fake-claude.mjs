@@ -31,8 +31,32 @@ function loadTurn(name) {
   return messages.slice(0, messages.findIndex((message) => message.type === 'result') + 1);
 }
 
+// The 5-hour load in percent; recorded limits are replaced so tests know the value.
+const limitPercent = Number(process.env['FAKE_CLAUDE_LIMIT'] ?? 13);
+const fiveHourResetsAt = Date.now() + 2 * 3600 * 1000;
+const sevenDayResetsAt = Date.now() + 4 * 24 * 3600 * 1000;
+
+function limitEvent() {
+  return {
+    type: 'rate_limit_event',
+    rate_limit_info: {
+      rateLimitType: 'five_hour',
+      utilization: limitPercent / 100,
+      resetsAt: Math.floor(fiveHourResetsAt / 1000),
+      unifiedWindows: {
+        five_hour: {
+          utilization: limitPercent / 100,
+          resetsAt: Math.floor(fiveHourResetsAt / 1000),
+        },
+        seven_day: { utilization: 0.4, resetsAt: Math.floor(sevenDayResetsAt / 1000) },
+      },
+    },
+  };
+}
+
 function emit(message) {
-  process.stdout.write(`${JSON.stringify(message)}\n`);
+  const output = message.type === 'rate_limit_event' ? limitEvent() : message;
+  process.stdout.write(`${JSON.stringify(output)}\n`);
 }
 
 function askPermission(toolName, input, suggestions, extra = {}) {
@@ -98,13 +122,28 @@ function contextAnswer() {
     memoryFiles: [
       { path: path.join(process.cwd(), 'CLAUDE.md'), type: 'Project', tokens: 1500 },
       { path: path.join(memoryFolder, 'MEMORY.md'), type: 'AutoMem', tokens: 500 },
+      ...(process.env['FAKE_CLAUDE_GLOBAL_MD']
+        ? [
+            {
+              path: path.join(process.cwd(), '..', 'global', 'CLAUDE.md'),
+              type: 'User',
+              tokens: 300,
+            },
+          ]
+        : []),
     ],
   };
 }
 
 const queryAnswers = {
   get_context_usage: contextAnswer,
-  get_usage: () => ({ session: { total_cost_usd: costUsd } }),
+  get_usage: () => ({
+    session: { total_cost_usd: costUsd },
+    rate_limits: {
+      five_hour: { utilization: limitPercent, resets_at: new Date(fiveHourResetsAt).toISOString() },
+      seven_day: { utilization: 40, resets_at: new Date(sevenDayResetsAt).toISOString() },
+    },
+  }),
   get_plan: () => ({ exists: false }),
   get_memory_dialog: () => ({
     files: [],

@@ -20,6 +20,7 @@ import {
   type WindowContext,
 } from '../shared/ipc';
 import { layoutSchema } from '../shared/layout';
+import { agentState } from './agent/agent-state';
 import { detectClaude } from './agent/claude-detect';
 import { claudeProvider } from './agent/claude/provider';
 import {
@@ -31,6 +32,7 @@ import {
   readAgentFile,
   remember,
   respondToRequest,
+  revealAgentFile,
   sendToSession,
   sessionHistory,
   setSessionMode,
@@ -157,6 +159,7 @@ export function registerIpc(): void {
   });
   handle(IpcChannel.GetClaude, () => (claude ??= detectClaude()));
   handle(IpcChannel.GetAgentCapabilities, () => claudeProvider.capabilities());
+  handle(IpcChannel.GetAgentState, () => agentState.get());
   handle(IpcChannel.ListSessions, (event) => sessionHistory(requireProject(event)));
   handle(IpcChannel.LoadSession, (event, sessionId: unknown) =>
     loadSession(requireProject(event), sessionIdSchema.parse(sessionId)),
@@ -220,6 +223,9 @@ export function registerIpc(): void {
   );
   handle(IpcChannel.DeleteMemory, (event, file: unknown) =>
     deleteMemoryFile(event.sender, filePathSchema.parse(file)),
+  );
+  handle(IpcChannel.RevealAgentFile, (event, file: unknown) =>
+    revealAgentFile(event.sender, filePathSchema.parse(file)),
   );
   handle(IpcChannel.Remember, (event, sessionId: unknown, text: unknown) =>
     remember(event.sender, sessionIdSchema.parse(sessionId), memoryTextSchema.parse(text)),

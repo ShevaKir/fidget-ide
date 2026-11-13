@@ -53,6 +53,12 @@ test('fills the Inspector from the real session', async () => {
   });
   await expect(context).toContainText(/\d+%/, { timeout: 15_000 });
   await expect(context).toContainText('$');
+  // Subscription limits come from rate_limit_event and get_usage (0.2.2a).
+  const limits = page.getByRole('region', { name: 'Limits' });
+  await expect(limits.getByRole('img', { name: /^5 hours: \d+%$/ })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(limits.getByRole('img', { name: /^7 days: \d+%$/ })).toBeVisible();
   await context.getByRole('button', { name: "What's in context" }).click();
   await expect(context.getByRole('listitem')).toHaveCount(4);
 

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { createHarness, launch, openTrusted, type Harness } from './support/app';
+import { createHarness, launch, openFromLauncher, openTrusted, type Harness } from './support/app';
 
 let harness: Harness;
 test.beforeEach(() => {
@@ -9,8 +9,8 @@ test.beforeEach(() => {
 });
 test.afterEach(() => harness.cleanup());
 
-async function open(mode: string) {
-  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: mode } });
+async function open(mode: string, env: Record<string, string> = {}) {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: mode, ...env } });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
   return { app, page };
 }
@@ -28,6 +28,7 @@ const model = (page: Page) => page.getByRole('button', { name: 'Model' });
 const memory = (page: Page) =>
   inspector(page).getByRole('region', { name: 'Instructions and memory' });
 const savedCard = (page: Page) => memory(page).getByRole('group', { name: 'The agent remembered' });
+const limits = (page: Page) => inspector(page).getByRole('region', { name: 'Limits' });
 const memoryFolder = () => path.join(harness.root, 'memory');
 const savedFile = () => path.join(memoryFolder(), 'models-from-scad.md');
 
@@ -225,5 +226,81 @@ test('remembers a note for the project', async () => {
     'MEMORY.md',
     'run-the-linter-before-commits.md',
   ]);
+  await app.close();
+});
+
+test('shows limits in a session and the agent state after all sessions close', async () => {
+  const { app, page } = await open('simple', { FAKE_CLAUDE_GLOBAL_MD: '1' });
+  await expect(limits(page)).toContainText('Appear after the first message');
+  await send(page, 'first');
+
+  await expect(limits(page).getByRole('img', { name: '5 hours: 13%' })).toBeVisible();
+  await expect(limits(page).getByRole('img', { name: '7 days: 40%' })).toBeVisible();
+  await expect(limits(page)).toContainText('updated just now');
+  await expect(limits(page)).toContainText('resets');
+  await expect(page.getByRole('contentinfo')).not.toContainText('limit');
+
+  const list = page.getByRole('region', { name: 'Sessions' });
+  await expect(page.getByRole('log').getByText('pong', { exact: false })).toBeVisible();
+  await list.getByText('first').hover();
+  await list.getByRole('button', { name: 'Close session' }).click();
+  await expect(page.getByText('No open sessions.')).toBeVisible();
+
+  await expect(limits(page).getByRole('img', { name: '5 hours: 13%' })).toBeVisible();
+  const agent = inspector(page).getByRole('region', { name: 'Agent' });
+  await expect(agent).toContainText('Claude Code 9.9.9');
+  await agent.getByRole('button', { name: /CLAUDE\.md/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Text of CLAUDE.md' })).toBeVisible();
+  await app.close();
+});
+
+test('limits from the last run survive a restart', async () => {
+  const first = await open('simple');
+  await send(first.page, 'first');
+  await expect(limits(first.page).getByRole('img', { name: '5 hours: 13%' })).toBeVisible();
+  await first.app.close();
+
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'simple' } });
+  const page = await openFromLauncher(app, await app.firstWindow(), harness.folder('project'));
+  await expect(limits(page).getByRole('img', { name: '5 hours: 13%' })).toBeVisible();
+  await expect(limits(page)).toContainText('updated');
+  await app.close();
+});
+
+test('a limit from 80% shows a label that opens Agent overview', async () => {
+  const { app, page } = await open('simple', { FAKE_CLAUDE_LIMIT: '85' });
+  await page.getByRole('button', { name: 'Agent overview' }).click();
+  await expect(inspector(page)).toBeHidden();
+  await send(page, 'first');
+
+  const label = page.getByRole('contentinfo').getByRole('button', { name: '5-hour limit: 85%' });
+  await expect(label).toBeVisible();
+  await label.click();
+  await expect(limits(page).getByRole('img', { name: '5 hours: 85%' })).toBeVisible();
+  await label.click();
+  await expect(inspector(page)).toBeVisible();
+  await app.close();
+});
+
+test('the editor shows the file path and reveals the file', async () => {
+  const { app, page } = await open('simple');
+  await send(page, 'first');
+  await memory(page)
+    .getByRole('button', { name: /CLAUDE\.md/ })
+    .click();
+  await expect(editor(page, 'CLAUDE.md')).toBeVisible();
+
+  const file = path.join(harness.root, 'project', 'CLAUDE.md');
+  await expect(page.getByTitle(file, { exact: true })).toContainText('CLAUDE.md');
+
+  await app.evaluate(({ shell }) => {
+    const shown: string[] = [];
+    (globalThis as { shown?: string[] }).shown = shown;
+    shell.showItemInFolder = (item) => void shown.push(item);
+  });
+  await page.getByRole('button', { name: /^Show in / }).click();
+  await expect
+    .poll(() => app.evaluate(() => (globalThis as { shown?: string[] }).shown))
+    .toEqual([file]);
   await app.close();
 });

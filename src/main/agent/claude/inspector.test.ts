@@ -5,7 +5,7 @@ import {
   createRefresher,
   observedModelSource,
   parseContextUsage,
-  parseCost,
+  parseUsage,
   parsePlan,
   parseSettings,
   resolveModelSource,
@@ -46,9 +46,23 @@ describe('Inspector queries on recorded sessions', () => {
     expect(usage.categories.reduce((sum, item) => sum + item.tokens, 0)).toBe(usage.usedTokens);
   });
 
-  it('reads the session cost', () => {
+  it('reads the session cost and the limits in percent', () => {
     const answer = answersTo('inspector-queries-hooks-memory', 'get_usage')[0];
-    expect(parseCost(answer)).toBe(0);
+    expect(parseUsage(answer)).toEqual({
+      costUsd: 0,
+      limits: [
+        { id: 'five_hour', percent: 13, resetsAt: '2026-11-06T17:30:00.064983+00:00' },
+        { id: 'seven_day', percent: 74, resetsAt: '2026-11-11T00:00:00.065004+00:00' },
+      ],
+    });
+  });
+
+  it('skips limit windows the CLI left empty', () => {
+    const answer = {
+      session: { total_cost_usd: 1 },
+      rate_limits: { five_hour: null, seven_day: { utilization: 120, resets_at: null } },
+    };
+    expect(parseUsage(answer).limits).toEqual([{ id: 'seven_day', percent: 100, resetsAt: null }]);
   });
 
   it('treats a missing plan as no news', () => {

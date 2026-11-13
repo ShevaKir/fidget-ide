@@ -122,7 +122,7 @@
     "whatsInContext": "Що в контексті",
     "contextEmpty": "З'явиться після першого повідомлення.",
     "planEmpty": "Агент ще не має плану.",
-    "noSession": "Відкрийте сесію, щоб побачити, що в ній відбувається.",
+    "noSession": "Контекст і план з’являться, коли відкрита сесія.",
     "tokens": "{used} / {max}",
     "planProgress": "{done} / {total}",
     "barLabel": "Контекст {percent}%: {parts}",
@@ -152,7 +152,20 @@
       "other": "інший"
     },
     "compacting": "Стискаю…",
-    "openFile": "Відкрити {path}"
+    "openFile": "Відкрити {path}",
+    "limits": "Ліміти",
+    "limitsEmpty": "З’являться після першого повідомлення агенту.",
+    "limitsUpdated": "оновлено {when}",
+    "limitsJustNow": "оновлено щойно",
+    "limitResets": "скидання {time}",
+    "limitLabel": "{name}: {percent}%",
+    "limitWindow": {
+      "five_hour": "5 годин",
+      "seven_day": "7 днів"
+    },
+    "agent": "Агент",
+    "cliVersion": "Claude Code {version}",
+    "globalInstructionsEmpty": "Глобальні інструкції з’являться після першої сесії."
   },
   "toolWindow": {
     "sessions": "Сесії",
@@ -180,8 +193,13 @@
   },
   "statusBar": {
     "uiKit": "UI-кіт",
-    "claudeFound": "Claude Code {version} ✓",
     "claudeMissing": "Claude Code не знайдено",
+    "limitWarning": {
+      "five_hour": "Ліміт на 5 годин: {percent}%",
+      "seven_day": "Ліміт на тиждень: {percent}%"
+    },
+    "limitWarningHint": "Відкрити «Огляд агента»",
+    "claudeFound": "Claude Code {version} ✓",
     "claudeUnknownVersion": "Claude Code ✓"
   },
   "launcher": {
@@ -209,6 +227,27 @@
     "label": "Текст {name}",
     "deleteTitle": "Видалити цей запис пам’яті?",
     "deleteBody": "«{name}» буде видалено з пам’яті агента на цьому комп’ютері. Це не можна скасувати.",
-    "deleteConfirm": "Видалити"
+    "deleteConfirm": "Видалити",
+    "revealMac": "Показати у Finder",
+    "revealWindows": "Показати в Провіднику",
+    "revealOther": "Показати в папці"
+  },
+  "activity": {
+    "thinking": "Думаю…",
+    "writing": "Пишу відповідь…",
+    "waiting": "Чекаю на вас",
+    "compacting": "Стискаю контекст…",
+    "background": "{count, plural, one {# фонова задача} few {# фонові задачі} many {# фонових задач} other {# фонової задачі}}",
+    "tool": {
+      "read": "Читаю {target}",
+      "edit": "Змінюю {target}",
+      "run": "Виконую {target}",
+      "search": "Шукаю {target}",
+      "web": "Шукаю в мережі",
+      "agent": "Субагент: {target}",
+      "other": "{tool} {target}"
+    },
+    "seconds": "{seconds} с",
+    "minutes": "{minutes} хв {seconds} с"
   }
 }
