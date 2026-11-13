@@ -115,7 +115,10 @@
     },
     "compacting": "Compacting context…",
     "subagentCalls": "{count, plural, one {# call} other {# calls}}",
-    "subagentCallsLabel": "Subagent calls"
+    "subagentCallsLabel": "Subagent calls",
+    "mentionAgent": "Add a subagent",
+    "agentsLater": "Subagents appear after the first message",
+    "subagent": "Subagent"
   },
   "inspector": {
     "context": "Context",
@@ -231,7 +234,11 @@
       "running": "running",
       "failed": "error",
       "done": "done",
-      "subagents": "Subagents"
+      "subagents": "Subagents",
+      "started": "Started",
+      "available": "Available",
+      "mention": "Add to prompt",
+      "agentsHint": "The agent picks a subagent by its description. To call one yourself, add @agent-name to the prompt."
     },
     "decisionCount": "{reason} ×{count}"
   },

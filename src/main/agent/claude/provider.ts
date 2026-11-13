@@ -12,6 +12,7 @@ import {
   createRefresher,
   observedModelSource,
   parseContextUsage,
+  parseAgents,
   parseMcpStatus,
   parsePermissionRules,
   parseUsage,
@@ -372,6 +373,10 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     onEvent({ type: 'error', message: detail });
   });
 
+  // Agents with descriptions, before the first answer (0.2.3).
+  void ask('initialize', parseAgents).then((agents) => {
+    if (agents && !stopped) onEvent({ type: 'agents_changed', agents });
+  });
   inspector.request();
   void refreshModelSource();
   void refreshTools();

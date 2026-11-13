@@ -4,6 +4,7 @@ import {
   addUserMessage,
   applyAgentEvent,
   emptyTranscript,
+  mergeAgents,
   resolveRequest,
   waitingToolIds,
 } from './transcript';
@@ -140,5 +141,15 @@ describe('memory', () => {
     const emptied = applyAgentEvent(listed, { type: 'memory_changed', entries: [] });
     expect(emptied.savedMemory).toBeNull();
     expect(emptied.memory).toEqual([]);
+  });
+});
+
+describe('mergeAgents', () => {
+  it('keeps descriptions when init lists names only', () => {
+    const old = [{ name: 'Explore', description: 'Fast search.' }];
+    expect(mergeAgents(old, [{ name: 'Explore' }, { name: 'Plan' }])).toEqual([
+      { name: 'Explore', description: 'Fast search.' },
+      { name: 'Plan' },
+    ]);
   });
 });

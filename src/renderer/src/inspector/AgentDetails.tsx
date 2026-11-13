@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import type {
+  AgentInfo,
   HookRun,
   McpAction,
   McpServer,
@@ -17,6 +18,7 @@ import {
 } from '../../../shared/agent/permissions';
 import { emptyTranscript } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
+import { shortDescription } from '../session/agents';
 import { summarizeTool } from '../session/toolSummary';
 import { useSessions } from '../store/session';
 import { Button, SectionLabel, Switch } from '../ui';
@@ -412,6 +414,81 @@ function McpRow({ server, sessionId }: { server: McpServer; sessionId: string })
   );
 }
 
+function subagentType(input: unknown): string {
+  const type = (input as { subagent_type?: unknown } | null)?.subagent_type;
+  return typeof type === 'string' ? type : '';
+}
+
+/** `caveman:cavecrew-builder` belongs to the plugin `caveman`. */
+function groupByPlugin(agents: AgentInfo[]): [string, AgentInfo[]][] {
+  const groups = new Map<string, AgentInfo[]>();
+  for (const agent of agents) {
+    const plugin = agent.name.includes(':') ? agent.name.split(':')[0] : undefined;
+    if (plugin) groups.set(plugin, [...(groups.get(plugin) ?? []), agent]);
+  }
+  return [...groups];
+}
+
+function AgentRow({ agent, sessionId }: { agent: AgentInfo; sessionId: string }) {
+  const { t } = useTranslation();
+  return (
+    <li className={styles.agent}>
+      <span className={styles.agentHead}>
+        <span className={styles.name}>{shortName(agent.name)}</span>
+        {agent.model && <span className={styles.muted}>{agent.model}</span>}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={styles.agentAction}
+          onClick={() =>
+            commands.execute('prompt.mentionAgent', { id: sessionId, name: agent.name })
+          }
+        >
+          {t('inspector.tools.mention')}
+        </Button>
+      </span>
+      {agent.description && (
+        <span className={styles.description} title={agent.description}>
+          {shortDescription(agent.description)}
+        </span>
+      )}
+    </li>
+  );
+}
+
+function PluginAgents({
+  plugin,
+  agents,
+  sessionId,
+}: {
+  plugin: string;
+  agents: AgentInfo[];
+  sessionId: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <li>
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Chevron size={12} aria-hidden />
+        {plugin} · {agents.length}
+      </button>
+      {open && (
+        <ul className={styles.items}>
+          {agents.map((agent) => (
+            <AgentRow key={agent.name} agent={agent} sessionId={sessionId} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 interface ExpandableProps {
   label: string;
   /** Nothing to open: the label is plain text. */
@@ -490,12 +567,8 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
       }),
   );
   const subagents = calls.filter((item) => SUBAGENT_TOOLS.has(item.name));
-  const startedTypes = new Set(
-    subagents.map((item) => {
-      const input = item.input as { subagent_type?: unknown } | null;
-      return typeof input?.subagent_type === 'string' ? input.subagent_type : '';
-    }),
-  );
+  const own = (agents ?? []).filter((agent) => !agent.name.includes(':'));
+  const plugins = groupByPlugin(agents ?? []);
   const servers = mcpServers ?? [];
   const connected = servers.filter((server) => server.status === 'connected').length;
   const allSkills = [...usedSkills, ...(skills ?? []).filter((name) => !usedSkills.has(name))];
@@ -551,10 +624,12 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
         empty={subagents.length === 0 && (agents?.length ?? 0) === 0}
         listLabel={t('inspector.tools.subagents')}
       >
+        {subagents.length > 0 && <li className={styles.subhead}>{t('inspector.tools.started')}</li>}
         {subagents.map((item) => (
           <li key={item.id} className={styles.item}>
             <span className={styles.plainName}>{target(item.name, item.input)}</span>
             <span className={styles.muted}>
+              {subagentType(item.input)} ·{' '}
               {t(
                 item.output === null
                   ? 'inspector.tools.running'
@@ -565,11 +640,18 @@ export function ToolsSection({ sessionId, className }: SectionProps) {
             </span>
           </li>
         ))}
-        {(agents ?? []).map((name) => (
-          <li key={`agent:${name}`} className={styles.item}>
-            <span className={startedTypes.has(name) ? styles.name : styles.faintName}>{name}</span>
-          </li>
+        {(agents?.length ?? 0) > 0 && (
+          <li className={styles.subhead}>{t('inspector.tools.available')}</li>
+        )}
+        {own.map((agent) => (
+          <AgentRow key={agent.name} agent={agent} sessionId={sessionId} />
         ))}
+        {plugins.map(([plugin, list]) => (
+          <PluginAgents key={plugin} plugin={plugin} agents={list} sessionId={sessionId} />
+        ))}
+        {(agents?.length ?? 0) > 0 && (
+          <li className={styles.hint}>{t('inspector.tools.agentsHint')}</li>
+        )}
       </Expandable>
       {sandbox !== null && (
         <p className={styles.plain}>

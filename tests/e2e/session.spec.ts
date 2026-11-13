@@ -877,3 +877,58 @@ test('nests subagent calls under the subagent and folds them when it ends', asyn
   await expect(page.getByRole('log').getByText('Bash', { exact: true })).toHaveCount(1);
   await app.close();
 });
+
+test.describe('subagents in the prompt', () => {
+  test('offers agents with descriptions after @ and from the button', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'simple' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+    await page.getByRole('button', { name: 'Add a subagent' }).click();
+    await expect(page.getByRole('menuitem', { name: /Subagents appear after/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await send(page, 'first');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+
+    await prompt.fill('ask @file');
+    const suggestions = page.getByRole('listbox', { name: 'Suggestions' });
+    await expect(suggestions.getByRole('option').first()).toHaveText(
+      '@agent-file-counterCounts files in a folder.',
+    );
+    await prompt.press('Enter');
+    await expect(prompt).toHaveValue('ask @agent-file-counter ');
+
+    await prompt.fill('');
+    await page.getByRole('button', { name: 'Add a subagent' }).click();
+    await page.getByRole('menuitem', { name: /^Explore/ }).click();
+    await expect(prompt).toHaveValue('@agent-Explore ');
+    await expect(prompt).toBeFocused();
+    await app.close();
+  });
+
+  test('shows the subagent type in the stream and lists agents in Tools', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'subagent' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await send(page, 'explore');
+    await expect(
+      stream(page).getByRole('button', { name: /Subagent\s*Explore\s*List files/ }),
+    ).toBeVisible();
+
+    const tools = page
+      .getByRole('region', { name: 'Agent overview' })
+      .getByRole('region', { name: 'Tools' });
+    await tools.getByRole('button', { name: 'Subagents · 3 · started 1' }).click();
+    const list = tools.getByRole('list', { name: 'Subagents' });
+    await expect(list).toContainText('StartedList filesExplore');
+    await expect(list).toContainText('file-counterhaiku');
+    await expect(list).toContainText('Counts files in a folder.');
+    await list.getByRole('button', { name: 'caveman · 1' }).click();
+    await expect(list).toContainText('builder');
+
+    const fileCounter = list.getByRole('listitem').filter({ hasText: 'file-counter' });
+    await fileCounter.getByRole('button', { name: 'Add to prompt' }).click();
+    await expect(page.getByRole('textbox', { name: 'Message to agent' })).toHaveValue(
+      '@agent-file-counter ',
+    );
+    await app.close();
+  });
+});

@@ -77,6 +77,13 @@
   white-space: nowrap;
 }
 
+.suggestionNote {
+  margin-left: 10px;
+  color: var(--text-faint);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+}
+
 .suggestions [aria-selected='true'] button {
   background: var(--bg-selected);
   color: var(--text-primary);

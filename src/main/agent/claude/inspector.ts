@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   rateLimitWindowIds,
+  type AgentInfo,
   type ContextUsage,
   type McpServer,
   type McpServerStatus,
@@ -248,4 +249,25 @@ export function toMcpStatus(status: string): McpServerStatus {
     status === 'needs-auth'
     ? status
     : 'other';
+}
+
+const initializeResponse = z.object({
+  agents: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string().optional(),
+        model: z.string().optional(),
+      }),
+    )
+    .optional(),
+});
+
+/** Only the agents: the same answer holds account details, which are never read. */
+export function parseAgents(raw: unknown): AgentInfo[] {
+  return (initializeResponse.parse(raw).agents ?? []).map((agent) => ({
+    name: agent.name,
+    ...(agent.description ? { description: agent.description } : {}),
+    ...(agent.model ? { model: agent.model } : {}),
+  }));
 }

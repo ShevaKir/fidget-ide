@@ -1,5 +1,6 @@
 import type {
   AgentEvent,
+  AgentInfo,
   AgentTask,
   ContextUsage,
   HookRun,
@@ -80,7 +81,7 @@ export interface Transcript {
   rules: PermissionRule[] | null;
   mcpServers: McpServer[] | null;
   skills: string[] | null;
-  agents: string[] | null;
+  agents: AgentInfo[] | null;
   /** Newest last, the last few only. */
   hookRuns: HookRun[];
   sandbox: boolean | null;
@@ -125,6 +126,11 @@ function updateParent(
     ...state,
     items: state.items.with(index, { ...parent, children: change(parent.children ?? []) }),
   };
+}
+
+/** `init` names agents without descriptions; an earlier `initialize` answer had them. */
+export function mergeAgents(old: AgentInfo[] | null, next: AgentInfo[]): AgentInfo[] {
+  return next.map((agent) => ({ ...old?.find((item) => item.name === agent.name), ...agent }));
 }
 
 /** Enough to show what happened lately without growing for the whole session. */
@@ -404,7 +410,7 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
       return { ...state, skills: event.skills };
 
     case 'agents_changed':
-      return { ...state, agents: event.agents };
+      return { ...state, agents: mergeAgents(state.agents, event.agents) };
 
     case 'hook_run':
       return {

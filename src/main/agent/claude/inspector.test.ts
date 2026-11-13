@@ -7,6 +7,7 @@ import {
   parseContextUsage,
   parseUsage,
   parsePlan,
+  parseAgents,
   parseMcpStatus,
   parsePermissionRules,
   parseSettings,
@@ -87,6 +88,21 @@ describe('Inspector queries on recorded sessions', () => {
     ]);
     const sandboxed = parseSettings(answersTo('deny-rule-hook-mcp', 'get_settings')[0]);
     expect(sandboxed.sandbox).toBe(true);
+  });
+
+  it('reads agents from initialize and nothing else', () => {
+    const agents = parseAgents({
+      agents: [
+        { name: 'Explore', description: 'Fast search.' },
+        { name: 'file-counter', description: 'Counts files.', model: 'haiku' },
+      ],
+      account: { email: 'someone@example.com' },
+    });
+    expect(agents).toEqual([
+      { name: 'Explore', description: 'Fast search.' },
+      { name: 'file-counter', description: 'Counts files.', model: 'haiku' },
+    ]);
+    expect(JSON.stringify(agents)).not.toContain('example.com');
   });
 
   it('reads the MCP error and the permission rules', () => {

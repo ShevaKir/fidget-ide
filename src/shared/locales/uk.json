@@ -115,7 +115,10 @@
     },
     "compacting": "Стискаю контекст…",
     "subagentCalls": "{count, plural, one {# виклик} few {# виклики} many {# викликів} other {# виклику}}",
-    "subagentCallsLabel": "Виклики субагента"
+    "subagentCallsLabel": "Виклики субагента",
+    "mentionAgent": "Додати субагента",
+    "agentsLater": "Субагенти з’являться після першого повідомлення",
+    "subagent": "Субагент"
   },
   "inspector": {
     "context": "Контекст",
@@ -231,7 +234,11 @@
       "running": "працює",
       "failed": "помилка",
       "done": "готово",
-      "subagents": "Субагенти"
+      "subagents": "Субагенти",
+      "started": "Запущені",
+      "available": "Доступні",
+      "mention": "В запит",
+      "agentsHint": "Агент сам обирає субагента за описом. Щоб викликати явно, додайте @agent-назва в запит."
     },
     "decisionCount": "{reason} ×{count}"
   },

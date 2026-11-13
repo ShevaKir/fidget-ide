@@ -118,3 +118,8 @@
   padding: 0;
   list-style: none;
 }
+
+.agentType {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}

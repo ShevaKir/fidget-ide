@@ -244,6 +244,11 @@ test('nests a real subagent and counts it in Tools', async () => {
     .getByRole('region', { name: 'Agent overview' })
     .getByRole('region', { name: 'Tools' });
   await expect(tools.getByRole('button', { name: /^Subagents · \d+ · started 1$/ })).toBeVisible();
+  // Descriptions come from the real initialize answer.
+  await tools.getByRole('button', { name: /^Subagents/ }).click();
+  await expect(tools.getByRole('list', { name: 'Subagents' })).toContainText(
+    'Lists the files of the project folder.',
+  );
 
   await app.close();
   forgetLiveProject(folder);

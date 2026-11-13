@@ -404,7 +404,12 @@ export class ClaudeNormalizer {
           ? [{ type: 'skills_changed' as const, skills: init.data.skills }]
           : []),
         ...(init.data.agents
-          ? [{ type: 'agents_changed' as const, agents: init.data.agents }]
+          ? [
+              {
+                type: 'agents_changed' as const,
+                agents: init.data.agents.map((name) => ({ name })),
+              },
+            ]
           : []),
       ];
     }

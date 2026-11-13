@@ -36,7 +36,7 @@ export type AgentEvent =
   | { type: 'mcp_changed'; servers: McpServer[] }
   | { type: 'skills_changed'; skills: string[] }
   /** Subagent types the agent can start, such as `Explore` or a project's own. */
-  | { type: 'agents_changed'; agents: string[] }
+  | { type: 'agents_changed'; agents: AgentInfo[] }
   | { type: 'hook_run'; run: HookRun }
   | { type: 'agent_settings'; sandbox: boolean | null; errors: SettingsProblem[] }
   /** Subscription limits belong to the agent, not to the session; main keeps them. */
@@ -128,6 +128,13 @@ export interface PermissionRule {
 }
 
 export type McpAction = 'reconnect' | 'disable' | 'enable';
+
+export interface AgentInfo {
+  /** What `@agent-<name>` and `subagent_type` use, such as `Explore` or `caveman:cavecrew-builder`. */
+  name: string;
+  description?: string;
+  model?: string;
+}
 
 export type McpServerStatus =
   'connected' | 'failed' | 'pending' | 'needs-auth' | 'disabled' | 'other';

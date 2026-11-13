@@ -259,3 +259,37 @@
   padding: 0;
   list-style: none;
 }
+
+.subhead {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.agent {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.agentHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.agentAction {
+  margin-left: auto;
+}
+
+.description {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

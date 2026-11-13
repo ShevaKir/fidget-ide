@@ -6,6 +6,14 @@ import { summarizeTool } from './toolSummary';
 import styles from './ToolRow.module.css';
 
 const MAX_OUTPUT_CHARS = 20_000;
+const SUBAGENT_TOOLS = new Set(['Agent', 'Task']);
+
+/** Null for ordinary tools; the type, possibly empty, for a subagent call. */
+function subagentTypeOf(item: ToolItem): string | null {
+  if (!SUBAGENT_TOOLS.has(item.name)) return null;
+  const type = (item.input as { subagent_type?: unknown } | null)?.subagent_type;
+  return typeof type === 'string' ? type : '';
+}
 
 function formatInput(input: unknown): string {
   return JSON.stringify(input, null, 2);
@@ -56,6 +64,7 @@ export const ToolRow = memo(function ToolRow({ item, waiting }: ToolRowProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const { target, added, removed } = summarizeTool(item.name, item.input);
+  const agentType = subagentTypeOf(item);
   const output = item.output ?? '';
   const truncated = output.length > MAX_OUTPUT_CHARS;
   const count = new Intl.NumberFormat(i18n.language).format(MAX_OUTPUT_CHARS);
@@ -69,7 +78,14 @@ export const ToolRow = memo(function ToolRow({ item, waiting }: ToolRowProps) {
         onClick={() => setOpen(!open)}
       >
         <Mark item={item} waiting={waiting} />
-        <span>{item.name}</span>
+        {agentType === null ? (
+          <span>{item.name}</span>
+        ) : (
+          <>
+            <span>{t('session.subagent')}</span>
+            {agentType && <span className={styles.agentType}>{agentType}</span>}
+          </>
+        )}
         <span className={styles.target}>{target}</span>
         {added !== undefined && <span className={styles.added}>+{added}</span>}
         {removed !== undefined && <span className={styles.removed}>−{removed}</span>}

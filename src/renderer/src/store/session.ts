@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { PermissionMode, RequestResponse } from '../../../shared/agent/events';
+import type { AgentInfo, PermissionMode, RequestResponse } from '../../../shared/agent/events';
 import {
   addUserMessage,
   applyAgentEvent,
@@ -28,6 +28,8 @@ interface SessionsState {
   history: SessionSummary[];
   /** From any session of this window, so a new session can complete commands too. */
   knownCommands: string[];
+  /** Subagents the CLI offers in this folder, for `@agent-` in the prompt. */
+  knownAgents: AgentInfo[];
   /** Newest first. */
   promptHistory: string[];
   create(): string;
@@ -87,6 +89,7 @@ export const useSessions = create<SessionsState>((set, get) => {
     sessions: {},
     history: [],
     knownCommands: [],
+    knownAgents: [],
     promptHistory: [],
 
     create: () => {
@@ -252,6 +255,10 @@ export const useSessions = create<SessionsState>((set, get) => {
         if (event.commands.length > 0) set({ knownCommands: event.commands });
       }
       update(sessionId, (session) => ({ ...session, ...applyAgentEvent(session, event) }));
+      if (event.type === 'agents_changed') {
+        const agents = get().sessions[sessionId]?.agents;
+        if (agents && agents.length > 0) set({ knownAgents: agents });
+      }
 
       // A failed turn holds the queue, so tasks do not run on top of a broken state.
       const session = get().sessions[sessionId];

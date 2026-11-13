@@ -6,15 +6,22 @@ import styles from './Overlay.module.css';
 interface MenuProps {
   trigger: ReactNode;
   children: ReactNode;
+  /** Focus goes back to the trigger unless this prevents it, say to focus a text field. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
-export function Menu({ trigger, children }: MenuProps) {
+export function Menu({ trigger, children, onCloseAutoFocus }: MenuProps) {
   return (
     // modal={false} skips the scroll lock, whose inline <style> the CSP blocks.
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className={styles.menu} sideOffset={4} align="start">
+        <DropdownMenu.Content
+          className={styles.menu}
+          sideOffset={4}
+          align="start"
+          {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
+        >
           {children}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

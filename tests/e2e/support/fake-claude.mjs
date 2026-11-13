@@ -138,6 +138,15 @@ function contextAnswer() {
 const disabledServers = new Set();
 
 const queryAnswers = {
+  // Like the real answer, with an account the app must never read.
+  initialize: () => ({
+    agents: [
+      { name: 'Explore', description: 'Fast read-only search agent. Finds files and symbols.' },
+      { name: 'file-counter', description: 'Counts files in a folder.', model: 'haiku' },
+      { name: 'caveman:builder', description: 'Small edits.' },
+    ],
+    account: { email: 'someone@example.com' },
+  }),
   get_context_usage: contextAnswer,
   get_usage: () => ({
     session: { total_cost_usd: costUsd },

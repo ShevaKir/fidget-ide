@@ -99,6 +99,22 @@ commands.register({
   run: ({ path }) => layout().openTab({ id: `${FILE_TAB_PREFIX}${path}`, kind: 'file' }),
 });
 
+/** `@agent-<name>` makes the CLI start that subagent instead of leaving the choice to the model. */
+export function agentMention(name: string): string {
+  return `@agent-${name}`;
+}
+
+commands.register({
+  id: 'prompt.mentionAgent',
+  params: z.object({ id: z.string(), name: z.string() }),
+  run: ({ id, name }) => {
+    const sessions = useSessions.getState();
+    const draft = sessions.sessions[id]?.draft ?? '';
+    const gap = draft === '' || /\s$/.test(draft) ? '' : ' ';
+    sessions.setDraft(id, `${draft}${gap}${agentMention(name)} `);
+  },
+});
+
 commands.register({
   id: 'mcp.action',
   params: z.object({

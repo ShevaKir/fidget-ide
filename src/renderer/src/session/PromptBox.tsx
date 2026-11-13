@@ -1,4 +1,4 @@
-import { ImagePlus, Square, X } from 'lucide-react';
+import { Bot, ImagePlus, Square, X } from 'lucide-react';
 import {
   useEffect,
   useRef,
@@ -8,8 +8,10 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { agentMention, commands } from '../commands';
 import { useSessions } from '../store/session';
-import { Button, IconButton } from '../ui';
+import { Button, IconButton, Menu, MenuItem } from '../ui';
+import { shortDescription } from './agents';
 import { imageUrl, isSupportedImage, readImage } from './attachments';
 import {
   applyCompletion,
@@ -37,9 +39,12 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   const submit = useSessions((state) => state.submit);
   const commandNames = useSessions((state) => state.knownCommands);
   const promptHistory = useSessions((state) => state.promptHistory);
+  const knownAgents = useSessions((state) => state.knownAgents);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  /** After picking an agent, focus goes to the text, not back to the button. */
+  const mentioned = useRef(false);
   const [files, setFiles] = useState<string[] | null>(null);
   const [token, setToken] = useState<CompletionToken | null>(null);
   const [selected, setSelected] = useState(0);
@@ -52,7 +57,15 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
     }
   }, [token, files]);
 
-  const source = token?.kind === 'file' ? (files ?? []) : commandNames;
+  // `@` offers subagents first, then files: both are mentions the CLI understands.
+  const agentValues = knownAgents.map((agent) => agentMention(agent.name).slice(1));
+  const source = token?.kind === 'file' ? [...agentValues, ...(files ?? [])] : commandNames;
+  const descriptions = new Map(
+    knownAgents.map((agent) => [
+      agentMention(agent.name).slice(1),
+      shortDescription(agent.description),
+    ]),
+  );
   const suggestions = token ? filterSuggestions(source, token.query) : [];
 
   function updateText(value: string, caret: number) {
@@ -172,6 +185,9 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
                 >
                   {token?.kind === 'file' ? '@' : '/'}
                   {value}
+                  {token?.kind === 'file' && descriptions.get(value) && (
+                    <span className={styles.suggestionNote}>{descriptions.get(value)}</span>
+                  )}
                 </button>
               </li>
             ))}
@@ -224,6 +240,39 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
               event.target.value = '';
             }}
           />
+          <Menu
+            onCloseAutoFocus={(event) => {
+              if (!mentioned.current) return;
+              mentioned.current = false;
+              event.preventDefault();
+              const input = inputRef.current;
+              if (!input) return;
+              input.focus();
+              input.setSelectionRange(input.value.length, input.value.length);
+            }}
+            trigger={
+              <IconButton aria-label={t('session.mentionAgent')}>
+                <Bot size={15} aria-hidden />
+              </IconButton>
+            }
+          >
+            {knownAgents.length === 0 ? (
+              <MenuItem disabled>{t('session.agentsLater')}</MenuItem>
+            ) : (
+              knownAgents.map((agent) => (
+                <MenuItem
+                  key={agent.name}
+                  description={shortDescription(agent.description)}
+                  onSelect={() => {
+                    mentioned.current = true;
+                    commands.execute('prompt.mentionAgent', { id: sessionId, name: agent.name });
+                  }}
+                >
+                  {agent.name}
+                </MenuItem>
+              ))
+            )}
+          </Menu>
           <SessionControls sessionId={sessionId} />
           {busy && (
             <Button variant="danger" size="sm" onClick={onStop}>
