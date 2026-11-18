@@ -31,6 +31,8 @@ npm run test:e2e:live  # tests with the real claude on a cheap model, uses the s
 
 While working, run `typecheck`, `lint` and only the tests for the part you changed: `npx vitest run <files>` and `npx playwright test tests/e2e/<file>.spec.ts` (run `npm run build` first). Do not run the full `npm test` and `npm run test:e2e` on your own: they are slow. Recommend a full run at the end of a stage, and run it when the user asks. Every stage adds end-to-end tests for what its "Как проверить" block describes, in `tests/e2e/`. Tests never call the real CLI, except `live.spec.ts` (D-087): run it before ticking a stage that reads CLI data and after a CLI update, not on every change. Such a stage adds a live test for what the fake CLI cannot prove.
 
+`samples/preview/` holds small files of every format the file view previews, for checking by hand: open that folder in Fidget IDE and start with its `README.md`. It is in git but not in the build and not linted. Do not name a folder in it `docs`: the root `.gitignore` hides every `docs/`.
+
 ## Architecture
 
 - `src/main`: processes, files, git, provider. `src/preload`: narrow API. `src/renderer`: React. `src/shared`: types and schemas.
