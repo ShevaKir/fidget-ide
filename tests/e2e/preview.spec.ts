@@ -46,6 +46,8 @@ test('shows a picture with its size and zooms it', async () => {
   // An SVG is text too.
   await page.getByRole('radio', { name: 'Source' }).click();
   await expect(page.getByText('<rect', { exact: false })).toBeVisible();
+  // Colored as XML: the tag name and the attribute are separate spans.
+  await expect(page.locator('pre code span', { hasText: 'rect' }).first()).toBeVisible();
   await app.close();
 });
 
