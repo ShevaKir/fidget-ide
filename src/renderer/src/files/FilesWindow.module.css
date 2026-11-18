@@ -77,6 +77,10 @@
   color: var(--text-disabled);
 }
 
+.row[data-ignored='true'] img {
+  opacity: 0.5;
+}
+
 .row[data-git='modified'],
 .row[data-git='conflicted'] {
   color: var(--git-modified);

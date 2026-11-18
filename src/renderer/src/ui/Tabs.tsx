@@ -11,6 +11,8 @@ export interface TabItem {
   /** Full text for a label that may be cut off. */
   title?: string;
   status?: Status;
+  /** Shown before the label, such as a file type icon. */
+  icon?: ReactNode;
   closable?: boolean;
   /** A temporary tab the next opened file replaces; shown in italics. */
   preview?: boolean;
@@ -75,6 +77,7 @@ export function Tabs({ items, activeId, label, onSelect, onClose, onPin }: TabsP
                 onKeyDown={(event) => moveFocus(event, index)}
               >
                 {item.status && <StatusDot status={item.status} />}
+                {item.icon}
                 <span className={styles.label}>{item.label}</span>
               </button>
             </TabTitle>

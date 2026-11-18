@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands, FILE_TAB_PREFIX } from '../commands';
 import { FileEditor } from '../editor/FileEditor';
+import { FileIcon } from '../files/FileIcon';
 import { FileView } from '../files/FileView';
 import { VIEW_TAB_PREFIX } from '../store/tree';
 import { isDirty, useFiles } from '../store/files';
@@ -59,7 +60,15 @@ function fileTabItem(tab: CenterTab, dirty: boolean) {
 
 function viewTabItem(tab: CenterTab, preview: boolean) {
   const path = tab.id.slice(VIEW_TAB_PREFIX.length);
-  return { id: tab.id, label: path.split('/').pop() ?? path, title: path, closable: true, preview };
+  const name = path.split('/').pop() ?? path;
+  return {
+    id: tab.id,
+    label: name,
+    icon: <FileIcon name={name} kind="file" />,
+    title: path,
+    closable: true,
+    preview,
+  };
 }
 
 function tabItem(

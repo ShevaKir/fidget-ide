@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FileIcon } from '../files/FileIcon';
+import { iconCatalog } from '../files/iconMap';
 import {
   Button,
   Dialog,
@@ -46,6 +48,8 @@ export function UiKit() {
       <header className={styles.header}>
         <h1>UI kit</h1>
       </header>
+
+      <FileIconsSample />
 
       <Section title="Status">
         {statuses.map((status) => (
@@ -168,6 +172,36 @@ export function UiKit() {
         </Dialog>
       </Section>
     </main>
+  );
+}
+
+/** Every format the Files window knows, by category, to judge the icon set (0.2.4). */
+function FileIconsSample() {
+  return (
+    <section className={styles.section}>
+      <h2>File icons · material-icon-theme (MIT)</h2>
+      {iconCatalog.map((category) => (
+        <div key={category.id} className={styles.iconGroup}>
+          <h3>{category.id}</h3>
+          <div className={styles.iconGrid}>
+            {category.items.map((item) =>
+              category.kind === 'folder' ? (
+                <span key={item} className={styles.iconItem}>
+                  <FileIcon name={item} kind="folder" />
+                  <FileIcon name={item} kind="folder" open />
+                  {item}
+                </span>
+              ) : (
+                <span key={item} className={styles.iconItem}>
+                  <FileIcon name={category.kind === 'ext' ? `file.${item}` : item} kind="file" />
+                  {category.kind === 'ext' ? `.${item}` : item}
+                </span>
+              ),
+            )}
+          </div>
+        </div>
+      ))}
+    </section>
   );
 }
 

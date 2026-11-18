@@ -33,6 +33,7 @@ import {
   StatusDot,
   Tooltip,
 } from '../ui';
+import { FileIcon } from './FileIcon';
 import styles from './FilesWindow.module.css';
 import { indexStatus, statusLetter, statusOf } from './status';
 import { MENTION_TYPE } from './mentionDrag';
@@ -226,6 +227,7 @@ function EntryRow({ entry, depth, ignored, status, sessions, overlap }: EntryRow
               )}
             </span>
           )}
+          <FileIcon name={entry.name} kind={entry.kind} open={expanded} />
           <span className={styles.name}>{entry.name}</span>
           {mark}
           {status && !isFolder && (
@@ -338,6 +340,7 @@ function SearchResults({ query }: { query: string }) {
               event.dataTransfer.setData('text/plain', fileMention(file));
             }}
           >
+            <FileIcon name={file.slice(slash + 1)} kind="file" />
             <span className={styles.name}>{file.slice(slash + 1)}</span>
             {slash > 0 && <span className={styles.folder}>{file.slice(0, slash)}</span>}
           </button>
