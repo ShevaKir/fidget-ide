@@ -1,0 +1,134 @@
+import { expect, test, type Page } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { createHarness, launch, openTrusted, trackPageErrors, type Harness } from './support/app';
+
+let harness: Harness;
+test.beforeEach(() => {
+  harness = createHarness();
+});
+test.afterEach(() => harness.cleanup());
+
+const tree = (page: Page) => page.getByRole('tree', { name: 'Files' });
+const row = (page: Page, name: string) =>
+  tree(page).getByRole('button', {
+    name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w.-])`),
+  });
+const document = (page: Page) => page.locator('article');
+
+async function openFiles(page: Page) {
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  await tree(page).waitFor();
+}
+
+const picture =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="red"/></svg>';
+
+test('shows a picture with its size and zooms it', async () => {
+  const folder = harness.folder('a');
+  writeFileSync(path.join(folder, 'logo.svg'), picture);
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  await row(page, 'logo.svg').click();
+  await expect(page.getByRole('img', { name: 'logo.svg' })).toBeVisible();
+  await expect(page.getByText('40 × 20 px', { exact: false })).toBeVisible();
+  const actual = page.getByRole('button', { name: 'Actual size' });
+  await expect(actual).toHaveText('100%');
+
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(actual).toHaveText('125%');
+  const box = await page.getByRole('img', { name: 'logo.svg' }).boundingBox();
+  expect(box?.width).toBe(50);
+
+  // An SVG is text too.
+  await page.getByRole('radio', { name: 'Source' }).click();
+  await expect(page.getByText('<rect', { exact: false })).toBeVisible();
+  await app.close();
+});
+
+test('renders Markdown with pictures, links and diagrams', async () => {
+  const folder = harness.folder('a');
+  writeFileSync(path.join(folder, 'logo.svg'), picture);
+  writeFileSync(path.join(folder, 'other.md'), '# Other page\n');
+  writeFileSync(
+    path.join(folder, 'README.md'),
+    [
+      '# Project title',
+      '',
+      'See [the other page](other.md) and <b>raw html</b>.',
+      '',
+      '![Logo](logo.svg)',
+      '',
+      '```mermaid',
+      'flowchart LR',
+      '  A --> B',
+      '```',
+    ].join('\n'),
+  );
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const errors = trackPageErrors(page);
+  await openFiles(page);
+
+  await row(page, 'README.md').click();
+  await expect(document(page).getByRole('heading', { name: 'Project title' })).toBeVisible();
+  // Raw HTML stays text (D-045).
+  await expect(document(page)).toContainText('<b>raw html</b>');
+  await expect(document(page).getByRole('img', { name: 'Logo' })).toHaveAttribute(
+    'src',
+    /^data:image\/svg\+xml;base64,/,
+  );
+  const diagram = document(page).locator('img[src^="data:image/svg+xml;charset=utf-8"]');
+  await expect(diagram).toBeVisible({ timeout: 15_000 });
+
+  await page.getByRole('radio', { name: 'Source' }).click();
+  await expect(page.getByText('# Project title')).toBeVisible();
+  await page.getByRole('radio', { name: 'Preview' }).click();
+
+  await document(page).getByRole('link', { name: 'the other page' }).click();
+  await expect(document(page).getByRole('heading', { name: 'Other page' })).toBeVisible();
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('the open preview follows the agent and shows the session', async () => {
+  const folder = harness.folder('a');
+  writeFileSync(path.join(folder, 'README.md'), '# Before\n');
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'edit-file' } });
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+  await row(page, 'README.md').dblclick();
+  await expect(document(page).getByRole('heading', { name: 'Before' })).toBeVisible();
+
+  await page.getByRole('tab', { name: /New session/ }).click();
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill('edit README.md');
+  await prompt.press('Enter');
+  await page.getByRole('tab', { name: 'README.md', exact: true }).click();
+
+  await expect(document(page)).toContainText('edited by agent');
+  await expect(page.getByText(/^Changed by edit README\.md/)).toBeVisible();
+  await app.close();
+});
+
+test('shows CSV as a table and minified JSON formatted', async () => {
+  const folder = harness.folder('a');
+  writeFileSync(path.join(folder, 'people.csv'), 'name,city\n"Smith, J",Kyiv\nLee,Lviv\n');
+  writeFileSync(path.join(folder, 'data.json'), '{"a":1,"b":[true]}');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  await row(page, 'people.csv').click();
+  const table = page.getByRole('table');
+  await expect(table.getByRole('columnheader', { name: 'city' })).toBeVisible();
+  await expect(table.getByRole('cell', { name: 'Smith, J' })).toBeVisible();
+
+  await row(page, 'data.json').click();
+  await expect(page.getByText('"b": [', { exact: false })).toBeVisible();
+  await page.getByRole('radio', { name: 'Source' }).click();
+  await expect(page.getByText('{"a":1,"b":[true]}')).toBeVisible();
+  await app.close();
+});

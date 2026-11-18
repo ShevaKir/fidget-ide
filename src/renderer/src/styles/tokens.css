@@ -65,6 +65,9 @@
   --text-xs: 11px;
   --text-sm: 12px;
   --text-md: 13px;
+  /* Headings of a Markdown file in the preview (0.3.2). */
+  --text-lg: 16px;
+  --text-xl: 20px;
 
   /* Radius */
   --radius-sm: 4px;

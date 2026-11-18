@@ -409,6 +409,26 @@
       "addedLines": "{count, plural, one {Рядок {start} додано} other {Рядки {start}–{end} додано}}",
       "modifiedLines": "{count, plural, one {Рядок {start} змінено} other {Рядки {start}–{end} змінено}}",
       "deletedAfter": "Після рядка {line} рядки видалено"
+    },
+    "preview": {
+      "mode": "Показати",
+      "source": "Код",
+      "kind": {
+        "image": "Зображення",
+        "markdown": "Перегляд",
+        "table": "Таблиця",
+        "json": "Відформатовано"
+      },
+      "zoom": "Масштаб",
+      "zoomIn": "Збільшити",
+      "zoomOut": "Зменшити",
+      "fit": "Вмістити у вікно",
+      "actualSize": "Справжній розмір",
+      "imageInfo": "{width} × {height} пкс · {size}",
+      "imageTooLarge": "Зображення завелике, щоб показати його тут.",
+      "diagramFailed": "Не вдалося намалювати діаграму, її код нижче.",
+      "moreRows": "{count, plural, one {Показано перший # рядок} few {Показано перші # рядки} many {Показано перші # рядків} other {Показано перші # рядка}}. У коді є всі.",
+      "percent": "{zoom}%"
     }
   }
 }

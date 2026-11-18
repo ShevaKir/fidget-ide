@@ -409,6 +409,26 @@
       "addedLines": "{count, plural, one {Line {start} added} other {Lines {start}–{end} added}}",
       "modifiedLines": "{count, plural, one {Line {start} changed} other {Lines {start}–{end} changed}}",
       "deletedAfter": "Lines removed after line {line}"
+    },
+    "preview": {
+      "mode": "Show",
+      "source": "Source",
+      "kind": {
+        "image": "Picture",
+        "markdown": "Preview",
+        "table": "Table",
+        "json": "Formatted"
+      },
+      "zoom": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fit": "Fit to window",
+      "actualSize": "Actual size",
+      "imageInfo": "{width} × {height} px · {size}",
+      "imageTooLarge": "The picture is too large to show here.",
+      "diagramFailed": "Could not draw this diagram; its source is below.",
+      "moreRows": "Showing the first {count, plural, one {# row} other {# rows}}. The source has them all.",
+      "percent": "{zoom}%"
     }
   }
 }

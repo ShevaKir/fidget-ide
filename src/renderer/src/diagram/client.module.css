@@ -1,0 +1,10 @@
+/* Laid out but off screen: Mermaid measures text, so the frame needs a real size. */
+.frame {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 1200px;
+  height: 800px;
+  border: 0;
+  visibility: hidden;
+}

@@ -137,6 +137,8 @@ test('marks lines changed since the last commit, staged ones too', async () => {
   await openFiles(page);
 
   await row(page, 'notes.md').click();
+  // Markdown opens as a page; the bars are next to its source.
+  await page.getByRole('radio', { name: 'Source' }).click();
   await expect(page.getByRole('img', { name: 'Line 2 changed' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Line 3 added' })).toBeVisible();
 

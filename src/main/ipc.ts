@@ -50,6 +50,7 @@ import {
   createEntry,
   listFolder,
   readProjectFile,
+  readProjectImage,
   renameEntry,
   resolveInside,
   trashEntry,
@@ -202,6 +203,9 @@ export function registerIpc(): void {
   handle(IpcChannel.GetGitStatus, (event) => gitStatus(requireProject(event)));
   handle(IpcChannel.ReadProjectFile, (event, file: unknown) =>
     readProjectFile(requireProject(event), relativePath.parse(file)),
+  );
+  handle(IpcChannel.ReadProjectImage, (event, file: unknown) =>
+    readProjectImage(requireProject(event), relativePath.parse(file)),
   );
   handle(IpcChannel.GetLineChanges, (event, file: unknown) => {
     const root = requireProject(event);

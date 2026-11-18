@@ -27,6 +27,9 @@ export type FileContent =
   | { kind: 'binary'; size: number }
   | { kind: 'tooLarge'; size: number };
 
+export type ImageContent =
+  { kind: 'image'; url: string; size: number } | { kind: 'tooLarge'; size: number };
+
 export interface FilesChangedEvent {
   /** Folders whose listing changed and files whose content changed. */
   paths: string[];

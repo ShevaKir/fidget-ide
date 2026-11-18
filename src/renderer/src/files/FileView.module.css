@@ -109,6 +109,7 @@
   display: flex;
   flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   white-space: nowrap;
@@ -123,6 +124,16 @@
 .fileName {
   flex: none;
   color: var(--text-secondary);
+}
+
+.info {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .readOnly {

@@ -8,7 +8,14 @@ import type {
   RequestResponse,
 } from './agent/events';
 import type { Transcript } from './agent/transcript';
-import type { FileContent, FilesChangedEvent, GitStatus, LineChange, TreeEntry } from './files';
+import type {
+  FileContent,
+  FilesChangedEvent,
+  GitStatus,
+  ImageContent,
+  LineChange,
+  TreeEntry,
+} from './files';
 import type { Language } from './i18n';
 import type { Layout } from './layout';
 
@@ -21,6 +28,7 @@ export const IpcChannel = {
   GetGitStatus: 'files:git-status',
   ReadProjectFile: 'files:read',
   GetLineChanges: 'files:line-changes',
+  ReadProjectImage: 'files:read-image',
   SetWatchedFiles: 'files:set-watched',
   FilesChanged: 'files:changed',
   CreateEntry: 'files:create',
@@ -165,6 +173,8 @@ export interface FidgetApi {
   readProjectFile(path: string): Promise<FileContent>;
   /** Lines that differ from the last commit; null outside a git repository. */
   getLineChanges(path: string): Promise<LineChange[] | null>;
+  /** An image as a data URL, for the preview and for pictures in Markdown. */
+  readProjectImage(path: string): Promise<ImageContent>;
   /** Expanded folders and open files; changes in them come through `onFilesChanged`. */
   setWatchedFiles(paths: string[]): void;
   onFilesChanged(listener: (event: FilesChangedEvent) => void): () => void;

@@ -1,8 +1,9 @@
 import { extensionIcons, fileNameIcons, folderIcons } from './iconMap';
 
 /**
- * Icons are small SVG files (about 700 bytes); Vite inlines them into the bundle as
- * data URLs, so showing one costs an <img> and no request.
+ * Icons are small SVG files (about 700 bytes) that ship with the app as separate files:
+ * the renderer keeps `assetsInlineLimit: 0` for fonts. An <img> loads one from the app
+ * folder once and the browser caches it.
  */
 const urls = import.meta.glob<string>('./icons/*.svg', {
   eager: true,

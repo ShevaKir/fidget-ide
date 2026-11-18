@@ -2,7 +2,7 @@ import { shell } from 'electron';
 import { constants } from 'node:fs';
 import { copyFile, cp, mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { FileContent, TreeEntry } from '../../shared/files';
+import type { FileContent, ImageContent, TreeEntry } from '../../shared/files';
 import { ignoredPaths } from './git';
 
 /** Larger files are not shown: the viewer is for reading, not for logs and dumps. */
@@ -158,4 +158,34 @@ export async function copyEntry(root: string, relative: string, folder: string):
     await copyFile(source, target, constants.COPYFILE_EXCL);
   }
   return toRelative(root, target);
+}
+
+/** Image types the preview shows; SVG is safe in an <img>, where its scripts never run. */
+const IMAGE_TYPES: Record<string, string> = {
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  gif: 'image/gif',
+  ico: 'image/x-icon',
+  jpeg: 'image/jpeg',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  svg: 'image/svg+xml',
+  webp: 'image/webp',
+};
+
+/** Larger images are shown by the system viewer instead. */
+const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
+
+/**
+ * An image as a data URL: the renderer's CSP allows `data:` images and nothing from
+ * the disk, so the preview never reaches files on its own.
+ */
+export async function readProjectImage(root: string, relative: string): Promise<ImageContent> {
+  const file = resolveInside(root, relative);
+  const type = IMAGE_TYPES[path.extname(file).slice(1).toLowerCase()];
+  const info = await stat(file);
+  if (!type) throw new Error('Not an image');
+  if (info.size > MAX_IMAGE_BYTES) return { kind: 'tooLarge', size: info.size };
+  const data = await readFile(file);
+  return { kind: 'image', url: `data:${type};base64,${data.toString('base64')}`, size: info.size };
 }
