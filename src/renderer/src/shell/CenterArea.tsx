@@ -6,6 +6,7 @@ import { FileEditor } from '../editor/FileEditor';
 import { isDirty, useFiles } from '../store/files';
 import { SessionView } from '../session/SessionView';
 import { useLayout, type CenterTab } from '../store/layout';
+import type { ExternalSession } from '../../../shared/ipc';
 import { useSessions, type Session } from '../store/session';
 import { Button, Tabs } from '../ui';
 import styles from './CenterArea.module.css';
@@ -51,8 +52,14 @@ function fileTabItem(tab: CenterTab, dirty: boolean) {
   };
 }
 
-function tabItem(tab: CenterTab, session: Session | undefined, fallback: string) {
-  const status = session?.status;
+function tabItem(
+  tab: CenterTab,
+  session: Session | undefined,
+  external: ExternalSession | undefined,
+  fallback: string,
+) {
+  // A turn running in a terminal shows on the tab the same way as one running here.
+  const status = external ? (external.busy ? 'running' : 'idle') : session?.status;
   return {
     id: tab.id,
     label: session?.title ?? fallback,
@@ -89,9 +96,14 @@ export function CenterArea() {
   const tabs = useLayout((state) => state.tabs);
   const activeTabId = useLayout((state) => state.activeTabId);
   const sessions = useSessions((state) => state.sessions);
+  const external = useSessions((state) => state.external);
   const drafts = useFiles((state) => state.drafts);
   const active = tabs.find((tab) => tab.id === activeTabId);
-  const showContinue = active?.kind === 'session' && (sessions[active.id]?.items.length ?? 0) > 0;
+  // Resuming in a terminal next to the one already running would start a second process.
+  const showContinue =
+    active?.kind === 'session' &&
+    (sessions[active.id]?.items.length ?? 0) > 0 &&
+    !external[active.id];
 
   return (
     <main className={styles.center}>
@@ -106,6 +118,7 @@ export function CenterArea() {
                 : tabItem(
                     tab,
                     sessions[tab.id],
+                    external[tab.id],
                     t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
                   ),
             )}

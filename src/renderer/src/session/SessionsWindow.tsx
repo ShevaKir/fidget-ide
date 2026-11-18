@@ -1,7 +1,7 @@
 import { Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SessionSummary } from '../../../shared/ipc';
+import type { ExternalSession, SessionSummary } from '../../../shared/ipc';
 import { commands } from '../commands';
 import { useLayout } from '../store/layout';
 import { useSessions, type Session } from '../store/session';
@@ -17,6 +17,15 @@ function statusLabel(session: Session): 'idle' | 'opened' | Session['status'] {
   return session.status;
 }
 
+function terminalLabel(external: ExternalSession): string {
+  return external.busy ? 'status.terminalBusy' : 'status.terminalIdle';
+}
+
+/** A running process in the terminal is shown like one here; an idle one gets no dot. */
+function TerminalStatus({ external }: { external: ExternalSession }) {
+  return external.busy ? <StatusDot status="running" /> : null;
+}
+
 function isBusy(session: Session): boolean {
   return session.turnActive || session.status === 'running' || session.status === 'waiting';
 }
@@ -30,6 +39,7 @@ function SessionRow({ session, onClose }: SessionRowProps) {
   const { t } = useTranslation();
   const activeTabId = useLayout((state) => state.activeTabId);
   const rename = useSessions((state) => state.rename);
+  const external = useSessions((state) => state.external[session.id]);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const title = titleOf(session, t('session.new'));
@@ -65,11 +75,15 @@ function SessionRow({ session, onClose }: SessionRowProps) {
         onClick={() => commands.execute('session.focus', { id: session.id })}
       >
         <span className={styles.title}>
-          {session.status !== 'idle' && <StatusDot status={session.status} />}
+          {external ? (
+            <TerminalStatus external={external} />
+          ) : (
+            session.status !== 'idle' && <StatusDot status={session.status} />
+          )}
           <span className={styles.name}>{title}</span>
         </span>
-        <span className={styles.subtitle} data-status={session.status}>
-          {t(`status.${statusLabel(session)}`)}
+        <span className={styles.subtitle} data-status={external ? undefined : session.status}>
+          {t(external ? terminalLabel(external) : `status.${statusLabel(session)}`)}
         </span>
       </button>
       <div className={styles.actions}>
@@ -98,6 +112,7 @@ interface HistoryRowProps {
 function HistoryRow({ summary, onDelete }: HistoryRowProps) {
   const { t, i18n } = useTranslation();
   const open = useSessions((state) => state.open);
+  const external = useSessions((state) => state.external[summary.id]);
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(
     summary.updatedAt,
   );
@@ -111,8 +126,12 @@ function HistoryRow({ summary, onDelete }: HistoryRowProps) {
           void open(summary).then(() => commands.execute('session.focus', { id: summary.id }))
         }
       >
-        <span className={styles.name}>{summary.title}</span>
+        <span className={styles.title}>
+          {external && <TerminalStatus external={external} />}
+          <span className={styles.name}>{summary.title}</span>
+        </span>
         <span className={styles.subtitle}>
+          {external ? `${t(terminalLabel(external))} · ` : ''}
           {date}
           {summary.costUsd !== undefined && ` · ~$${summary.costUsd.toFixed(2)}`}
         </span>

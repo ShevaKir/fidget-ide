@@ -14,6 +14,7 @@ const api: FidgetApi = {
   getClaude: () => ipcRenderer.invoke(IpcChannel.GetClaude),
   getAgentCapabilities: () => ipcRenderer.invoke(IpcChannel.GetAgentCapabilities),
   listSessions: () => ipcRenderer.invoke(IpcChannel.ListSessions),
+  listExternalSessions: () => ipcRenderer.invoke(IpcChannel.ListExternalSessions),
   loadSession: (sessionId) => ipcRenderer.invoke(IpcChannel.LoadSession, sessionId),
   renameSession: (sessionId, title) =>
     ipcRenderer.invoke(IpcChannel.RenameSession, sessionId, title),

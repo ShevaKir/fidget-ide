@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   claudeLog,
@@ -674,6 +675,65 @@ test.describe('history', () => {
 
     const spawn = claudeLog(harness).find((entry) => entry['event'] === 'spawn');
     expect(spawn?.['args']).toEqual(expect.arrayContaining(['--resume', id]));
+    await app.close();
+  });
+
+  test('blocks a session running in a terminal until it exits there', async () => {
+    const folder = harness.folder('a');
+    const projects = harness.folder('claude-projects');
+    const sessions = harness.folder('claude-sessions');
+    writeHistory(folder, projects);
+    // Stands in for `claude` in a terminal: the CLI writes `<pid>.json` and deletes it on exit.
+    const terminal = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)']);
+    const file = path.join(sessions, `${terminal.pid}.json`);
+    writeFileSync(
+      file,
+      JSON.stringify({ pid: terminal.pid, sessionId: id, cwd: folder, status: 'busy' }),
+    );
+
+    const app = await launch(harness, {
+      env: { FIDGET_CLAUDE_PROJECTS: projects, FIDGET_CLAUDE_SESSIONS: sessions },
+    });
+    const page = await openTrusted(app, await app.firstWindow(), folder);
+    const history = page.getByRole('button', { name: /Old question/ });
+    await expect(history).toContainText('Working in terminal');
+
+    await history.click();
+    const notice = page.getByRole('status').filter({ hasText: 'open in a terminal' });
+    await expect(notice).toBeVisible();
+    await send(page, 'follow up');
+    await expect(page.getByRole('textbox', { name: 'Message to agent' })).toHaveValue('follow up');
+    expect(claudeLog(harness).some((entry) => entry['event'] === 'spawn')).toBe(false);
+
+    terminal.kill();
+    rmSync(file);
+    await expect(notice).toBeHidden();
+    await page.getByRole('textbox', { name: 'Message to agent' }).press('Enter');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+    const started = claudeLog(harness).find((entry) => entry['event'] === 'spawn');
+    expect(started?.['args']).toEqual(expect.arrayContaining(['--resume', id]));
+    await app.close();
+  });
+
+  test('a crashed terminal session does not block', async () => {
+    const folder = harness.folder('a');
+    const projects = harness.folder('claude-projects');
+    const sessions = harness.folder('claude-sessions');
+    writeHistory(folder, projects);
+    const gone = spawn(process.execPath, ['-e', '']);
+    await new Promise((resolve) => gone.on('exit', resolve));
+    writeFileSync(
+      path.join(sessions, `${gone.pid}.json`),
+      JSON.stringify({ pid: gone.pid, sessionId: id, cwd: folder, status: 'busy' }),
+    );
+
+    const app = await launch(harness, {
+      env: { FIDGET_CLAUDE_PROJECTS: projects, FIDGET_CLAUDE_SESSIONS: sessions },
+    });
+    const page = await openTrusted(app, await app.firstWindow(), folder);
+    await page.getByRole('button', { name: /Old question/ }).click();
+    await send(page, 'follow up');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
     await app.close();
   });
 });

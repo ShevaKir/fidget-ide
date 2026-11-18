@@ -26,6 +26,7 @@ export const IpcChannel = {
   SendToAgent: 'agent:send',
   InterruptAgent: 'agent:interrupt',
   ListSessions: 'agent:list-sessions',
+  ListExternalSessions: 'agent:list-external-sessions',
   LoadSession: 'agent:load-session',
   RenameSession: 'agent:rename-session',
   CloseSession: 'agent:close-session',
@@ -89,6 +90,13 @@ export interface SessionSummary {
   costUsd?: number;
 }
 
+/** A session of this project whose CLI process runs outside Fidget IDE, usually in a terminal. */
+export interface ExternalSession {
+  sessionId: string;
+  /** The agent is working on a turn, not waiting for input. */
+  busy: boolean;
+}
+
 export interface SessionEvent {
   sessionId: string;
   event: AgentEvent;
@@ -128,6 +136,8 @@ export interface FidgetApi {
   getClaude(): Promise<ClaudeInstall | null>;
   getAgentCapabilities(): Promise<AgentCapabilities>;
   listSessions(): Promise<SessionSummary[]>;
+  /** Sessions of this project running outside Fidget IDE; sending to them is refused. */
+  listExternalSessions(): Promise<ExternalSession[]>;
   loadSession(sessionId: string): Promise<Transcript>;
   renameSession(sessionId: string, title: string): Promise<void>;
   closeSession(sessionId: string): void;

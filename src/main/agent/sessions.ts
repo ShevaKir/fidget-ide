@@ -12,6 +12,7 @@ import {
   IpcChannel,
   type AgentFile,
   type AgentFileKind,
+  type ExternalSession,
   type ImageAttachment,
   type SessionConfig,
   type SessionSummary,
@@ -121,6 +122,10 @@ export async function sendToSession(
 ): Promise<void> {
   if (running.has(sessionId) && !owned(contents, sessionId)) {
     throw new Error('This session belongs to another window');
+  }
+  // Two processes writing one history corrupt it.
+  if (!running.has(sessionId) && (await isExternal(cwd, sessionId))) {
+    throw new Error('This session is running outside Fidget IDE');
   }
   const handle =
     owned(contents, sessionId) ?? (await startSession(contents, cwd, sessionId, config));
@@ -241,6 +246,16 @@ export function stopAllSessions(): void {
     session.handle.stop();
     running.delete(id);
   }
+}
+
+/** Live CLI processes in the folder, minus the ones Fidget IDE started itself. */
+export async function externalSessions(cwd: string): Promise<ExternalSession[]> {
+  const live = await claudeProvider.listLiveSessions(cwd);
+  return live.filter((session) => !running.has(session.sessionId));
+}
+
+async function isExternal(cwd: string, sessionId: string): Promise<boolean> {
+  return (await externalSessions(cwd)).some((session) => session.sessionId === sessionId);
 }
 
 export function sessionHistory(cwd: string): SessionSummary[] {

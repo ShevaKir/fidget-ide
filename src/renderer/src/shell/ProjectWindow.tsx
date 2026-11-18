@@ -8,6 +8,8 @@ import { AppShell } from './AppShell';
 import { TrustGate } from './TrustGate';
 import { toolWindowsFor } from './toolWindows';
 
+const EXTERNAL_POLL_MS = 3000;
+
 function knownToolIds(): Set<string> {
   return new Set([...toolWindowsFor('left'), ...toolWindowsFor('right')].map((tool) => tool.id));
 }
@@ -29,8 +31,13 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
       }
     }
     window.addEventListener('keydown', handleKeyDown);
+    // The CLI has no event for a session started in a terminal, so its folder is checked.
+    const refreshExternal = () => void useSessions.getState().refreshExternal();
+    refreshExternal();
+    const externalTimer = setInterval(refreshExternal, EXTERNAL_POLL_MS);
 
     return () => {
+      clearInterval(externalTimer);
       disconnectLayout();
       disconnectAgent();
       window.removeEventListener('keydown', handleKeyDown);

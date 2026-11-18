@@ -1,3 +1,4 @@
+import { app } from 'electron';
 import log from 'electron-log/main';
 import { execa } from 'execa';
 import { createInterface } from 'node:readline';
@@ -33,6 +34,13 @@ import {
 import { locateAgents, locateSkills } from './agent-files';
 import { settingsFileFor } from './settings-files';
 import { ClaudeNormalizer, type PendingRequest } from './normalizer';
+import { listLiveSessions, sessionsFolder } from './live-sessions';
+
+/** Tests point this at a folder of their own; the packaged app always reads the CLI's. */
+function liveSessionsRoot(): string {
+  const override = process.env['FIDGET_CLAUDE_SESSIONS'];
+  return override && !app.isPackaged ? override : sessionsFolder();
+}
 
 const BASE_ARGS = [
   '-p',
@@ -455,4 +463,5 @@ export const claudeProvider: AgentProvider = {
   detect: detectClaude,
   startSession,
   capabilities: () => CAPABILITIES,
+  listLiveSessions: (cwd) => listLiveSessions(cwd, liveSessionsRoot()),
 };

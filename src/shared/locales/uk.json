@@ -14,7 +14,9 @@
     "done": "Готово",
     "error": "Помилка",
     "idle": "Нова",
-    "opened": "Відкрито"
+    "opened": "Відкрито",
+    "terminalBusy": "Працює в терміналі",
+    "terminalIdle": "Відкрито в терміналі"
   },
   "session": {
     "count": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}",
@@ -98,6 +100,7 @@
     "removeImage": "Прибрати зображення",
     "attachImage": "Прикріпити зображення",
     "imageRejected": "Можна прикріпити лише PNG, JPEG, GIF і WebP до 5 МБ.",
+    "externalNotice": "Ця сесія відкрита в терміналі. Вийди з неї там, щоб продовжити тут: два процеси писали б в одну історію.",
     "queueLabel": "Далі в черзі:",
     "queueEdit": "Змінити",
     "queueRemove": "Прибрати з черги",

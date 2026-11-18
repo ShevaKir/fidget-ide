@@ -5,7 +5,7 @@ import type {
   PermissionMode,
   RequestResponse,
 } from '../../shared/agent/events';
-import type { ClaudeInstall, ImageAttachment } from '../../shared/ipc';
+import type { ClaudeInstall, ExternalSession, ImageAttachment } from '../../shared/ipc';
 
 export interface SessionOptions {
   cwd: string;
@@ -39,4 +39,6 @@ export interface AgentProvider {
   detect(): Promise<ClaudeInstall | null>;
   startSession(executable: string, options: SessionOptions): SessionHandle;
   capabilities(): AgentCapabilities;
+  /** Processes of this agent running in `cwd` outside Fidget IDE, including its own ones. */
+  listLiveSessions(cwd: string): Promise<ExternalSession[]>;
 }

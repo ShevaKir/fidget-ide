@@ -7,7 +7,12 @@ import {
   resolveRequest,
   type Transcript,
 } from '../../../shared/agent/transcript';
-import type { ImageAttachment, SessionEvent, SessionSummary } from '../../../shared/ipc';
+import type {
+  ExternalSession,
+  ImageAttachment,
+  SessionEvent,
+  SessionSummary,
+} from '../../../shared/ipc';
 
 const MAX_TITLE_LENGTH = 80;
 
@@ -28,6 +33,8 @@ export interface Session extends Transcript {
 interface SessionsState {
   sessions: Record<string, Session>;
   history: SessionSummary[];
+  /** Sessions of this project running outside Fidget IDE, by id. Sending to them is blocked. */
+  external: Record<string, ExternalSession>;
   /** From any session of this window, so a new session can complete commands too. */
   knownCommands: string[];
   /** Subagents the CLI offers in this folder, for `@agent-` in the prompt. */
@@ -43,6 +50,8 @@ interface SessionsState {
   discardIfEmpty(id: string): void;
   open(summary: SessionSummary): Promise<void>;
   refreshHistory(): Promise<void>;
+  /** Rereads which sessions run outside; one that ended there is reloaded from its history. */
+  refreshExternal(): Promise<void>;
   rename(id: string, title: string): Promise<void>;
   close(id: string): void;
   deleteFromHistory(id: string): Promise<void>;
@@ -95,6 +104,7 @@ export const useSessions = create<SessionsState>((set, get) => {
   return {
     sessions: {},
     history: [],
+    external: {},
     knownCommands: [],
     knownAgents: [],
     promptHistory: [],
@@ -126,6 +136,26 @@ export const useSessions = create<SessionsState>((set, get) => {
 
     refreshHistory: async () => {
       set({ history: await window.fidget.listSessions() });
+    },
+
+    refreshExternal: async () => {
+      const list = await window.fidget.listExternalSessions();
+      const before = get().external;
+      const external = Object.fromEntries(list.map((session) => [session.sessionId, session]));
+      const ended = Object.keys(before).filter((id) => !external[id]);
+      const changed =
+        ended.length > 0 ||
+        list.some((session) => before[session.sessionId]?.busy !== session.busy);
+      if (!changed) return;
+      set({ external });
+      void get().refreshHistory();
+
+      // The terminal added to the conversation; a tab that has not sent anything shows it.
+      for (const id of ended) {
+        if (!get().sessions[id]?.resume) continue;
+        const transcript = await window.fidget.loadSession(id).catch(() => null);
+        if (transcript) update(id, (session) => ({ ...session, items: transcript.items }));
+      }
     },
 
     rename: async (id, title) => {
@@ -189,7 +219,7 @@ export const useSessions = create<SessionsState>((set, get) => {
 
     submit: (id) => {
       const session = get().sessions[id];
-      if (!session) return;
+      if (!session || get().external[id]) return;
       const text = session.draft.trim();
       if (!text && session.draftImages.length === 0) return;
 

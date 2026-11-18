@@ -9,7 +9,11 @@ import { createHarness, launch, openTrusted, type Harness } from './support/app'
 // Not part of the regular run. The wrapper picks a small model and caps the spend.
 const cheapClaude = fileURLToPath(new URL('./support/cheap-claude.mjs', import.meta.url));
 const launchLive = (harness: Harness, args: string[] = []) =>
-  launch(harness, { claudePath: cheapClaude, env: { FIDGET_LIVE_ARGS: JSON.stringify(args) } });
+  launch(harness, {
+    claudePath: cheapClaude,
+    // The real sessions folder: the CLI lists Fidget's own processes there too.
+    env: { FIDGET_LIVE_ARGS: JSON.stringify(args), FIDGET_CLAUDE_SESSIONS: '' },
+  });
 
 /** The real CLI records these throwaway folders in the user's history. */
 function forgetLiveProject(folder: string) {
@@ -34,6 +38,35 @@ test('talks to the real claude', async () => {
   await expect(page.getByRole('log').getByText('mango', { exact: false }).last()).toBeVisible({
     timeout: 90_000,
   });
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
+test('does not take its own running session for one in a terminal', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-own-process');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  const log = page.getByRole('log');
+  await prompt.fill('Reply with just: one');
+  await prompt.press('Enter');
+  await expect(log.getByText('one', { exact: true })).toBeVisible({ timeout: 60_000 });
+
+  // The CLI has written `~/.claude/sessions/<pid>.json` for this process; give the poll time.
+  const sessions = path.join(homedir(), '.claude/sessions');
+  const own = () =>
+    readdirSync(sessions)
+      .filter((name) => name.endsWith('.json'))
+      .some((name) => readFileSync(path.join(sessions, name), 'utf8').includes(folder));
+  expect(own()).toBe(true);
+  await page.waitForTimeout(4000);
+  await expect(page.getByText('open in a terminal')).toBeHidden();
+
+  await prompt.fill('Reply with just: two');
+  await prompt.press('Enter');
+  await expect(log.getByText('two', { exact: true })).toBeVisible({ timeout: 60_000 });
   await app.close();
   forgetLiveProject(folder);
   harness.cleanup();

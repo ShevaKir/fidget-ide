@@ -59,6 +59,8 @@ export async function launch(
       ...(process.env as Record<string, string>),
       FIDGET_CLAUDE_PATH: claudePath,
       FAKE_CLAUDE_LOG: harness.claudeLog,
+      // Keeps the user's running `claude` processes out of the tests.
+      FIDGET_CLAUDE_SESSIONS: path.join(harness.root, 'claude-sessions'),
       ...env,
     },
   });

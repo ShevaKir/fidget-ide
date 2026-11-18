@@ -35,6 +35,7 @@ import {
   respondToRequest,
   revealAgentFile,
   sendToSession,
+  externalSessions,
   sessionHistory,
   setSessionMode,
   setSessionModel,
@@ -162,6 +163,7 @@ export function registerIpc(): void {
   handle(IpcChannel.GetAgentCapabilities, () => claudeProvider.capabilities());
   handle(IpcChannel.GetAgentState, () => agentState.get());
   handle(IpcChannel.ListSessions, (event) => sessionHistory(requireProject(event)));
+  handle(IpcChannel.ListExternalSessions, (event) => externalSessions(requireProject(event)));
   handle(IpcChannel.LoadSession, (event, sessionId: unknown) =>
     loadSession(requireProject(event), sessionIdSchema.parse(sessionId)),
   );

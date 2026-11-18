@@ -1,4 +1,4 @@
-import { Bot, ImagePlus, Square, X } from 'lucide-react';
+import { Bot, ImagePlus, Square, Terminal, X } from 'lucide-react';
 import {
   Fragment,
   useEffect,
@@ -49,6 +49,7 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   const commandNames = useSessions((state) => state.knownCommands);
   const promptHistory = useSessions((state) => state.promptHistory);
   const knownAgents = useSessions((state) => state.knownAgents);
+  const external = useSessions((state) => Boolean(state.external[sessionId]));
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -190,6 +191,12 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   return (
     <div className={styles.wrap}>
       <QueueBar sessionId={sessionId} />
+      {external && (
+        <p className={styles.external} role="status">
+          <Terminal size={13} aria-hidden />
+          {t('session.externalNotice')}
+        </p>
+      )}
       <div
         className={styles.box}
         onDrop={handleDrop}

@@ -134,3 +134,21 @@
   color: var(--status-error-text);
   font-size: var(--text-xs);
 }
+
+.external {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--status-waiting-border);
+  border-radius: var(--radius-md);
+  background: var(--status-waiting-bg);
+  color: var(--status-waiting-text);
+  font-size: var(--text-sm);
+}
+
+.external svg {
+  flex: none;
+  margin-top: 2px;
+}
