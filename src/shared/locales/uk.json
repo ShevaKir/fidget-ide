@@ -447,6 +447,7 @@
       "openInOpenscad": "Відкрити в OpenSCAD",
       "rendering": "Рендерю…",
       "renderFailed": "OpenSCAD не зміг відрендерити файл; на екрані лишається остання вдала модель.",
+      "renderFailedFirst": "OpenSCAD не зміг відрендерити файл:",
       "renderTime": "OpenSCAD: {seconds} с",
       "before": "До",
       "after": "Після",

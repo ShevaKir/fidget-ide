@@ -119,7 +119,7 @@ export function ScadPreview({ path, text, changes, version }: ScadPreviewProps) 
       </div>
       {error && (
         <pre className={styles.error} role="alert">
-          {t('files.model.renderFailed')}
+          {t(current ? 'files.model.renderFailed' : 'files.model.renderFailedFirst')}
           {'\n'}
           {error}
         </pre>
@@ -159,7 +159,8 @@ export function ScadPreview({ path, text, changes, version }: ScadPreviewProps) 
             ) : (
               !error && <p className={styles.notice}>{t('files.model.firstRender')}</p>
             )}
-            {mode === 'split' && (
+            {/* Nothing to show in 3D yet: the source is where the error is. */}
+            {(mode === 'split' || (error && !current)) && (
               <div className={styles.source}>
                 <Code text={text} path={path} changes={changes} />
               </div>

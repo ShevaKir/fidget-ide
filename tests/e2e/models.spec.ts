@@ -117,16 +117,17 @@ test('shows a PDF page by page and zooms it', async () => {
   const before = (await sheet.boundingBox())?.width ?? 0;
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await expect.poll(async () => (await sheet.boundingBox())?.width ?? 0).toBeGreaterThan(before);
-  // The page is drawn: some pixels are dark text on white paper.
-  const dark = await sheet.evaluate((canvas: HTMLCanvasElement) => {
-    const context = canvas.getContext('2d');
-    if (!context) return 0;
-    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-    let count = 0;
-    for (let index = 0; index < data.length; index += 4) if ((data[index] ?? 255) < 100) count++;
-    return count;
-  });
-  expect(dark).toBeGreaterThan(50);
+  // The page is drawn: some pixels are dark text on white paper. A zoom redraws it.
+  const darkPixels = () =>
+    sheet.evaluate((canvas: HTMLCanvasElement) => {
+      const context = canvas.getContext('2d');
+      if (!context) return 0;
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let count = 0;
+      for (let index = 0; index < data.length; index += 4) if ((data[index] ?? 255) < 100) count++;
+      return count;
+    });
+  await expect.poll(darkPixels).toBeGreaterThan(50);
   expect(errors).toEqual([]);
   await app.close();
 });

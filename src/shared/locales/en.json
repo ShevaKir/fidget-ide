@@ -447,6 +447,7 @@
       "openInOpenscad": "Open in OpenSCAD",
       "rendering": "Rendering…",
       "renderFailed": "OpenSCAD could not render the file; the last good model stays on screen.",
+      "renderFailedFirst": "OpenSCAD could not render the file:",
       "renderTime": "OpenSCAD: {seconds} s",
       "before": "Before",
       "after": "After",
