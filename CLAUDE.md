@@ -29,7 +29,7 @@ npm run test:e2e   # end-to-end tests with a fake CLI
 npm run test:e2e:live  # tests with the real claude on a cheap model, uses the subscription
 ```
 
-Before finishing a stage, run `typecheck`, `lint`, `test` and `test:e2e`. Every stage adds end-to-end tests for what its "Как проверить" block describes, in `tests/e2e/`. Tests never call the real CLI, except `live.spec.ts` (D-087): run it before ticking a stage that reads CLI data and after a CLI update, not on every change. Such a stage adds a live test for what the fake CLI cannot prove.
+While working, run `typecheck`, `lint` and only the tests for the part you changed: `npx vitest run <files>` and `npx playwright test tests/e2e/<file>.spec.ts` (run `npm run build` first). Do not run the full `npm test` and `npm run test:e2e` on your own: they are slow. Recommend a full run at the end of a stage, and run it when the user asks. Every stage adds end-to-end tests for what its "Как проверить" block describes, in `tests/e2e/`. Tests never call the real CLI, except `live.spec.ts` (D-087): run it before ticking a stage that reads CLI data and after a CLI update, not on every change. Such a stage adds a live test for what the fake CLI cannot prove.
 
 ## Architecture
 
