@@ -1,68 +1,66 @@
-import mammoth from 'mammoth';
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import markdownStyles from '../session/Markdown.module.css';
-import markdownPage from './MarkdownPreview.module.css';
+import type { DocumentReply, DocumentRequest } from '../document/protocol';
 import styles from './OfficePreview.module.css';
 
-type Loaded = { kind: 'html'; html: string } | { kind: 'failed'; reason: string } | null;
+type State = 'loading' | 'shown' | 'broken' | 'tooLarge';
 
 /**
- * A Word document as a page (0.3.3+): headings, lists, tables, pictures and links.
- * Mammoth keeps the meaning, not the exact layout: fonts, columns and page breaks go.
+ * A Word document as Word lays it out: pages, fonts, colors, headers and footers
+ * (0.3.3+). It draws in its own frame, see `src/document/frame.ts`.
  */
 export function DocumentPreview({ path, version }: { path: string; version: number }) {
   const { t } = useTranslation();
-  const [loaded, setLoaded] = useState<Loaded>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [ready, setReady] = useState(false);
+  const [state, setState] = useState<State>('loading');
 
   useEffect(() => {
+    function handle(event: MessageEvent<DocumentReply>) {
+      if (event.source !== frameRef.current?.contentWindow) return;
+      const message = event.data;
+      if (message.type === 'ready') setReady(true);
+      else if (message.type === 'rendered') setState('shown');
+      else if (message.type === 'failed') setState('broken');
+      else if (message.type === 'link') window.fidget.openExternal(message.href);
+    }
+    window.addEventListener('message', handle);
+    return () => window.removeEventListener('message', handle);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
     let stale = false;
-    void (async () => {
-      try {
-        const content = await window.fidget.readProjectBinary(path);
+    window.fidget.readProjectBinary(path).then(
+      (content) => {
+        if (stale) return;
         if (content.kind === 'tooLarge') {
-          if (!stale) setLoaded({ kind: 'failed', reason: 'tooLarge' });
+          setState('tooLarge');
           return;
         }
-        const arrayBuffer = content.data.buffer.slice(
-          content.data.byteOffset,
-          content.data.byteOffset + content.data.byteLength,
-        ) as ArrayBuffer;
-        // Mammoth builds its own HTML from the document's parts: text is escaped and
-        // pictures become data URLs, which the CSP allows.
-        const result = await mammoth.convertToHtml(
-          { arrayBuffer },
-          // Word's own title styles are headings too, not plain paragraphs.
-          {
-            styleMap: ["p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh"],
-          },
-        );
-        if (!stale) setLoaded({ kind: 'html', html: result.value });
-      } catch {
-        if (!stale) setLoaded({ kind: 'failed', reason: 'broken' });
-      }
-    })();
+        const request: DocumentRequest = { type: 'render', data: content.data };
+        frameRef.current?.contentWindow?.postMessage(request, '*');
+      },
+      () => {
+        if (!stale) setState('broken');
+      },
+    );
     return () => {
       stale = true;
     };
-  }, [path, version]);
+  }, [ready, path, version]);
 
-  function openLink(event: MouseEvent<HTMLElement>) {
-    const link = (event.target as HTMLElement).closest('a');
-    if (!link) return;
-    event.preventDefault();
-    if (!link.getAttribute('href')?.startsWith('#')) window.fidget.openExternal(link.href);
-  }
-
-  if (loaded?.kind === 'failed')
-    return <p className={styles.notice}>{t(`files.office.${loaded.reason}`)}</p>;
-  if (loaded?.kind !== 'html') return null;
   return (
-    <div className={markdownPage.page}>
-      <article
-        className={`${markdownStyles.markdown} ${markdownPage.document} ${styles.document}`}
-        onClick={openLink}
-        dangerouslySetInnerHTML={{ __html: loaded.html }}
+    <div className={styles.framed}>
+      {(state === 'broken' || state === 'tooLarge') && (
+        <p className={styles.notice}>{t(`files.office.${state}`)}</p>
+      )}
+      <iframe
+        ref={frameRef}
+        className={styles.frame}
+        data-hidden={state !== 'shown'}
+        src="document.html"
+        title={path.split('/').pop() ?? path}
       />
     </div>
   );

@@ -11,7 +11,7 @@ const PROD_CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self'",
-  // The hidden frame that draws Mermaid diagrams (src/renderer/diagram.html).
+  // Frames for Mermaid diagrams and Word documents (src/renderer/*.html).
   "frame-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
@@ -31,28 +31,30 @@ const DEV_CSP = [
 ].join('; ');
 
 /**
- * The diagram frame allows inline styles, which Mermaid needs while it lays out an SVG.
- * Scripts stay limited to the app's own files, as in the main window.
+ * Frames that show files with libraries that style through inline styles: Mermaid
+ * diagrams and Word documents. Styles are open there, scripts stay the app's own.
  */
-const DIAGRAM_CSP = [
+const FRAME_CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: blob:",
+  // Fonts embedded in a Word document.
+  "font-src 'self' data: blob:",
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ');
 
 // Vite's dev server also needs its HMR socket here.
-const DIAGRAM_DEV_CSP = `${DIAGRAM_CSP}; connect-src 'self' ws://localhost:*`;
+const FRAME_DEV_CSP = `${FRAME_CSP}; connect-src 'self' ws://localhost:*`;
 
 function cspPlugin(): Plugin {
   return {
     name: 'fidget-csp',
     transformIndexHtml(html, ctx) {
       const csp = ctx.server ? DEV_CSP : PROD_CSP;
-      const diagram = ctx.server ? DIAGRAM_DEV_CSP : DIAGRAM_CSP;
-      return html.replace('__CSP__', csp).replace('__DIAGRAM_CSP__', diagram);
+      const frame = ctx.server ? FRAME_DEV_CSP : FRAME_CSP;
+      return html.replace('__CSP__', csp).replace('__FRAME_CSP__', frame);
     },
   };
 }
@@ -76,6 +78,7 @@ export default defineConfig({
         input: {
           index: resolve(import.meta.dirname, 'src/renderer/index.html'),
           diagram: resolve(import.meta.dirname, 'src/renderer/diagram.html'),
+          document: resolve(import.meta.dirname, 'src/renderer/document.html'),
         },
       },
     },

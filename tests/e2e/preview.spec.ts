@@ -146,11 +146,14 @@ test('previews Word, Excel and PowerPoint files', async () => {
   await openFiles(page);
 
   await row(page, 'report.docx').click();
-  await expect(
-    document(page).getByRole('heading', { name: 'Fidget IDE sample document' }),
-  ).toBeVisible();
-  await expect(document(page).getByRole('cell', { name: 'mammoth' })).toBeVisible();
-  await expect(document(page).getByRole('img')).toHaveAttribute('src', /^data:image\/png/);
+  // Word pages draw in their own frame (D-112).
+  const word = page.frameLocator('iframe[title="report.docx"]');
+  await expect(word.getByText('Fidget IDE sample document')).toBeVisible();
+  await expect(word.getByRole('cell', { name: 'docx-preview' })).toBeVisible();
+  await expect(word.locator('img')).toHaveAttribute('src', /^data:image\/png/);
+  // List bullets from the Symbol font become plain dots.
+  const styles = await word.locator('style').allTextContents();
+  expect(styles.join('')).not.toContain('\uf0b7');
 
   await row(page, 'budget.xlsx').click();
   await expect(page.getByRole('cell', { name: '895' })).toBeVisible();

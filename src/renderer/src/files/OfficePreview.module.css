@@ -18,20 +18,24 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.document table {
-  border-collapse: collapse;
+.framed {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
 
-.document td,
-.document th {
-  padding: 4px 10px;
-  border: 1px solid var(--border-control);
+.frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: var(--bg-app);
 }
 
-/* Mammoth wraps cell text in paragraphs. */
-.document td p,
-.document th p {
-  margin: 0;
+/* Kept in the page while hidden, so the frame stays loaded between files. */
+.frame[data-hidden='true'] {
+  visibility: hidden;
 }
 
 .deck {
