@@ -17,16 +17,49 @@ const size = Number(/cube\((\d+(?:\.\d+)?)\)/.exec(source)?.[1] ?? 10);
 const v = (x, y, z) => [x * size, y * size, z * size].join(' ');
 // Two triangles per face, six faces.
 const faces = [
-  [[0, 0, 0], [1, 1, 0], [1, 0, 0], [0, 1, 0]],
-  [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
-  [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
-  [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]],
-  [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
-  [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]],
+  [
+    [0, 0, 0],
+    [1, 1, 0],
+    [1, 0, 0],
+    [0, 1, 0],
+  ],
+  [
+    [0, 0, 1],
+    [1, 0, 1],
+    [1, 1, 1],
+    [0, 1, 1],
+  ],
+  [
+    [0, 0, 0],
+    [1, 0, 0],
+    [1, 0, 1],
+    [0, 0, 1],
+  ],
+  [
+    [0, 1, 0],
+    [0, 1, 1],
+    [1, 1, 1],
+    [1, 1, 0],
+  ],
+  [
+    [0, 0, 0],
+    [0, 0, 1],
+    [0, 1, 1],
+    [0, 1, 0],
+  ],
+  [
+    [1, 0, 0],
+    [1, 1, 0],
+    [1, 1, 1],
+    [1, 0, 1],
+  ],
 ];
 const lines = ['solid model'];
 for (const [a, b, c, d] of faces) {
-  for (const triangle of [[a, b, c], [a, d, b]]) {
+  for (const triangle of [
+    [a, b, c],
+    [a, d, b],
+  ]) {
     lines.push('facet normal 0 0 0', 'outer loop');
     for (const point of triangle) lines.push(`vertex ${v(...point)}`);
     lines.push('endloop', 'endfacet');
