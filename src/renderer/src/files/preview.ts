@@ -19,6 +19,11 @@ const kinds: Record<string, PreviewKind> = {
   json: 'json',
   pdf: 'pdf',
   stl: 'model',
+  obj: 'model',
+  '3mf': 'model',
+  glb: 'model',
+  gltf: 'model',
+  ply: 'model',
   scad: 'scad',
 };
 

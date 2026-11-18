@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BinaryContent } from '../../../shared/files';
 import { Button } from '../ui';
+import type { ModelFormat } from './modelLoaders';
 import { ModelStage } from './ModelStage';
+import { extensionOf } from './preview';
 import type { ModelViewerHandle } from './ModelViewer';
 import styles from './ModelPreview.module.css';
 
-/** An STL file in 3D (0.3.3). Loaded only when such a tab opens: three.js is large. */
+/** A 3D model: STL, OBJ, 3MF, PLY or self-contained glTF (0.3.3). Loaded only when such a tab opens: three.js is large. */
 export function ModelPreview({ path, version }: { path: string; version: number }) {
   const { t } = useTranslation();
   const [content, setContent] = useState<BinaryContent | { kind: 'missing' } | null>(null);
@@ -40,7 +42,12 @@ export function ModelPreview({ path, version }: { path: string; version: number 
       </div>
       <div className={styles.stages}>
         {content?.kind === 'binary' && (
-          <ModelStage data={content.data} wireframe={wireframe} viewerRef={viewer} />
+          <ModelStage
+            data={content.data}
+            format={extensionOf(path) as ModelFormat}
+            wireframe={wireframe}
+            viewerRef={viewer}
+          />
         )}
       </div>
     </div>

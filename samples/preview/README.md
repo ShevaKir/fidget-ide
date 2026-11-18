@@ -9,7 +9,11 @@ Each section says what you should see.
 
 - [images/gradient.png](images/gradient.png): 320 × 200, zoom with + and −.
 - [images/transparent.png](images/transparent.png): checkerboard shows through.
-- `photo.jpg`, `icon.gif`, `gradient.webp`: other formats.
+- `photo.jpg`, `gradient.webp`: other formats; `icon.gif` is animated.
+
+## 3D models
+
+The same stepped pyramid, 40 × 40 × 30 mm, in every format: `models/pyramid.stl`, `.obj`, `.3mf` (orange), `.glb` (green), `.ply`. All of them should stand on the grid the same way. `models/box.scad` renders with OpenSCAD, `models/broken.scad` fails on purpose.
 
 ## Links
 

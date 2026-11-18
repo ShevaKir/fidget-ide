@@ -3,12 +3,15 @@ import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '../ui';
 import styles from './ModelStage.module.css';
+import type { ModelFormat } from './modelLoaders';
 import { ModelViewer, type ModelInfo, type ModelViewerHandle } from './ModelViewer';
 
 const ZOOM_STEP = 1.25;
 
 interface ModelStageProps {
   data: Uint8Array;
+  /** STL unless said otherwise: OpenSCAD renders to STL. */
+  format?: ModelFormat;
   wireframe: boolean;
   /** Extra lines under the size, such as how long OpenSCAD took. */
   note?: ReactNode;
@@ -17,7 +20,7 @@ interface ModelStageProps {
 }
 
 /** A model with its size, triangle count, zoom buttons and a hint on the mouse. */
-export function ModelStage({ data, wireframe, note, viewerRef }: ModelStageProps) {
+export function ModelStage({ data, format = 'stl', wireframe, note, viewerRef }: ModelStageProps) {
   const { t, i18n } = useTranslation();
   const [info, setInfo] = useState<ModelInfo | null>(null);
   const [broken, setBroken] = useState(false);
@@ -37,6 +40,7 @@ export function ModelStage({ data, wireframe, note, viewerRef }: ModelStageProps
       <ModelViewer
         ref={ownRef}
         data={data}
+        format={format}
         wireframe={wireframe}
         onInfo={setInfo}
         onError={() => setBroken(true)}

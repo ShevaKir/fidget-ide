@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHarness, launch, openTrusted, trackPageErrors, type Harness } from './support/app';
@@ -150,6 +150,28 @@ test('shows an STL model with its size and triangle count', async () => {
     'true',
   );
   await page.getByRole('button', { name: 'Reset camera' }).click();
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('shows OBJ, 3MF, glTF and PLY standing up, like STL', async () => {
+  const folder = harness.folder('a');
+  const samples = fileURLToPath(new URL('../../samples/preview/models/', import.meta.url));
+  const formats = ['stl', 'obj', '3mf', 'glb', 'ply'];
+  for (const format of formats) {
+    copyFileSync(path.join(samples, `pyramid.${format}`), path.join(folder, `pyramid.${format}`));
+  }
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const errors = trackPageErrors(page);
+  await openFiles(page);
+
+  // The same stepped pyramid in every format: Y-up formats are turned to stand on Z.
+  for (const format of formats) {
+    await row(page, `pyramid.${format}`).click();
+    await expect(page.getByText('Size: 40 × 40 × 30 mm')).toBeVisible();
+    await expect(page.getByText('36 triangles')).toBeVisible();
+  }
   expect(errors).toEqual([]);
   await app.close();
 });
