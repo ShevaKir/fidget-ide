@@ -1,5 +1,5 @@
 /** What the file view shows besides plain code (0.3.2). */
-export type PreviewKind = 'image' | 'markdown' | 'table' | 'json';
+export type PreviewKind = 'image' | 'markdown' | 'table' | 'json' | 'pdf' | 'model' | 'scad';
 
 const kinds: Record<string, PreviewKind> = {
   avif: 'image',
@@ -17,6 +17,9 @@ const kinds: Record<string, PreviewKind> = {
   csv: 'table',
   tsv: 'table',
   json: 'json',
+  pdf: 'pdf',
+  stl: 'model',
+  scad: 'scad',
 };
 
 export function extensionOf(path: string): string {
@@ -29,9 +32,16 @@ export function previewKind(path: string): PreviewKind | null {
   return kinds[extensionOf(path)] ?? null;
 }
 
-/** An SVG is also text, so it can show its source; other images cannot. */
+/** Whether the file is read as text: SVG and SCAD are, other pictures, PDF and STL are not. */
 export function hasSource(path: string): boolean {
-  return previewKind(path) !== 'image' || extensionOf(path) === 'svg';
+  const kind = previewKind(path);
+  if (kind === 'image') return extensionOf(path) === 'svg';
+  return kind !== 'pdf' && kind !== 'model';
+}
+
+/** The footer switch between preview and source; SCAD has its own modes, binary files none. */
+export function hasSourceSwitch(path: string): boolean {
+  return previewKind(path) !== 'scad' && previewKind(path) !== null && hasSource(path);
 }
 
 /**

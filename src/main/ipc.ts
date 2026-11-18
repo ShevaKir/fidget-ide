@@ -9,6 +9,7 @@ import {
 } from 'electron';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { z } from 'zod';
 import { permissionModes } from '../shared/agent/events';
 import { languages, resolveLanguage, type Language } from '../shared/i18n';
@@ -49,12 +50,14 @@ import {
   copyEntry,
   createEntry,
   listFolder,
+  readProjectBinary,
   readProjectFile,
   readProjectImage,
   renameEntry,
   resolveInside,
   trashEntry,
 } from './projects/tree';
+import { findOpenscad, renderScad } from './projects/openscad';
 import { setWatched } from './projects/watcher';
 import { removeRecent } from './projects/recents';
 import { settings } from './settings';
@@ -204,6 +207,19 @@ export function registerIpc(): void {
   handle(IpcChannel.ReadProjectFile, (event, file: unknown) =>
     readProjectFile(requireProject(event), relativePath.parse(file)),
   );
+  handle(IpcChannel.ReadProjectBinary, (event, file: unknown) =>
+    readProjectBinary(requireProject(event), relativePath.parse(file)),
+  );
+  handle(IpcChannel.RenderScad, (event, file: unknown) =>
+    renderScad(resolveInside(requireProject(event), relativePath.parse(file))),
+  );
+  handle(IpcChannel.OpenInOpenscad, async (event, file: unknown) => {
+    const target = resolveInside(requireProject(event), relativePath.parse(file));
+    const openscad = findOpenscad();
+    if (!openscad) throw new Error('OpenSCAD is not installed');
+    // child_process, not execa (D-011): a detached editor that outlives Fidget IDE.
+    spawn(openscad, [target], { detached: true, stdio: 'ignore' }).unref();
+  });
   handle(IpcChannel.ReadProjectImage, (event, file: unknown) =>
     readProjectImage(requireProject(event), relativePath.parse(file)),
   );

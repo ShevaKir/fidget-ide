@@ -1,0 +1,54 @@
+.preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.count {
+  flex: 1;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: safe center;
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+  background: var(--bg-app);
+}
+
+/* Pages are white paper whatever the theme: that is how the PDF looks. */
+.page {
+  flex: none;
+  border: 1px solid var(--border);
+  background: var(--preview-paper);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+}
+
+.notice p {
+  margin: 0;
+}

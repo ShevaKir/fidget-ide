@@ -9,11 +9,13 @@ import type {
 } from './agent/events';
 import type { Transcript } from './agent/transcript';
 import type {
+  BinaryContent,
   FileContent,
   FilesChangedEvent,
   GitStatus,
   ImageContent,
   LineChange,
+  ScadRender,
   TreeEntry,
 } from './files';
 import type { Language } from './i18n';
@@ -29,6 +31,9 @@ export const IpcChannel = {
   ReadProjectFile: 'files:read',
   GetLineChanges: 'files:line-changes',
   ReadProjectImage: 'files:read-image',
+  ReadProjectBinary: 'files:read-binary',
+  RenderScad: 'files:render-scad',
+  OpenInOpenscad: 'files:open-in-openscad',
   SetWatchedFiles: 'files:set-watched',
   FilesChanged: 'files:changed',
   CreateEntry: 'files:create',
@@ -175,6 +180,12 @@ export interface FidgetApi {
   getLineChanges(path: string): Promise<LineChange[] | null>;
   /** An image as a data URL, for the preview and for pictures in Markdown. */
   readProjectImage(path: string): Promise<ImageContent>;
+  /** Raw bytes for PDF and 3D models. */
+  readProjectBinary(path: string): Promise<BinaryContent>;
+  /** Renders a `.scad` file to STL with the user's OpenSCAD. */
+  renderScad(path: string): Promise<ScadRender>;
+  /** Opens the file in the OpenSCAD app, to edit it there. */
+  openInOpenscad(path: string): Promise<void>;
   /** Expanded folders and open files; changes in them come through `onFilesChanged`. */
   setWatchedFiles(paths: string[]): void;
   onFilesChanged(listener: (event: FilesChangedEvent) => void): () => void;

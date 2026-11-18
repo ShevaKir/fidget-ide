@@ -30,6 +30,18 @@ export type FileContent =
 export type ImageContent =
   { kind: 'image'; url: string; size: number } | { kind: 'tooLarge'; size: number };
 
+export type BinaryContent =
+  { kind: 'binary'; data: Uint8Array } | { kind: 'tooLarge'; size: number };
+
+/** A `.scad` file rendered by the user's OpenSCAD (0.3.3). */
+export type ScadRender =
+  | { kind: 'stl'; data: Uint8Array; ms: number }
+  | { kind: 'error'; message: string }
+  /** OpenSCAD is not installed or not found. */
+  | { kind: 'missing' }
+  /** A newer render of the same file replaced this one. */
+  | { kind: 'cancelled' };
+
 export interface FilesChangedEvent {
   /** Folders whose listing changed and files whose content changed. */
   paths: string[];

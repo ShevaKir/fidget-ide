@@ -28,6 +28,9 @@ const api: FidgetApi = {
   readProjectFile: (path) => ipcRenderer.invoke(IpcChannel.ReadProjectFile, path),
   getLineChanges: (path) => ipcRenderer.invoke(IpcChannel.GetLineChanges, path),
   readProjectImage: (path) => ipcRenderer.invoke(IpcChannel.ReadProjectImage, path),
+  readProjectBinary: (path) => ipcRenderer.invoke(IpcChannel.ReadProjectBinary, path),
+  renderScad: (path) => ipcRenderer.invoke(IpcChannel.RenderScad, path),
+  openInOpenscad: (path) => ipcRenderer.invoke(IpcChannel.OpenInOpenscad, path),
   setWatchedFiles: (paths) => ipcRenderer.send(IpcChannel.SetWatchedFiles, paths),
   onFilesChanged: (listener) => {
     const handler = (_event: unknown, change: FilesChangedEvent) => listener(change);

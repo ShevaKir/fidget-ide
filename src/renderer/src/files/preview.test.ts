@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatJson, hasSource, parseTable, previewKind, resolveRelative } from './preview';
+import {
+  formatJson,
+  hasSource,
+  hasSourceSwitch,
+  parseTable,
+  previewKind,
+  resolveRelative,
+} from './preview';
 
 describe('preview kinds', () => {
   it('picks a preview by extension', () => {
@@ -10,6 +17,10 @@ describe('preview kinds', () => {
     expect(previewKind('.md')).toBeNull();
     expect(hasSource('logo.png')).toBe(false);
     expect(hasSource('logo.svg')).toBe(true);
+    expect(hasSource('box.stl')).toBe(false);
+    expect(hasSource('box.scad')).toBe(true);
+    expect(hasSourceSwitch('box.scad')).toBe(false);
+    expect(hasSourceSwitch('README.md')).toBe(true);
   });
 });
 

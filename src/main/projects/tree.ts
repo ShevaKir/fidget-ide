@@ -2,7 +2,7 @@ import { shell } from 'electron';
 import { constants } from 'node:fs';
 import { copyFile, cp, mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { FileContent, ImageContent, TreeEntry } from '../../shared/files';
+import type { BinaryContent, FileContent, ImageContent, TreeEntry } from '../../shared/files';
 import { ignoredPaths } from './git';
 
 /** Larger files are not shown: the viewer is for reading, not for logs and dumps. */
@@ -188,4 +188,14 @@ export async function readProjectImage(root: string, relative: string): Promise<
   if (info.size > MAX_IMAGE_BYTES) return { kind: 'tooLarge', size: info.size };
   const data = await readFile(file);
   return { kind: 'image', url: `data:${type};base64,${data.toString('base64')}`, size: info.size };
+}
+
+/** PDF and 3D models: above this the system viewer is the better tool. */
+const MAX_BINARY_BYTES = 100 * 1024 * 1024;
+
+export async function readProjectBinary(root: string, relative: string): Promise<BinaryContent> {
+  const file = resolveInside(root, relative);
+  const info = await stat(file);
+  if (info.size > MAX_BINARY_BYTES) return { kind: 'tooLarge', size: info.size };
+  return { kind: 'binary', data: new Uint8Array(await readFile(file)) };
 }

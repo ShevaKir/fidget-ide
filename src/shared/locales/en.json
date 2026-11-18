@@ -429,6 +429,38 @@
       "diagramFailed": "Could not draw this diagram; its source is below.",
       "moreRows": "Showing the first {count, plural, one {# row} other {# rows}}. The source has them all.",
       "percent": "{zoom}%"
+    },
+    "model": {
+      "size": "Size: {x} × {y} × {z} mm",
+      "triangles": "{count, plural, one {# triangle} other {# triangles}}",
+      "hint": "Drag to rotate · right-drag to pan · wheel to zoom",
+      "broken": "This model cannot be read as STL.",
+      "tooLarge": "The model is too large to show here.",
+      "wireframe": "Wireframe",
+      "resetCamera": "Reset camera",
+      "mode": "View",
+      "modes": {
+        "3d": "3D",
+        "split": "3D + source",
+        "compare": "Before / after"
+      },
+      "openInOpenscad": "Open in OpenSCAD",
+      "rendering": "Rendering…",
+      "renderFailed": "OpenSCAD could not render the file; the last good model stays on screen.",
+      "renderTime": "OpenSCAD: {seconds} s",
+      "before": "Before",
+      "after": "After",
+      "noBefore": "The previous model appears here after the file changes.",
+      "firstRender": "OpenSCAD is rendering the model…",
+      "noOpenscad": "OpenSCAD is not installed, so the model cannot be shown. Install it from openscad.org; the source is below."
+    },
+    "pdf": {
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "page": "Page {number}",
+      "fitWidth": "Fit width",
+      "missing": "The file is gone or cannot be read.",
+      "tooLarge": "The PDF is too large to show here.",
+      "broken": "This PDF cannot be read."
     }
   }
 }
