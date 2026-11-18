@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createHarness, launch, openTrusted, trackPageErrors, type Harness } from './support/app';
 
 let harness: Harness;
@@ -130,5 +131,49 @@ test('shows CSV as a table and minified JSON formatted', async () => {
   await expect(page.getByText('"b": [', { exact: false })).toBeVisible();
   await page.getByRole('radio', { name: 'Source' }).click();
   await expect(page.getByText('{"a":1,"b":[true]}')).toBeVisible();
+  await app.close();
+});
+
+test('previews Word, Excel and PowerPoint files', async () => {
+  const folder = harness.folder('a');
+  const samples = fileURLToPath(new URL('../../samples/preview/office/', import.meta.url));
+  for (const file of ['report.docx', 'budget.xlsx', 'deck.pptx']) {
+    copyFileSync(path.join(samples, file), path.join(folder, file));
+  }
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const errors = trackPageErrors(page);
+  await openFiles(page);
+
+  await row(page, 'report.docx').click();
+  await expect(
+    document(page).getByRole('heading', { name: 'Fidget IDE sample document' }),
+  ).toBeVisible();
+  await expect(document(page).getByRole('cell', { name: 'mammoth' })).toBeVisible();
+  await expect(document(page).getByRole('img')).toHaveAttribute('src', /^data:image\/png/);
+
+  await row(page, 'budget.xlsx').click();
+  await expect(page.getByRole('cell', { name: '895' })).toBeVisible();
+  await page.getByRole('radio', { name: 'People' }).click();
+  await expect(page.getByRole('cell', { name: 'Smith, J' })).toBeVisible();
+
+  await row(page, 'deck.pptx').click();
+  await expect(page.getByText('3 slides')).toBeVisible();
+  const slide = page.getByRole('img', { name: 'Slide 1' });
+  // The slide is drawn: its canvas has dark title text on white.
+  await expect
+    .poll(() =>
+      slide.evaluate((canvas: HTMLCanvasElement) => {
+        const context = canvas.getContext('2d');
+        if (!context || canvas.width === 0) return 0;
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+        let count = 0;
+        for (let index = 0; index < data.length; index += 4)
+          if ((data[index] ?? 255) < 100) count++;
+        return count;
+      }),
+    )
+    .toBeGreaterThan(100);
+  expect(errors).toEqual([]);
   await app.close();
 });

@@ -1,5 +1,15 @@
 /** What the file view shows besides plain code (0.3.2). */
-export type PreviewKind = 'image' | 'markdown' | 'table' | 'json' | 'pdf' | 'model' | 'scad';
+export type PreviewKind =
+  | 'image'
+  | 'markdown'
+  | 'table'
+  | 'json'
+  | 'pdf'
+  | 'model'
+  | 'scad'
+  | 'document'
+  | 'sheet'
+  | 'slides';
 
 const kinds: Record<string, PreviewKind> = {
   avif: 'image',
@@ -18,6 +28,9 @@ const kinds: Record<string, PreviewKind> = {
   tsv: 'table',
   json: 'json',
   pdf: 'pdf',
+  docx: 'document',
+  xlsx: 'sheet',
+  pptx: 'slides',
   stl: 'model',
   obj: 'model',
   '3mf': 'model',
@@ -41,7 +54,7 @@ export function previewKind(path: string): PreviewKind | null {
 export function hasSource(path: string): boolean {
   const kind = previewKind(path);
   if (kind === 'image') return extensionOf(path) === 'svg';
-  return kind !== 'pdf' && kind !== 'model';
+  return !['pdf', 'model', 'document', 'sheet', 'slides'].includes(kind ?? '');
 }
 
 /** The footer switch between preview and source; SCAD has its own modes, binary files none. */

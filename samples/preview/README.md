@@ -15,6 +15,12 @@ Each section says what you should see.
 
 The same stepped pyramid, 40 × 40 × 30 mm, in every format: `models/pyramid.stl`, `.obj`, `.3mf` (orange), `.glb` (green), `.ply`. All of them should stand on the grid the same way. `models/box.scad` renders with OpenSCAD, `models/broken.scad` fails on purpose.
 
+## Office files
+
+- `office/report.docx`: a page with a title, headings, a list, a table and a picture.
+- `office/budget.xlsx`: two sheets, Sales and People, switch at the top.
+- `office/deck.pptx`: three slides with text, a shape, a picture and a chart.
+
 ## Links
 
 - A relative link opens in the view: [documents/notes.md](documents/notes.md).

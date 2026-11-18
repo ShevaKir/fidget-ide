@@ -462,6 +462,13 @@
       "missing": "The file is gone or cannot be read.",
       "tooLarge": "The PDF is too large to show here.",
       "broken": "This PDF cannot be read."
+    },
+    "office": {
+      "sheets": "Sheets",
+      "slides": "{count, plural, one {# slide} other {# slides}}",
+      "slide": "Slide {number}",
+      "broken": "This file cannot be read.",
+      "tooLarge": "The file is too large to show here."
     }
   }
 }

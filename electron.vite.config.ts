@@ -7,7 +7,8 @@ const PROD_CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
-  "img-src 'self' data:",
+  // blob: URLs come only from this page's own code: pictures inside PowerPoint slides.
+  "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self'",
   // The hidden frame that draws Mermaid diagrams (src/renderer/diagram.html).
@@ -21,7 +22,7 @@ const DEV_CSP = [
   "default-src 'none'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self' ws://localhost:*",
   "frame-src 'self'",

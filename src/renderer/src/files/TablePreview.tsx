@@ -4,15 +4,11 @@ import { extensionOf, parseTable } from './preview';
 import styles from './TablePreview.module.css';
 
 /** More rows make the tab slow; the source view still has all of them. */
-const MAX_ROWS = 2000;
+export const MAX_ROWS = 2000;
 
-/** CSV and TSV as a table; the first row is the header. */
-export function TablePreview({ path, text }: { path: string; text: string }) {
+/** Rows as a table; the first row is the header. Shows up to `MAX_ROWS`. */
+export function DataTable({ rows }: { rows: string[][] }) {
   const { t } = useTranslation();
-  const rows = useMemo(
-    () => parseTable(text, extensionOf(path) === 'tsv' ? '\t' : ',', MAX_ROWS + 1),
-    [path, text],
-  );
   const [header, ...body] = rows;
   const shown = body.slice(0, MAX_ROWS - 1);
 
@@ -43,4 +39,13 @@ export function TablePreview({ path, text }: { path: string; text: string }) {
       )}
     </div>
   );
+}
+
+/** CSV and TSV as a table. */
+export function TablePreview({ path, text }: { path: string; text: string }) {
+  const rows = useMemo(
+    () => parseTable(text, extensionOf(path) === 'tsv' ? '\t' : ',', MAX_ROWS + 1),
+    [path, text],
+  );
+  return <DataTable rows={rows} />;
 }

@@ -20,6 +20,15 @@ const PdfPreview = lazy(() =>
 const ModelPreview = lazy(() =>
   import('./ModelPreview').then((module) => ({ default: module.ModelPreview })),
 );
+const DocumentPreview = lazy(() =>
+  import('./DocumentPreview').then((module) => ({ default: module.DocumentPreview })),
+);
+const SheetPreview = lazy(() =>
+  import('./SheetPreview').then((module) => ({ default: module.SheetPreview })),
+);
+const SlidesPreview = lazy(() =>
+  import('./SlidesPreview').then((module) => ({ default: module.SlidesPreview })),
+);
 const ScadPreview = lazy(() =>
   import('./ScadPreview').then((module) => ({ default: module.ScadPreview })),
 );
@@ -80,6 +89,9 @@ export function FileView({ path }: { path: string }) {
     }
     if (kind === 'pdf') return <PdfPreview path={path} version={version} />;
     if (kind === 'model') return <ModelPreview path={path} version={version} />;
+    if (kind === 'document') return <DocumentPreview path={path} version={version} />;
+    if (kind === 'sheet') return <SheetPreview path={path} version={version} />;
+    if (kind === 'slides') return <SlidesPreview path={path} version={version} />;
     if (kind === 'scad' && text !== null) {
       return <ScadPreview path={path} text={text} changes={changes} version={version} />;
     }
