@@ -444,6 +444,26 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     emit({ type: 'result', is_error: false, subtype: 'success' });
     return;
   }
+  if (mode === 'edit-file') {
+    // "edit notes.md" makes the agent write that file in the project, as an Edit call would.
+    const name = String(message.message.content).replace(/^edit\s+/, '');
+    const file = path.join(process.cwd(), name);
+    const id = `tool-edit-${turn}`;
+    const input = { file_path: file, old_string: '', new_string: 'edited by agent' };
+    emit({
+      type: 'assistant',
+      message: { id: `msg_edit_${turn}`, content: [{ type: 'tool_use', id, name: 'Edit', input }] },
+    });
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, 'edited by agent\n');
+    emit({
+      type: 'user',
+      message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] },
+    });
+    assistantText(`msg_edit_done_${turn}`, `edited ${name}`);
+    emit({ type: 'result', is_error: false, subtype: 'success' });
+    return;
+  }
   if (mode === 'crash') {
     console.error('fake claude crashed');
     process.exit(1);

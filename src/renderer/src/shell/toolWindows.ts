@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
+import { FilesWindow } from '../files/FilesWindow';
 import { InspectorWindow } from '../inspector/InspectorWindow';
 import { useOverviewIndicator } from '../inspector/useOverviewSession';
 import { SessionsWindow } from '../session/SessionsWindow';
@@ -45,7 +46,13 @@ registerToolWindow({
   version: '0.1',
   component: SessionsWindow,
 });
-registerToolWindow({ id: 'files', side: 'left', icon: Files, version: '0.2' });
+registerToolWindow({
+  id: 'files',
+  side: 'left',
+  icon: Files,
+  version: '0.2',
+  component: FilesWindow,
+});
 registerToolWindow({
   id: 'inspector',
   side: 'right',

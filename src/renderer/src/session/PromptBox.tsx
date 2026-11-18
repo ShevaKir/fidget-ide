@@ -20,6 +20,7 @@ import {
   findCompletionToken,
   type CompletionToken,
 } from './completion';
+import { MENTION_TYPE } from '../files/mentionDrag';
 import styles from './PromptBox.module.css';
 import { QueueBar } from './QueueBar';
 import { SessionControls } from './SessionControls';
@@ -123,7 +124,28 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
+    // A file from the Files window becomes a mention where the caret is.
+    const mention = event.dataTransfer.getData(MENTION_TYPE);
+    if (mention) {
+      insertAtCaret(mention);
+      return;
+    }
     attach([...event.dataTransfer.files]);
+  }
+
+  function insertAtCaret(value: string) {
+    const input = inputRef.current;
+    const caret = input?.selectionStart ?? text.length;
+    const before = text.slice(0, caret);
+    const after = text.slice(caret);
+    const gap = before === '' || /\s$/.test(before) ? '' : ' ';
+    const next = `${before}${gap}${value} ${after.replace(/^ /, '')}`;
+    setDraft(sessionId, next);
+    const position = before.length + gap.length + value.length + 1;
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(position, position);
+    });
   }
 
   function browseHistory(direction: 1 | -1): boolean {

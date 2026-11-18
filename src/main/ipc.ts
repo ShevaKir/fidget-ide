@@ -44,6 +44,17 @@ import {
 import { isExternalUrl } from './external-url';
 import { applyMenu } from './menu';
 import { listProjectFiles } from './projects/files';
+import { gitStatus } from './projects/git';
+import {
+  copyEntry,
+  createEntry,
+  listFolder,
+  readProjectFile,
+  renameEntry,
+  resolveInside,
+  trashEntry,
+} from './projects/tree';
+import { setWatched } from './projects/watcher';
 import { removeRecent } from './projects/recents';
 import { settings } from './settings';
 import {
@@ -118,6 +129,9 @@ function listen<Args extends unknown[]>(
   });
 }
 
+/** Project-relative, `''` for the project folder; `resolveInside` checks where it leads. */
+const relativePath = z.string().max(4096);
+
 function requireProject(event: IpcMainEvent | IpcMainInvokeEvent): string {
   const folder = projectPathFor(event.sender);
   if (!folder) throw new Error('This window has no project');
@@ -182,6 +196,47 @@ export function registerIpc(): void {
     clipboard.writeText(`cd ${JSON.stringify(requireProject(event))} && claude --resume ${id}`);
   });
   handle(IpcChannel.ListProjectFiles, (event) => listProjectFiles(requireProject(event)));
+  handle(IpcChannel.ListFolder, (event, folder: unknown) =>
+    listFolder(requireProject(event), relativePath.parse(folder)),
+  );
+  handle(IpcChannel.GetGitStatus, (event) => gitStatus(requireProject(event)));
+  handle(IpcChannel.ReadProjectFile, (event, file: unknown) =>
+    readProjectFile(requireProject(event), relativePath.parse(file)),
+  );
+  listen(IpcChannel.SetWatchedFiles, (event, paths: unknown) => {
+    setWatched(event.sender, requireProject(event), z.array(relativePath).max(2000).parse(paths));
+  });
+  handle(IpcChannel.CreateEntry, (event, folder: unknown, name: unknown, kind: unknown) =>
+    createEntry(
+      requireProject(event),
+      relativePath.parse(folder),
+      z.string().max(255).parse(name),
+      z.enum(['file', 'folder']).parse(kind),
+    ),
+  );
+  handle(IpcChannel.RenameEntry, (event, file: unknown, name: unknown) =>
+    renameEntry(requireProject(event), relativePath.parse(file), z.string().max(255).parse(name)),
+  );
+  handle(IpcChannel.TrashEntry, (event, file: unknown) =>
+    trashEntry(requireProject(event), relativePath.parse(file)),
+  );
+  handle(IpcChannel.CopyEntry, (event, file: unknown, folder: unknown) =>
+    copyEntry(requireProject(event), relativePath.parse(file), relativePath.parse(folder)),
+  );
+  handle(IpcChannel.OpenWithSystem, async (event, file: unknown) => {
+    const error = await shell.openPath(
+      resolveInside(requireProject(event), relativePath.parse(file)),
+    );
+    if (error) throw new Error(error);
+  });
+  handle(IpcChannel.RevealEntry, (event, file: unknown) => {
+    shell.showItemInFolder(resolveInside(requireProject(event), relativePath.parse(file)));
+  });
+  handle(IpcChannel.CopyEntryPath, (event, file: unknown, absolute: unknown) => {
+    const relative = relativePath.parse(file);
+    const full = resolveInside(requireProject(event), relative);
+    clipboard.writeText(z.boolean().parse(absolute) ? full : relative || '.');
+  });
   handle(
     IpcChannel.SendToAgent,
     (event, sessionId: unknown, text: unknown, images: unknown, config: unknown) => {

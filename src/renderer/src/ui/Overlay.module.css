@@ -53,6 +53,12 @@
   color: var(--text-disabled);
 }
 
+.separator {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--border);
+}
+
 .scrim {
   position: fixed;
   inset: 0;

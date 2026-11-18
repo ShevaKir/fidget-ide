@@ -12,6 +12,8 @@ export interface TabItem {
   title?: string;
   status?: Status;
   closable?: boolean;
+  /** A temporary tab the next opened file replaces; shown in italics. */
+  preview?: boolean;
 }
 
 interface TabsProps {
@@ -20,6 +22,8 @@ interface TabsProps {
   label: string;
   onSelect(id: string): void;
   onClose?(id: string): void;
+  /** Double click, which keeps a temporary tab open. */
+  onPin?(id: string): void;
 }
 
 function TabTitle({ title, children }: { title: string | undefined; children: ReactElement }) {
@@ -27,7 +31,7 @@ function TabTitle({ title, children }: { title: string | undefined; children: Re
   return <Tooltip content={title}>{children}</Tooltip>;
 }
 
-export function Tabs({ items, activeId, label, onSelect, onClose }: TabsProps) {
+export function Tabs({ items, activeId, label, onSelect, onClose, onPin }: TabsProps) {
   const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -51,7 +55,13 @@ export function Tabs({ items, activeId, label, onSelect, onClose }: TabsProps) {
       {items.map((item, index) => {
         const active = item.id === activeId;
         return (
-          <div key={item.id} role="presentation" className={styles.tab} data-active={active}>
+          <div
+            key={item.id}
+            role="presentation"
+            className={styles.tab}
+            data-active={active}
+            data-preview={item.preview}
+          >
             <TabTitle title={item.title}>
               <button
                 type="button"
@@ -61,6 +71,7 @@ export function Tabs({ items, activeId, label, onSelect, onClose }: TabsProps) {
                 data-tab-id={item.id}
                 className={styles.trigger}
                 onClick={() => onSelect(item.id)}
+                onDoubleClick={() => onPin?.(item.id)}
                 onKeyDown={(event) => moveFocus(event, index)}
               >
                 {item.status && <StatusDot status={item.status} />}

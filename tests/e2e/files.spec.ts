@@ -1,0 +1,242 @@
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { createHarness, launch, openTrusted, type Harness } from './support/app';
+
+let harness: Harness;
+test.beforeEach(() => {
+  harness = createHarness();
+});
+test.afterEach(() => harness.cleanup());
+
+const tree = (page: Page) => page.getByRole('tree', { name: 'Files' });
+/** The name starts the row's label; marks and the git letter follow it. */
+const row = (page: Page, name: string) =>
+  tree(page).getByRole('button', {
+    name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w.-])`),
+  });
+const stream = (page: Page) => page.getByRole('log', { name: 'Session stream' });
+
+async function openFiles(page: Page) {
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  await tree(page).waitFor();
+}
+
+async function send(page: Page, text: string) {
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill(text);
+  await prompt.press('Enter');
+}
+
+function gitRepo(folder: string) {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: folder });
+  git('init', '-q');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  writeFileSync(path.join(folder, '.gitignore'), 'build\n');
+  writeFileSync(path.join(folder, 'notes.md'), 'first line\nsecond line\n');
+  mkdirSync(path.join(folder, 'src'));
+  writeFileSync(path.join(folder, 'src', 'main.ts'), 'export const answer = 42;\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'init');
+  mkdirSync(path.join(folder, 'build'));
+  writeFileSync(path.join(folder, 'build', 'out.js'), 'x');
+  writeFileSync(path.join(folder, '.env'), 'A=1');
+}
+
+/** The trash is the user's own: tests delete for real instead. */
+async function stubTrash(app: ElectronApplication) {
+  await app.evaluate(({ shell }) => {
+    const fs = process.getBuiltinModule('node:fs');
+    shell.trashItem = async (file: string) => fs.rmSync(file, { recursive: true, force: true });
+  });
+}
+
+test('shows everything, hidden and ignored files and .git too, ignored ones dimmed', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  for (const name of ['.git', 'build', 'src', '.env', '.gitignore', 'notes.md']) {
+    await expect(row(page, name)).toBeVisible();
+  }
+  await expect(row(page, 'build')).toHaveAttribute('data-ignored', 'true');
+  await expect(row(page, '.git')).toHaveAttribute('data-ignored', 'true');
+  await expect(row(page, 'notes.md')).toHaveAttribute('data-ignored', 'false');
+  // Folders first, in order.
+  const names = await tree(page).getByRole('button').allTextContents();
+  expect(names.slice(0, 3)).toEqual(['.git', 'build', 'src']);
+  await app.close();
+});
+
+test('colors and marks a file the agent edits, and warns when two sessions edit it', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'edit-file' } });
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  await send(page, 'edit notes.md');
+  await expect(stream(page).getByText('edited notes.md')).toBeVisible();
+  await expect(row(page, 'notes.md')).toHaveAttribute('data-git', 'modified');
+  await expect(
+    row(page, 'notes.md').getByRole('img', { name: /^Changed by session/ }),
+  ).toBeVisible();
+
+  // A file in a folder nobody expanded still colors the folder.
+  await send(page, 'edit src/fresh.ts');
+  await expect(stream(page).getByText('edited src/fresh.ts')).toBeVisible();
+  await expect(row(page, 'src')).toHaveAttribute('data-git', 'untracked');
+
+  await page.getByRole('button', { name: 'New session', exact: true }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await send(page, 'edit notes.md');
+  await expect(row(page, 'notes.md').getByRole('img', { name: /several sessions/ })).toBeVisible();
+  await app.close();
+});
+
+test('opens a file read-only in one temporary tab, double click keeps it', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+  const tabs = page.getByRole('tablist', { name: 'Open tabs' }).getByRole('tab');
+  const before = await tabs.count();
+
+  await row(page, 'notes.md').click();
+  await expect(page.getByText('second line')).toBeVisible();
+  await expect(page.getByText('read-only')).toBeVisible();
+  await expect(tabs).toHaveCount(before + 1);
+
+  await row(page, '.gitignore').click();
+  await expect(tabs).toHaveCount(before + 1);
+  await expect(page.getByRole('tab', { name: '.gitignore' })).toBeVisible();
+
+  await row(page, '.gitignore').dblclick();
+  await row(page, 'notes.md').click();
+  await expect(tabs).toHaveCount(before + 2);
+
+  // The view follows the file on disk.
+  writeFileSync(path.join(folder, 'notes.md'), 'changed outside\n');
+  await expect(page.getByText('changed outside')).toBeVisible();
+  await app.close();
+});
+
+test('creates, renames, copies and trashes files', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness);
+  await stubTrash(app);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  await page.getByRole('button', { name: 'New file' }).click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('todo.txt');
+  await page.getByRole('textbox', { name: 'Name' }).press('Enter');
+  await expect(row(page, 'todo.txt')).toBeVisible();
+  expect(existsSync(path.join(folder, 'todo.txt'))).toBe(true);
+
+  await row(page, 'todo.txt').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Rename' }).click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('done.txt');
+  await page.getByRole('textbox', { name: 'Name' }).press('Enter');
+  await expect(row(page, 'done.txt')).toBeVisible();
+  expect(existsSync(path.join(folder, 'todo.txt'))).toBe(false);
+
+  await row(page, 'done.txt').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Copy', exact: true }).click();
+  await row(page, 'src').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Paste' }).click();
+  await expect.poll(() => existsSync(path.join(folder, 'src', 'done.txt'))).toBe(true);
+  await row(page, 'done.txt').first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Paste' }).click();
+  await expect.poll(() => existsSync(path.join(folder, 'done copy.txt'))).toBe(true);
+
+  await row(page, 'done copy.txt').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Move to trash' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Move to trash' }).click();
+  await expect(row(page, 'done copy.txt')).toBeHidden();
+  expect(existsSync(path.join(folder, 'done copy.txt'))).toBe(false);
+  await app.close();
+});
+
+test('finds a file by name and mentions it in the prompt', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+
+  await page.getByRole('searchbox', { name: 'Search files' }).fill('main');
+  const result = page.getByRole('list', { name: 'Search results' }).getByRole('listitem');
+  await expect(result).toHaveCount(1);
+  await expect(result).toContainText('main.ts');
+
+  // A drag under load can start before the row settles; each try starts from an empty prompt.
+  await expect(async () => {
+    await prompt.fill('');
+    await result.dragTo(prompt);
+    await expect(prompt).toHaveValue('@src/main.ts ', { timeout: 1000 });
+  }).toPass();
+
+  await page.getByRole('searchbox', { name: 'Search files' }).fill('');
+  await row(page, 'notes.md').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Mention in prompt' }).click();
+  await expect(prompt).toHaveValue('@src/main.ts @notes.md ');
+  await app.close();
+});
+
+test('expands and collapses a folder with everything inside', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  mkdirSync(path.join(folder, 'src', 'deep', 'deeper'), { recursive: true });
+  writeFileSync(path.join(folder, 'src', 'deep', 'deeper', 'bottom.ts'), '');
+  mkdirSync(path.join(folder, 'build', 'skipped'), { recursive: true });
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  await row(page, 'src').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Expand all inside' }).click();
+  await expect(row(page, 'bottom.ts')).toBeVisible();
+
+  // Ignored folders stay closed, so `node_modules` does not flood the tree.
+  await row(page, 'build').click({ modifiers: ['Alt'] });
+  await expect(row(page, 'out.js')).toBeVisible();
+  await expect(row(page, 'skipped')).toHaveAttribute('aria-expanded', 'false');
+
+  await row(page, 'src').click({ modifiers: ['Alt'] });
+  await expect(row(page, 'main.ts')).toBeHidden();
+  await row(page, 'src').click();
+  await expect(row(page, 'deep')).toHaveAttribute('aria-expanded', 'false');
+
+  await page.getByRole('button', { name: 'Collapse all' }).click();
+  await expect(row(page, 'out.js')).toBeHidden();
+  await expect(row(page, 'deep')).toBeHidden();
+  await app.close();
+});
+
+test('opens a large folder quickly', async () => {
+  const folder = harness.folder('big');
+  const many = path.join(folder, 'many');
+  mkdirSync(many);
+  for (let index = 0; index < 5000; index += 1) {
+    writeFileSync(path.join(many, `file-${index}.txt`), '');
+  }
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  const started = Date.now();
+  await row(page, 'many').click();
+  await expect(row(page, 'file-0.txt')).toBeVisible();
+  expect(Date.now() - started).toBeLessThan(3000);
+  // Only the rows on screen exist.
+  expect(await tree(page).getByRole('button').count()).toBeLessThan(200);
+  await app.close();
+});

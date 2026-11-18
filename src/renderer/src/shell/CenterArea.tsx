@@ -3,6 +3,8 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands, FILE_TAB_PREFIX } from '../commands';
 import { FileEditor } from '../editor/FileEditor';
+import { FileView } from '../files/FileView';
+import { VIEW_TAB_PREFIX } from '../store/tree';
 import { isDirty, useFiles } from '../store/files';
 import { SessionView } from '../session/SessionView';
 import { useLayout, type CenterTab } from '../store/layout';
@@ -25,6 +27,9 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
         <UiKit />
       </Suspense>
     );
+  }
+  if (tab?.kind === 'view') {
+    return <FileView key={tab.id} path={tab.id.slice(VIEW_TAB_PREFIX.length)} />;
   }
   if (tab?.kind === 'file') {
     const path = tab.id.slice(FILE_TAB_PREFIX.length);
@@ -50,6 +55,11 @@ function fileTabItem(tab: CenterTab, dirty: boolean) {
     title: path,
     closable: true,
   };
+}
+
+function viewTabItem(tab: CenterTab, preview: boolean) {
+  const path = tab.id.slice(VIEW_TAB_PREFIX.length);
+  return { id: tab.id, label: path.split('/').pop() ?? path, title: path, closable: true, preview };
 }
 
 function tabItem(
@@ -98,6 +108,7 @@ export function CenterArea() {
   const sessions = useSessions((state) => state.sessions);
   const external = useSessions((state) => state.external);
   const drafts = useFiles((state) => state.drafts);
+  const previewTabId = useLayout((state) => state.previewTabId);
   const active = tabs.find((tab) => tab.id === activeTabId);
   // Resuming in a terminal next to the one already running would start a second process.
   const showContinue =
@@ -113,17 +124,20 @@ export function CenterArea() {
             label={t('shell.openTabs')}
             activeId={activeTabId}
             items={tabs.map((tab) =>
-              tab.kind === 'file'
-                ? fileTabItem(tab, isDirty(drafts[tab.id.slice(FILE_TAB_PREFIX.length)]))
-                : tabItem(
-                    tab,
-                    sessions[tab.id],
-                    external[tab.id],
-                    t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
-                  ),
+              tab.kind === 'view'
+                ? viewTabItem(tab, tab.id === previewTabId)
+                : tab.kind === 'file'
+                  ? fileTabItem(tab, isDirty(drafts[tab.id.slice(FILE_TAB_PREFIX.length)]))
+                  : tabItem(
+                      tab,
+                      sessions[tab.id],
+                      external[tab.id],
+                      t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
+                    ),
             )}
             onSelect={(id) => commands.execute('tab.activate', { id })}
             onClose={(id) => commands.execute('tab.close', { id })}
+            onPin={(id) => commands.execute('tab.pin', { id })}
           />
           {showContinue && <ContinueInTerminal sessionId={active.id} />}
         </div>

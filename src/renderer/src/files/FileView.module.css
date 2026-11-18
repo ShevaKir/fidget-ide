@@ -1,0 +1,108 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-panel);
+}
+
+.code {
+  display: flex;
+  min-width: max-content;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.gutter,
+.text {
+  margin: 0;
+  padding: 12px;
+}
+
+.gutter {
+  /* The same width up to 99,999 lines, so code does not shift between files. */
+  min-width: calc(5ch + 24px);
+  position: sticky;
+  left: 0;
+  flex: none;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-disabled);
+  text-align: right;
+  user-select: none;
+}
+
+.text {
+  color: var(--text-primary);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+}
+
+.notice p {
+  margin: 0;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.path {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.folder {
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+}
+
+.fileName {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.readOnly {
+  flex: none;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.changedBy {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-capsule);
+  background: var(--status-running-bg);
+  color: var(--status-running-text);
+  font-size: var(--text-xs);
+}
+
+.grow {
+  flex: 1 1 auto;
+}

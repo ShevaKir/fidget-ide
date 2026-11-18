@@ -7,6 +7,8 @@ export type { CenterTab };
 interface LayoutState extends Layout {
   /** The session the Agent overview follows while a file tab is active. */
   lastSessionTabId: string;
+  /** The temporary file tab the next opened file replaces (D-105). */
+  previewTabId: string;
   restore(layout: Layout, knownTools: Set<string>): void;
   setPanelLayout(key: string, value: string): void;
   /** Shows only this window on its side, or closes it when it is the only one open. */
@@ -14,6 +16,10 @@ interface LayoutState extends Layout {
   /** Adds or removes this window, leaving the others open. */
   toggleTool(side: ToolSide, id: string): void;
   openTab(tab: CenterTab): void;
+  /** Opens in the temporary tab, or activates the tab if it is already open. */
+  openPreview(tab: CenterTab): void;
+  /** Keeps the temporary tab open, so the next file gets its own. */
+  pinTab(id: string): void;
   activateTab(id: string): void;
   closeTab(id: string): void;
   /** Puts another tab in the same place, such as a fresh session after Clear. */
@@ -26,6 +32,7 @@ export const useLayout = create<LayoutState>((set) => ({
   tabs: [],
   activeTabId: '',
   lastSessionTabId: '',
+  previewTabId: '',
 
   restore: (layout, knownTools) =>
     set({
@@ -60,6 +67,21 @@ export const useLayout = create<LayoutState>((set) => ({
       ...(tab.kind === 'session' ? { lastSessionTabId: tab.id } : {}),
     })),
 
+  openPreview: (tab) =>
+    set((state) => {
+      if (state.tabs.some((item) => item.id === tab.id)) return { activeTabId: tab.id };
+      const replaced = state.tabs.some((item) => item.id === state.previewTabId);
+      return {
+        tabs: replaced
+          ? state.tabs.map((item) => (item.id === state.previewTabId ? tab : item))
+          : [...state.tabs, tab],
+        activeTabId: tab.id,
+        previewTabId: tab.id,
+      };
+    }),
+
+  pinTab: (id) => set((state) => (state.previewTabId === id ? { previewTabId: '' } : state)),
+
   activateTab: (id) =>
     set((state) => {
       const isSession = state.tabs.find((tab) => tab.id === id)?.kind === 'session';
@@ -77,16 +99,18 @@ export const useLayout = create<LayoutState>((set) => ({
     set((state) => {
       const index = state.tabs.findIndex((tab) => tab.id === id);
       const tabs = state.tabs.filter((tab) => tab.id !== id);
+      const previewTabId = state.previewTabId === id ? '' : state.previewTabId;
       const lastSessionTabId =
         state.lastSessionTabId === id
           ? (tabs.findLast((tab) => tab.kind === 'session')?.id ?? '')
           : state.lastSessionTabId;
-      if (state.activeTabId !== id) return { tabs, lastSessionTabId };
+      if (state.activeTabId !== id) return { tabs, lastSessionTabId, previewTabId };
       const neighbour = tabs[index] ?? tabs[index - 1];
       const activeTabId = neighbour?.id ?? '';
       return {
         tabs,
         activeTabId,
+        previewTabId,
         lastSessionTabId: neighbour?.kind === 'session' ? activeTabId : lastSessionTabId,
       };
     }),

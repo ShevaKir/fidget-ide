@@ -3,6 +3,8 @@ import type { ProjectInfo } from '../../../shared/ipc';
 import { connectLayoutPersistence, useLayout } from '../store/layout';
 import { commands } from '../commands';
 import { connectAgentState } from '../store/agent';
+import { useProject } from '../store/project';
+import { connectTree } from '../store/tree';
 import { useSessions } from '../store/session';
 import { AppShell } from './AppShell';
 import { TrustGate } from './TrustGate';
@@ -19,10 +21,12 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
 
   useEffect(() => {
     document.title = project.name;
+    useProject.setState({ root: project.path });
     if (project.layout) useLayout.getState().restore(project.layout, knownToolIds());
     const disconnectLayout = connectLayoutPersistence();
     if (useLayout.getState().tabs.length === 0) commands.execute('session.new');
     connectAgentState();
+    const disconnectTree = connectTree();
     const disconnectAgent = window.fidget.onAgentEvent(useSessions.getState().receive);
     function handleKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey && event.key === 'Tab') {
@@ -39,6 +43,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     return () => {
       clearInterval(externalTimer);
       disconnectLayout();
+      disconnectTree();
       disconnectAgent();
       window.removeEventListener('keydown', handleKeyDown);
     };

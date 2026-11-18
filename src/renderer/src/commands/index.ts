@@ -3,6 +3,7 @@ import { languages } from '../../../shared/i18n';
 import { useLayout } from '../store/layout';
 import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
+import { useTree, VIEW_TAB_PREFIX } from '../store/tree';
 import { CommandRegistry } from './registry';
 
 export const commands = new CommandRegistry();
@@ -37,6 +38,13 @@ commands.register({
   id: 'tab.activate',
   params: z.object({ id: z.string() }),
   run: ({ id }) => layout().activateTab(id),
+});
+
+/** Keeps a temporary file tab, so the next file opens in its own. */
+commands.register({
+  id: 'tab.pin',
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => layout().pinTab(id),
 });
 
 commands.register({
@@ -207,4 +215,113 @@ commands.register({
   id: 'language.set',
   params: z.object({ language: z.enum(languages) }),
   run: ({ language }) => void window.fidget.setLanguage(language),
+});
+
+// Project files (0.2.4, D-105). Paths are relative to the project folder.
+
+const projectPath = z.object({ path: z.string() });
+const tree = () => useTree.getState();
+
+/** A plain `@path`, the same text the prompt's own completion inserts. */
+export function fileMention(path: string): string {
+  return `@${path}`;
+}
+
+/** Adds text to the draft of the session the user last worked in and shows that session. */
+function addToPrompt(text: string): void {
+  const id = layout().lastSessionTabId;
+  if (!id) return;
+  const sessions = useSessions.getState();
+  const draft = sessions.sessions[id]?.draft ?? '';
+  const gap = draft === '' || /\s$/.test(draft) ? '' : ' ';
+  sessions.setDraft(id, `${draft}${gap}${text} `);
+  layout().activateTab(id);
+}
+
+commands.register({
+  id: 'projectFile.view',
+  params: projectPath,
+  run: ({ path }) => {
+    tree().select(path);
+    layout().openPreview({ id: `${VIEW_TAB_PREFIX}${path}`, kind: 'view' });
+  },
+});
+
+commands.register({
+  id: 'projectFile.keepOpen',
+  params: projectPath,
+  run: ({ path }) => {
+    commands.execute('projectFile.view', { path });
+    layout().pinTab(`${VIEW_TAB_PREFIX}${path}`);
+  },
+});
+
+commands.register({
+  id: 'projectFile.openWithSystem',
+  params: projectPath,
+  run: ({ path }) => window.fidget.openWithSystem(path),
+});
+
+commands.register({
+  id: 'projectFile.reveal',
+  params: projectPath,
+  run: ({ path }) => window.fidget.revealEntry(path),
+});
+
+commands.register({
+  id: 'projectFile.copyPath',
+  params: projectPath.extend({ absolute: z.boolean() }),
+  run: ({ path, absolute }) => window.fidget.copyEntryPath(path, absolute),
+});
+
+commands.register({
+  id: 'projectFile.mention',
+  params: projectPath,
+  run: ({ path }) => addToPrompt(fileMention(path)),
+});
+
+commands.register({
+  id: 'projectFile.create',
+  params: z.object({ folder: z.string(), kind: z.enum(['file', 'folder']) }),
+  run: ({ folder, kind }) => {
+    if (folder !== '' && !tree().expanded[folder]) tree().toggle(folder);
+    tree().setEditing({ kind: 'create', folder, entry: kind });
+  },
+});
+
+commands.register({
+  id: 'projectFile.rename',
+  params: projectPath,
+  run: ({ path }) => tree().setEditing({ kind: 'rename', path }),
+});
+
+commands.register({
+  id: 'projectFile.delete',
+  params: projectPath.extend({ kind: z.enum(['file', 'folder']) }),
+  run: ({ path, kind }) =>
+    tree().askDelete({ path, kind, name: path.split('/').pop() ?? path, ignored: false }),
+});
+
+commands.register({
+  id: 'projectFile.copy',
+  params: projectPath,
+  run: ({ path }) => tree().setCopied(path),
+});
+
+commands.register({
+  id: 'projectFile.paste',
+  params: z.object({ folder: z.string() }),
+  run: ({ folder }) => tree().paste(folder),
+});
+
+commands.register({
+  id: 'projectFile.expandAll',
+  params: z.object({ folder: z.string() }),
+  run: ({ folder }) => tree().expandAll(folder),
+});
+
+commands.register({
+  id: 'projectFile.collapseAll',
+  params: z.object({ folder: z.string() }),
+  run: ({ folder }) => tree().collapseAll(folder),
 });

@@ -63,3 +63,7 @@
 .close:hover {
   color: var(--text-primary);
 }
+
+.tab[data-preview='true'] .label {
+  font-style: italic;
+}

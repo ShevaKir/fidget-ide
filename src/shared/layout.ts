@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 const centerTab = z.object({
   id: z.string(),
-  kind: z.enum(['welcome', 'session', 'kit', 'file']),
+  /** `file` edits an agent file (D-083); `view` shows a project file read-only (D-105). */
+  kind: z.enum(['welcome', 'session', 'kit', 'file', 'view']),
 });
 
 export const layoutSchema = z.object({

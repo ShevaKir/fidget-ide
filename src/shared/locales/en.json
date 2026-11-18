@@ -362,5 +362,50 @@
     },
     "seconds": "{seconds} s",
     "minutes": "{minutes} min {seconds} s"
+  },
+  "files": {
+    "search": "Search files",
+    "results": "Search results",
+    "noResults": "No files match.",
+    "nameLabel": "Name",
+    "open": "Open",
+    "openWithSystem": "Open in default app",
+    "reveal": "Show in folder",
+    "mention": "Mention in prompt",
+    "copyRelativePath": "Copy relative path",
+    "copyPath": "Copy full path",
+    "newFile": "New file",
+    "newFolder": "New folder",
+    "collapseAll": "Collapse all",
+    "expandAll": "Expand all inside",
+    "collapseInside": "Collapse all inside",
+    "copy": "Copy",
+    "paste": "Paste",
+    "rename": "Rename",
+    "delete": "Move to trash",
+    "deleteTitle": "Move {name} to trash?",
+    "deleteBody": "You can restore the file from the trash.",
+    "deleteFolderBody": "The folder and everything in it go to the trash. You can restore them from there.",
+    "deleteTouched": "Changed by {sessions} in this window. The agent will not know the file is gone.",
+    "deleteConfirm": "Move to trash",
+    "renameTouched": "Changed by {sessions}. The agent will keep using the old name.",
+    "touchedBy": "Changed by session {session}",
+    "overlap": "Changed by several sessions: {sessions}. Their edits may overwrite each other.",
+    "failed": "Could not do it: {message}",
+    "git": {
+      "modified": "Modified",
+      "added": "Added",
+      "deleted": "Deleted",
+      "renamed": "Renamed",
+      "untracked": "New, not in git",
+      "conflicted": "Conflict"
+    },
+    "view": {
+      "readOnly": "read-only",
+      "changedBy": "Changed by {session}",
+      "binary": "This is not a text file ({size}).",
+      "tooLarge": "The file is too large to show here ({size}).",
+      "missing": "The file is gone or cannot be read."
+    }
   }
 }

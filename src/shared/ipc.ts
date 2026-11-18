@@ -8,6 +8,7 @@ import type {
   RequestResponse,
 } from './agent/events';
 import type { Transcript } from './agent/transcript';
+import type { FileContent, FilesChangedEvent, GitStatus, TreeEntry } from './files';
 import type { Language } from './i18n';
 import type { Layout } from './layout';
 
@@ -16,6 +17,18 @@ export const IpcChannel = {
   CloseWindow: 'window:close',
   ListRecents: 'project:list-recents',
   ListProjectFiles: 'project:list-files',
+  ListFolder: 'files:list-folder',
+  GetGitStatus: 'files:git-status',
+  ReadProjectFile: 'files:read',
+  SetWatchedFiles: 'files:set-watched',
+  FilesChanged: 'files:changed',
+  CreateEntry: 'files:create',
+  RenameEntry: 'files:rename',
+  TrashEntry: 'files:trash',
+  CopyEntry: 'files:copy',
+  OpenWithSystem: 'files:open-with-system',
+  RevealEntry: 'files:reveal',
+  CopyEntryPath: 'files:copy-path',
   RemoveRecent: 'project:remove-recent',
   OpenFolderDialog: 'project:open-folder-dialog',
   OpenProject: 'project:open',
@@ -144,6 +157,24 @@ export interface FidgetApi {
   deleteSession(sessionId: string): Promise<void>;
   copyResumeCommand(sessionId: string): Promise<void>;
   listProjectFiles(): Promise<string[]>;
+  /** Paths here are relative to the project folder; main refuses anything outside it. */
+  listFolder(path: string): Promise<TreeEntry[]>;
+  /** Null outside a git repository. */
+  getGitStatus(): Promise<GitStatus | null>;
+  readProjectFile(path: string): Promise<FileContent>;
+  /** Expanded folders and open files; changes in them come through `onFilesChanged`. */
+  setWatchedFiles(paths: string[]): void;
+  onFilesChanged(listener: (event: FilesChangedEvent) => void): () => void;
+  /** Returns the new entry's path. */
+  createEntry(folder: string, name: string, kind: TreeEntry['kind']): Promise<string>;
+  renameEntry(path: string, name: string): Promise<string>;
+  /** Moves to the system trash, so it can be restored. */
+  trashEntry(path: string): Promise<void>;
+  /** Pastes a copy into `folder` under a free name and returns its path. */
+  copyEntry(path: string, folder: string): Promise<string>;
+  openWithSystem(path: string): Promise<void>;
+  revealEntry(path: string): Promise<void>;
+  copyEntryPath(path: string, absolute: boolean): Promise<void>;
   sendToAgent(
     sessionId: string,
     text: string,

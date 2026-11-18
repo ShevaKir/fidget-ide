@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Language } from '../shared/i18n';
+import type { FilesChangedEvent } from '../shared/files';
 import { IpcChannel, type AgentState, type FidgetApi, type SessionEvent } from '../shared/ipc';
 
 const api: FidgetApi = {
@@ -22,6 +23,23 @@ const api: FidgetApi = {
   deleteSession: (sessionId) => ipcRenderer.invoke(IpcChannel.DeleteSession, sessionId),
   copyResumeCommand: (sessionId) => ipcRenderer.invoke(IpcChannel.CopyResumeCommand, sessionId),
   listProjectFiles: () => ipcRenderer.invoke(IpcChannel.ListProjectFiles),
+  listFolder: (path) => ipcRenderer.invoke(IpcChannel.ListFolder, path),
+  getGitStatus: () => ipcRenderer.invoke(IpcChannel.GetGitStatus),
+  readProjectFile: (path) => ipcRenderer.invoke(IpcChannel.ReadProjectFile, path),
+  setWatchedFiles: (paths) => ipcRenderer.send(IpcChannel.SetWatchedFiles, paths),
+  onFilesChanged: (listener) => {
+    const handler = (_event: unknown, change: FilesChangedEvent) => listener(change);
+    ipcRenderer.on(IpcChannel.FilesChanged, handler);
+    return () => ipcRenderer.off(IpcChannel.FilesChanged, handler);
+  },
+  createEntry: (folder, name, kind) =>
+    ipcRenderer.invoke(IpcChannel.CreateEntry, folder, name, kind),
+  renameEntry: (path, name) => ipcRenderer.invoke(IpcChannel.RenameEntry, path, name),
+  trashEntry: (path) => ipcRenderer.invoke(IpcChannel.TrashEntry, path),
+  copyEntry: (path, folder) => ipcRenderer.invoke(IpcChannel.CopyEntry, path, folder),
+  openWithSystem: (path) => ipcRenderer.invoke(IpcChannel.OpenWithSystem, path),
+  revealEntry: (path) => ipcRenderer.invoke(IpcChannel.RevealEntry, path),
+  copyEntryPath: (path, absolute) => ipcRenderer.invoke(IpcChannel.CopyEntryPath, path, absolute),
   sendToAgent: (sessionId, text, images, config) =>
     ipcRenderer.invoke(IpcChannel.SendToAgent, sessionId, text, images, config),
   respondToAgent: (sessionId, requestId, response) =>
