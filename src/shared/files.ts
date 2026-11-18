@@ -16,6 +16,12 @@ export interface GitStatus {
   files: Record<string, GitFileStatus>;
 }
 
+/** Lines of a file that differ from the last commit, numbered from 1 (0.2.4). */
+export type LineChange =
+  | { kind: 'added' | 'modified'; start: number; end: number }
+  /** Lines were removed between `after` and the next line; 0 is the top of the file. */
+  | { kind: 'deleted'; after: number };
+
 export type FileContent =
   | { kind: 'text'; text: string }
   | { kind: 'binary'; size: number }

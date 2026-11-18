@@ -126,6 +126,36 @@ test('opens a file read-only in one temporary tab, double click keeps it', async
   await app.close();
 });
 
+test('marks lines changed since the last commit, staged ones too', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  writeFileSync(path.join(folder, 'notes.md'), 'first line\nsecond, edited\nthird, new\n');
+  execFileSync('git', ['add', 'notes.md'], { cwd: folder });
+  writeFileSync(path.join(folder, 'src', 'fresh.ts'), 'a\nb\n');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  await row(page, 'notes.md').click();
+  await expect(page.getByRole('img', { name: 'Line 2 changed' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Line 3 added' })).toBeVisible();
+
+  // The agent removes a line: the marks follow the file.
+  writeFileSync(path.join(folder, 'notes.md'), 'first line\n');
+  await expect(page.getByRole('img', { name: 'Lines removed after line 1' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Line 3 added' })).toBeHidden();
+
+  await row(page, 'src').click();
+  await row(page, 'fresh.ts').click();
+  await expect(page.getByRole('img', { name: 'Lines 1–2 added' })).toBeVisible();
+
+  await row(page, 'build').click();
+  await row(page, 'out.js').click();
+  await expect(page.getByText('x', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: /added|changed|removed/ })).toHaveCount(0);
+  await app.close();
+});
+
 test('creates, renames, copies and trashes files', async () => {
   const folder = harness.folder('a');
   gitRepo(folder);

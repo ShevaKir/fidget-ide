@@ -44,7 +44,7 @@ import {
 import { isExternalUrl } from './external-url';
 import { applyMenu } from './menu';
 import { listProjectFiles } from './projects/files';
-import { gitStatus } from './projects/git';
+import { gitStatus, lineChanges } from './projects/git';
 import {
   copyEntry,
   createEntry,
@@ -203,6 +203,10 @@ export function registerIpc(): void {
   handle(IpcChannel.ReadProjectFile, (event, file: unknown) =>
     readProjectFile(requireProject(event), relativePath.parse(file)),
   );
+  handle(IpcChannel.GetLineChanges, (event, file: unknown) => {
+    const root = requireProject(event);
+    return lineChanges(root, resolveInside(root, relativePath.parse(file)));
+  });
   listen(IpcChannel.SetWatchedFiles, (event, paths: unknown) => {
     setWatched(event.sender, requireProject(event), z.array(relativePath).max(2000).parse(paths));
   });

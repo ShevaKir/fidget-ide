@@ -405,7 +405,10 @@
       "changedBy": "Changed by {session}",
       "binary": "This is not a text file ({size}).",
       "tooLarge": "The file is too large to show here ({size}).",
-      "missing": "The file is gone or cannot be read."
+      "missing": "The file is gone or cannot be read.",
+      "addedLines": "{count, plural, one {Line {start} added} other {Lines {start}–{end} added}}",
+      "modifiedLines": "{count, plural, one {Line {start} changed} other {Lines {start}–{end} changed}}",
+      "deletedAfter": "Lines removed after line {line}"
     }
   }
 }

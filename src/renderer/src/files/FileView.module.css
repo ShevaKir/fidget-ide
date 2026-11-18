@@ -20,23 +20,63 @@
   line-height: 1.6;
 }
 
-.gutter,
+.numbers,
 .text {
   margin: 0;
   padding: 12px;
 }
 
 .gutter {
-  /* The same width up to 99,999 lines, so code does not shift between files. */
-  min-width: calc(5ch + 24px);
   position: sticky;
   left: 0;
+  display: flex;
   flex: none;
   border-right: 1px solid var(--border-subtle);
   background: var(--bg-panel);
+}
+
+.numbers {
+  /* The same width up to 99,999 lines, so code does not shift between files. */
+  min-width: calc(5ch + 24px);
+  padding-right: 8px;
   color: var(--text-disabled);
   text-align: right;
   user-select: none;
+}
+
+/* Bars sit on the same 1.6em lines as the text; the top padding matches the code's. */
+.marks {
+  position: relative;
+  flex: none;
+  width: 4px;
+  margin: 12px 4px 12px 0;
+}
+
+.mark {
+  position: absolute;
+  left: 0;
+  width: 3px;
+  border-radius: 1px;
+}
+
+.mark[data-kind='added'] {
+  background: var(--git-added);
+}
+
+.mark[data-kind='modified'] {
+  background: var(--git-modified);
+}
+
+/* A small triangle on the line boundary where lines were removed. */
+.deleted {
+  position: absolute;
+  left: 0;
+  width: 0;
+  height: 0;
+  margin-top: -4px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid var(--git-deleted);
 }
 
 .text {

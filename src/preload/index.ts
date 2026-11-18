@@ -26,6 +26,7 @@ const api: FidgetApi = {
   listFolder: (path) => ipcRenderer.invoke(IpcChannel.ListFolder, path),
   getGitStatus: () => ipcRenderer.invoke(IpcChannel.GetGitStatus),
   readProjectFile: (path) => ipcRenderer.invoke(IpcChannel.ReadProjectFile, path),
+  getLineChanges: (path) => ipcRenderer.invoke(IpcChannel.GetLineChanges, path),
   setWatchedFiles: (paths) => ipcRenderer.send(IpcChannel.SetWatchedFiles, paths),
   onFilesChanged: (listener) => {
     const handler = (_event: unknown, change: FilesChangedEvent) => listener(change);

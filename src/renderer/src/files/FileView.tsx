@@ -1,7 +1,7 @@
 import { ExternalLink, FolderOpen } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FileContent } from '../../../shared/files';
+import type { FileContent, LineChange } from '../../../shared/files';
 import { commands } from '../commands';
 import { Button, StatusDot } from '../ui';
 import styles from './FileView.module.css';
@@ -47,7 +47,50 @@ function languageOf(path: string): string | undefined {
 
 type Loaded = FileContent | { kind: 'missing' } | null;
 
-function Code({ text, path }: { text: string; path: string }) {
+/** Bars next to the line numbers: what changed since the last commit (D-105). */
+function ChangeMarks({ changes }: { changes: LineChange[] }) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.marks}>
+      {changes.map((change) => {
+        if (change.kind === 'deleted') {
+          const label = t('files.view.deletedAfter', { line: change.after });
+          return (
+            <span
+              key={`d${change.after}`}
+              role="img"
+              aria-label={label}
+              title={label}
+              className={styles.deleted}
+              style={{ top: `calc(${change.after} * 1.6em)` }}
+            />
+          );
+        }
+        const label = t(`files.view.${change.kind}Lines`, {
+          start: change.start,
+          end: change.end,
+          count: change.end - change.start + 1,
+        });
+        return (
+          <span
+            key={`${change.kind}${change.start}`}
+            role="img"
+            aria-label={label}
+            title={label}
+            className={styles.mark}
+            data-kind={change.kind}
+            style={{
+              top: `calc(${change.start - 1} * 1.6em)`,
+              height: `calc(${change.end - change.start + 1} * 1.6em)`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function Code({ text, path, changes }: { text: string; path: string; changes: LineChange[] }) {
   const ref = useRef<HTMLElement>(null);
   const lines = text.split('\n').length;
 
@@ -63,9 +106,12 @@ function Code({ text, path }: { text: string; path: string }) {
 
   return (
     <div className={styles.code}>
-      <pre className={styles.gutter} aria-hidden>
-        {Array.from({ length: lines }, (_, index) => index + 1).join('\n')}
-      </pre>
+      <div className={styles.gutter}>
+        <pre className={styles.numbers} aria-hidden>
+          {Array.from({ length: lines }, (_, index) => index + 1).join('\n')}
+        </pre>
+        <ChangeMarks changes={changes} />
+      </div>
       <pre className={styles.text}>
         {/* The key resets the colored spans when the text changes. */}
         <code key={text} ref={ref}>
@@ -80,11 +126,16 @@ function Code({ text, path }: { text: string; path: string }) {
 export function FileView({ path }: { path: string }) {
   const { t, i18n } = useTranslation();
   const [content, setContent] = useState<Loaded>(null);
+  const [changes, setChanges] = useState<LineChange[]>([]);
   const touches = useTouches();
   const marks = useSessionMarks();
 
   const load = useCallback(() => {
     window.fidget.readProjectFile(path).then(setContent, () => setContent({ kind: 'missing' }));
+    window.fidget.getLineChanges(path).then(
+      (lines) => setChanges(lines ?? []),
+      () => setChanges([]),
+    );
   }, [path]);
 
   useEffect(() => {
@@ -108,7 +159,7 @@ export function FileView({ path }: { path: string }) {
   return (
     <div className={styles.view}>
       <div className={styles.body}>
-        {content?.kind === 'text' && <Code text={content.text} path={path} />}
+        {content?.kind === 'text' && <Code text={content.text} path={path} changes={changes} />}
         {content && content.kind !== 'text' && (
           <div className={styles.notice}>
             <p>
