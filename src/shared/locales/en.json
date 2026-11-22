@@ -517,6 +517,20 @@
     "revertNewConfirm": "Move to trash",
     "prompt": {
       "explain": "What does this code in {file}, {count, plural, one {line {start}} other {lines {start}–{end}}}, do?\n\n```diff\n{diff}\n```"
-    }
+    },
+    "commit": {
+      "message": "Commit message",
+      "button": "{count, plural, =0 {Commit} one {Commit # file} other {Commit # files}}",
+      "agent": "Commit with agent",
+      "agentHint": "The agent commits the ticked files, or everything if nothing is ticked, and writes the message itself unless you did",
+      "write": "Write the message with the agent",
+      "writing": "The agent is writing the message…"
+    },
+    "stagedList": "Staged",
+    "pendingList": "Not staged",
+    "stageFile": "Stage {name}",
+    "unstageFile": "Unstage {name}",
+    "stageAll": "Stage all",
+    "unstageAll": "Unstage all"
   }
 }

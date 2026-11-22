@@ -20,6 +20,17 @@ interface ChangesState {
   watch(path: string): void;
   askRevert(revert: PendingRevert | null): void;
   confirmRevert(): Promise<void>;
+  /** The ticks of the window: into the git index or out of it (D-117). */
+  setStaged(paths: string[], staged: boolean): Promise<void>;
+  /** The commit message being written; kept while the window is closed. */
+  message: string;
+  setMessage(message: string): void;
+  /** Commits the index with the message, which empties on success. */
+  commit(): Promise<void>;
+  /** True while the agent writes the message. */
+  writingMessage: boolean;
+  /** Fills the message field with one the agent wrote from the diff (D-117). */
+  writeMessage(): Promise<void>;
   clearError(): void;
 }
 
@@ -27,6 +38,19 @@ function messageOf(error: unknown): string {
   return error instanceof Error
     ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
     : String(error);
+}
+
+/** A file moved wholly into the index or out of it, until git answers. */
+function moved(file: ChangedFile, staged: boolean): ChangedFile {
+  const all = { added: file.added, removed: file.removed };
+  const none = { added: 0, removed: 0 };
+  return {
+    ...file,
+    staged,
+    pending: !staged,
+    stagedCounts: staged ? all : none,
+    pendingCounts: staged ? none : all,
+  };
 }
 
 let generation = 0;
@@ -55,6 +79,8 @@ export const useChanges = create<ChangesState>((set, get) => {
     hunks: {},
     pendingRevert: null,
     error: null,
+    message: '',
+    writingMessage: false,
 
     refresh: async () => {
       // Answers can come back out of order; only the newest one counts.
@@ -81,6 +107,41 @@ export const useChanges = create<ChangesState>((set, get) => {
             })
           : window.fidget.revertFile(revert.path),
       );
+      useTree.getState().refreshGit();
+    },
+
+    setStaged: async (paths, staged) => {
+      // The tick moves at once; the refresh after git brings the real state.
+      const changed = new Set(paths);
+      set((state) => ({
+        files: state.files?.map((file) => (changed.has(file.path) ? moved(file, staged) : file)),
+      }));
+      await attempt(() =>
+        staged ? window.fidget.stageFiles(paths) : window.fidget.unstageFiles(paths),
+      );
+      useTree.getState().refreshGit();
+    },
+
+    setMessage: (message) => set({ message }),
+
+    writeMessage: async () => {
+      if (get().writingMessage) return;
+      set({ writingMessage: true });
+      try {
+        const message = await window.fidget.generateCommitMessage();
+        set({ message });
+      } catch (error) {
+        set({ error: messageOf(error) });
+      } finally {
+        set({ writingMessage: false });
+      }
+    },
+
+    commit: async () => {
+      await attempt(async () => {
+        await window.fidget.commitStaged(get().message);
+        set({ message: '' });
+      });
       useTree.getState().refreshGit();
     },
 

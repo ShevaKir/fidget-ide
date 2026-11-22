@@ -1,6 +1,7 @@
 import { execa } from 'execa';
 import { readFile, stat } from 'node:fs/promises';
-import { simpleGit, type SimpleGit } from 'simple-git';
+import type { SimpleGit } from 'simple-git';
+import { gitAt, withIndexLock } from './git-run';
 import type { ChangedFile, DiffHunk, FileVersions, GitFileStatus } from '../../shared/files';
 import { resolveInside } from './tree';
 
@@ -22,7 +23,7 @@ interface Repo {
 }
 
 async function openRepo(root: string): Promise<Repo | null> {
-  const git = simpleGit(root);
+  const git = gitAt(root);
   try {
     const prefix = (await git.revparse(['--show-prefix'])).trim();
     return { git, prefix };
@@ -86,9 +87,12 @@ export async function listChanges(root: string): Promise<ChangedFile[] | null> {
   const { git, prefix } = repo;
   const status = await git.status(['--untracked-files=all', '--no-renames']);
   const since = await base(git);
-  const counts = parseNumstat(
-    await git.raw(['diff', '--numstat', '-z', '--no-renames', '--relative', since, '--']),
-  );
+  const numstat = async (...args: string[]) =>
+    parseNumstat(await git.raw(['diff', '--numstat', '-z', '--no-renames', '--relative', ...args]));
+  const counts = await numstat(since, '--');
+  // The two lists of the window count apart: the index against the commit, the disk against the index.
+  const stagedCounts = await numstat('--cached', '--');
+  const pendingCounts = await numstat('--');
 
   const files: ChangedFile[] = [];
   for (const entry of status.files) {
@@ -110,11 +114,17 @@ export async function listChanges(root: string): Promise<ChangedFile[] | null> {
         added = lineCount(text);
       } else binary = text === 'binary';
     }
+    const side = (count: { added: number; removed: number } | undefined) => ({
+      added: Math.max(count?.added ?? 0, 0),
+      removed: Math.max(count?.removed ?? 0, 0),
+    });
     files.push({
       path: relative,
       status: state,
       added,
       removed,
+      stagedCounts: side(stagedCounts.get(relative)),
+      pendingCounts: untracked ? { added, removed: 0 } : side(pendingCounts.get(relative)),
       pending: untracked || entry.working_dir.trim() !== '',
       staged: !untracked && entry.index.trim() !== '',
       binary,
@@ -216,7 +226,7 @@ export async function revertFile(root: string, relative: string): Promise<boolea
   if (!repo) throw new Error('Not a git repository');
   const tracked = (await repo.git.raw(['ls-files', '--', relative])).trim() !== '';
   if (!tracked) return false;
-  await repo.git.raw(['checkout', '--', relative]);
+  await withIndexLock(() => repo.git.raw(['checkout', '--', relative]));
   return true;
 }
 
@@ -250,5 +260,43 @@ export async function revertHunk(
     ...match.lines,
     '',
   ].join('\n');
-  await execa('git', ['apply', '-R', '--whitespace=nowarn', '-'], { cwd: root, input: patch });
+  await withIndexLock(() =>
+    execa('git', ['apply', '-R', '--whitespace=nowarn', '-'], {
+      cwd: root,
+      input: patch,
+    }),
+  );
+}
+
+/** Ticking a file in the Changes window: `git add`, deletions included (D-117). */
+export async function stageFiles(root: string, files: string[]): Promise<void> {
+  for (const file of files) resolveInside(root, file);
+  const repo = await openRepo(root);
+  if (!repo) throw new Error('Not a git repository');
+  if (files.length > 0) await withIndexLock(() => repo.git.raw(['add', '-A', '--', ...files]));
+}
+
+/** Unticking: the file leaves the index, its changes stay on disk (D-117). */
+export async function unstageFiles(root: string, files: string[]): Promise<void> {
+  for (const file of files) resolveInside(root, file);
+  const repo = await openRepo(root);
+  if (!repo) throw new Error('Not a git repository');
+  if (files.length === 0) return;
+  if ((await base(repo.git)) === 'HEAD') {
+    await withIndexLock(() => repo.git.raw(['reset', '-q', 'HEAD', '--', ...files]));
+  } else {
+    // No commit yet: nothing to reset to, the files just leave the index.
+    await withIndexLock(() => repo.git.raw(['rm', '-q', '--cached', '-r', '--', ...files]));
+  }
+}
+
+/** Commits what is in the index with the user's message (D-117). */
+export async function commitStaged(root: string, message: string): Promise<void> {
+  if (message.trim() === '') throw new Error('The commit message is empty');
+  const repo = await openRepo(root);
+  if (!repo) throw new Error('Not a git repository');
+  // The message goes through stdin: no quoting, any length, any characters.
+  await withIndexLock(() =>
+    execa('git', ['commit', '-q', '-F', '-'], { cwd: root, input: message }),
+  );
 }

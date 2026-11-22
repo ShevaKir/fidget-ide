@@ -51,6 +51,10 @@ const api: FidgetApi = {
   getFileVersions: (path) => ipcRenderer.invoke(IpcChannel.GetFileVersions, path),
   revertFile: (path) => ipcRenderer.invoke(IpcChannel.RevertFile, path),
   revertHunk: (path, hunk) => ipcRenderer.invoke(IpcChannel.RevertHunk, path, hunk),
+  stageFiles: (paths) => ipcRenderer.invoke(IpcChannel.StageFiles, paths),
+  unstageFiles: (paths) => ipcRenderer.invoke(IpcChannel.UnstageFiles, paths),
+  commitStaged: (message) => ipcRenderer.invoke(IpcChannel.CommitStaged, message),
+  generateCommitMessage: () => ipcRenderer.invoke(IpcChannel.GenerateCommitMessage),
   sendToAgent: (sessionId, text, images, config) =>
     ipcRenderer.invoke(IpcChannel.SendToAgent, sessionId, text, images, config),
   respondToAgent: (sessionId, requestId, response) =>

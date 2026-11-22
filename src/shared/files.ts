@@ -64,6 +64,15 @@ export interface ChangedFile {
   staged: boolean;
   /** Counts are unknown for binary files. */
   binary: boolean;
+  /** Lines in the index against the last commit: the "Staged" list (D-117). */
+  stagedCounts: LineCounts;
+  /** Lines on disk against the index: the "Changes" list. */
+  pendingCounts: LineCounts;
+}
+
+export interface LineCounts {
+  added: number;
+  removed: number;
 }
 
 /** One piece of `git diff`: changes that wait for review, with three lines of context. */

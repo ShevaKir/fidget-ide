@@ -10,9 +10,14 @@ test.beforeEach(() => {
 });
 test.afterEach(() => harness.cleanup());
 
-const changes = (page: Page) => page.getByRole('list', { name: 'Changes' });
-const fileRow = (page: Page, name: string) =>
-  changes(page).getByRole('button', { name: new RegExp(`^.\\s*${name}`) });
+const changes = (page: Page) => page.getByRole('list', { name: 'Not staged', exact: true });
+const staged = (page: Page) => page.getByRole('list', { name: 'Staged', exact: true });
+const fileRow = (page: Page, name: string, list = changes(page)) =>
+  list.getByRole('button', { name: new RegExp(`^.\\s*${name}`) });
+const stage = (page: Page, name: string) =>
+  page.getByRole('button', { name: `Stage ${name}`, exact: true });
+const unstage = (page: Page, name: string) =>
+  page.getByRole('button', { name: `Unstage ${name}`, exact: true });
 const stream = (page: Page) => page.getByRole('log', { name: 'Session stream' });
 
 async function openChanges(page: Page) {
@@ -81,7 +86,8 @@ test('shows what the session changed and reverts it with a confirmation', async 
 
   // Staged from a terminal: a revert keeps it, like `git restore`.
   git(folder, 'add', 'notes.md');
-  await expect(fileRow(page, 'notes.md')).toContainText('in index');
+  await expect(fileRow(page, 'notes.md', staged(page))).toContainText('+1');
+  await expect(fileRow(page, 'notes.md')).toBeHidden();
   writeFileSync(path.join(folder, 'notes.md'), 'edited by agent\nand more\n');
   await page.getByRole('button', { name: 'Revert', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Revert notes.md?' });
@@ -91,7 +97,9 @@ test('shows what the session changed and reverts it with a confirmation', async 
   await page.getByRole('button', { name: 'Revert', exact: true }).click();
   await dialog.getByRole('button', { name: 'Revert' }).click();
   await expect.poll(() => read(folder, 'notes.md')).toBe('edited by agent\n');
-  await expect(fileRow(page, 'notes.md')).toContainText('in index');
+  // The staged version stays: the file is only in the Staged list again.
+  await expect(fileRow(page, 'notes.md')).toBeHidden();
+  await expect(fileRow(page, 'notes.md', staged(page))).toBeVisible();
   await app.close();
 });
 
@@ -261,5 +269,145 @@ test('the file footer keeps the name and the switches whole in a narrow window',
       (edge?.x ?? 0) + (edge?.width ?? 0) + 0.5,
     );
   }
+  await app.close();
+});
+
+test('stages with + and −, then commits the staged files with the message', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  writeFileSync(path.join(folder, 'notes.md'), 'changed\n');
+  writeFileSync(path.join(folder, 'src', 'main.ts'), 'export const answer = 43;\n');
+  writeFileSync(path.join(folder, 'fresh.txt'), 'new\n');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  const commit = page.getByRole('button', { name: /^Commit( \d+ files?)?$/ });
+  const message = page.getByRole('textbox', { name: 'Commit message' });
+  await expect(staged(page)).toBeHidden();
+  await expect(commit).toBeDisabled();
+  await stage(page, 'notes.md').click();
+  await stage(page, 'fresh.txt').click();
+  await expect(fileRow(page, 'fresh.txt', staged(page))).toBeVisible();
+  await expect(fileRow(page, 'fresh.txt')).toBeHidden();
+  await expect(commit).toHaveText('Commit 2 files');
+  await unstage(page, 'fresh.txt').click();
+  await expect(fileRow(page, 'fresh.txt')).toBeVisible();
+  await expect(commit).toHaveText('Commit 1 file');
+  await expect.poll(() => git(folder, 'diff', '--cached', '--name-only')).toBe('notes.md\n');
+  await stage(page, 'fresh.txt').click();
+  await expect(commit).toBeDisabled();
+
+  await message.fill('feat: notes and a fresh file');
+  await message.press('ControlOrMeta+Enter');
+  await expect(message).toHaveValue('');
+  await expect
+    .poll(() => git(folder, 'log', '-1', '--format=%s'))
+    .toBe('feat: notes and a fresh file\n');
+  expect(git(folder, 'show', '--name-only', '--format=', 'HEAD')).toBe('fresh.txt\nnotes.md\n');
+  await expect(staged(page)).toBeHidden();
+  await expect(fileRow(page, 'main.ts')).toBeVisible();
+  expect(git(folder, 'status', '--porcelain')).toBe(' M src/main.ts\n');
+
+  // The group buttons move everything at once.
+  await page.getByRole('button', { name: 'Stage all' }).click();
+  await expect(fileRow(page, 'main.ts', staged(page))).toBeVisible();
+  await page.getByRole('button', { name: 'Unstage all' }).click();
+  await expect(fileRow(page, 'main.ts')).toBeVisible();
+  await expect.poll(() => git(folder, 'status', '--porcelain')).toBe(' M src/main.ts\n');
+  await app.close();
+});
+
+test('a partly staged file is in both lists with its own counts', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  writeFileSync(path.join(folder, 'notes.md'), 'one\nsecond line\n');
+  git(folder, 'add', 'notes.md');
+  writeFileSync(path.join(folder, 'notes.md'), 'one\nsecond line\nthird\nfourth\n');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  await expect(fileRow(page, 'notes.md', staged(page))).toContainText('+1');
+  await expect(fileRow(page, 'notes.md', staged(page))).toContainText('−1');
+  await expect(fileRow(page, 'notes.md')).toContainText('+2');
+  await expect(fileRow(page, 'notes.md')).not.toContainText('−');
+  await stage(page, 'notes.md').click();
+  await expect(fileRow(page, 'notes.md')).toBeHidden();
+  await expect.poll(() => git(folder, 'status', '--porcelain')).toBe('M  notes.md\n');
+  await app.close();
+});
+
+test('asks the session to commit the staged files', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'edit-file' } });
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+  await send(page, 'edit notes.md');
+  await expect(stream(page).getByText('edited notes.md')).toBeVisible();
+  writeFileSync(path.join(folder, 'other.txt'), 'x\n');
+
+  const agent = page.getByRole('button', { name: 'Commit with agent' });
+  await page.getByRole('radio', { name: 'Working copy' }).click();
+  await agent.click();
+  await expect(stream(page).getByText('heard: Commit all changes.')).toBeVisible();
+
+  await stage(page, 'notes.md').click();
+  await page.getByRole('textbox', { name: 'Commit message' }).fill('docs: notes');
+  await agent.click();
+  await expect(
+    stream(page).getByText('heard: Commit only: notes.md. Message: docs: notes'),
+  ).toBeVisible();
+  await app.close();
+});
+
+test('the agent writes the commit message from the staged diff', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  writeFileSync(path.join(folder, 'notes.md'), 'changed\n');
+  writeFileSync(path.join(folder, 'other.txt'), 'x\n');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  const message = page.getByRole('textbox', { name: 'Commit message' });
+  await stage(page, 'notes.md').click();
+  await expect(fileRow(page, 'notes.md', staged(page))).toBeVisible();
+  await page.getByRole('button', { name: 'Write the message with the agent' }).click();
+  // The fake CLI names the files of the diff stat it was given.
+  await expect(message).toHaveValue('chore: update notes.md');
+  await app.close();
+});
+
+test('each hint waits anew, even right after another one', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  writeFileSync(path.join(folder, 'notes.md'), 'changed\n');
+  writeFileSync(path.join(folder, 'fresh.txt'), 'new\n');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  await expect(fileRow(page, 'notes.md')).toBeVisible();
+  await expect(fileRow(page, 'fresh.txt')).toBeVisible();
+  // A real pointer sends many moves on the way; a jump can miss the hint or leave it open.
+  const pointAt = async (name: string) => {
+    const box = await stage(page, name).boundingBox();
+    if (!box) throw new Error(`No + button for ${name}`);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+  };
+  await pointAt('fresh.txt');
+  // Hints wait 2 s: room for a busy machine.
+  await expect(page.getByRole('tooltip', { name: 'Stage fresh.txt' })).toBeVisible({
+    timeout: 10_000,
+  });
+  await pointAt('notes.md');
+  await expect(page.getByRole('tooltip', { name: 'Stage fresh.txt' })).toBeHidden();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('tooltip', { name: 'Stage notes.md' })).toBeHidden();
+  await expect(page.getByRole('tooltip', { name: 'Stage notes.md' })).toBeVisible({
+    timeout: 10_000,
+  });
   await app.close();
 });

@@ -41,4 +41,16 @@ export interface AgentProvider {
   capabilities(): AgentCapabilities;
   /** Processes of this agent running in `cwd` outside Fidget IDE, including its own ones. */
   listLiveSessions(cwd: string): Promise<ExternalSession[]>;
+  /**
+   * A short answer outside any session, on the cheapest model and without tools:
+   * for small jobs such as a commit message (D-117). `input` goes to stdin.
+   */
+  ask(executable: string, request: OneShotRequest): Promise<string>;
+}
+
+export interface OneShotRequest {
+  cwd: string;
+  system: string;
+  prompt: string;
+  input: string;
 }

@@ -3,11 +3,12 @@ import log from 'electron-log/main';
 import { execa } from 'execa';
 import { createInterface } from 'node:readline';
 import treeKill from 'tree-kill';
+import { z } from 'zod';
 import type { AgentCapabilities } from '../../../shared/agent/capabilities';
 import type { AgentEvent, ModelSource, RequestResponse } from '../../../shared/agent/events';
 import type { ImageAttachment } from '../../../shared/ipc';
 import { detectClaude } from '../claude-detect';
-import type { AgentProvider, SessionHandle, SessionOptions } from '../provider';
+import type { AgentProvider, OneShotRequest, SessionHandle, SessionOptions } from '../provider';
 import {
   controlAnswer,
   createRefresher,
@@ -458,10 +459,44 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   };
 }
 
+const ONE_SHOT_TIMEOUT_MS = 60_000;
+const oneShotResult = z.object({ is_error: z.boolean().optional(), result: z.string() });
+
+/**
+ * `claude -p` on haiku with no tools, no MCP servers and no saved session. Its own short
+ * system prompt replaces the CLI's: about 7.6k tokens and 3 s per commit message
+ * (research, claude-cli.md).
+ */
+async function askOnce(executable: string, request: OneShotRequest): Promise<string> {
+  const { stdout } = await execa(
+    executable,
+    [
+      '-p',
+      '--model',
+      'haiku',
+      '--tools',
+      '',
+      '--strict-mcp-config',
+      '--no-session-persistence',
+      '--system-prompt',
+      request.system,
+      '--output-format',
+      'json',
+      request.prompt,
+    ],
+    { cwd: request.cwd, input: request.input, timeout: ONE_SHOT_TIMEOUT_MS },
+  );
+  const answer = oneShotResult.parse(JSON.parse(stdout));
+  if (answer.is_error) throw new Error(answer.result || 'Claude Code could not answer');
+  // A model sometimes wraps the answer in a code fence despite the instruction.
+  return answer.result.replace(/^```\w*\n([\s\S]*?)\n```$/, '$1').trim();
+}
+
 export const claudeProvider: AgentProvider = {
   id: 'claude-code',
   detect: detectClaude,
   startSession,
   capabilities: () => CAPABILITIES,
   listLiveSessions: (cwd) => listLiveSessions(cwd, liveSessionsRoot()),
+  ask: askOnce,
 };

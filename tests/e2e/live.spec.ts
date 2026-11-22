@@ -331,7 +331,7 @@ test('reviews, explains and reverts a real edit from the Changes window', async 
   // The session touched the file: the window shows it without switching to the working copy.
   await page.getByRole('button', { name: 'Changes', exact: true }).click();
   const row = page
-    .getByRole('list', { name: 'Changes' })
+    .getByRole('list', { name: 'Not staged', exact: true })
     .getByRole('button', { name: /^.\s*notes\.md/ });
   await expect(row).toContainText('+1');
   await expect(row).toContainText('−1');
@@ -362,6 +362,83 @@ test('reviews, explains and reverts a real edit from the Changes window', async 
     .poll(() => readFileSync(path.join(folder, 'notes.md'), 'utf8'))
     .toBe('first line\nsecond line\n');
   await expect(row).toBeHidden();
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
+test('commits the staged file with the agent from the Changes window', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-commit');
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: folder, encoding: 'utf8' });
+  git('init', '-q');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  writeFileSync(path.join(folder, 'notes.md'), 'first line\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'init');
+  writeFileSync(path.join(folder, 'notes.md'), 'first line\nsecond line\n');
+  writeFileSync(path.join(folder, 'other.txt'), 'not for this commit\n');
+  // Git runs without a permission card: 0.1.7 tests the cards.
+  const settings = { permissions: { allow: ['Bash(git:*)'] } };
+  const app = await launchLive(harness, ['--settings', JSON.stringify(settings)]);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+
+  await page.getByRole('button', { name: 'Changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Stage notes.md', exact: true }).click();
+  await expect(
+    page
+      .getByRole('list', { name: 'Staged', exact: true })
+      .getByRole('button', { name: /^.\s*notes\.md/ }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Commit with agent' }).click();
+  await expect(page.getByRole('log').getByText('Commit only: notes.md.')).toBeVisible();
+
+  await expect.poll(() => git('rev-list', '--count', 'HEAD'), { timeout: 90_000 }).toBe('2\n');
+  expect(git('show', '--name-only', '--format=', 'HEAD')).toBe('notes.md\n');
+  expect(git('log', '-1', '--format=%s').trim()).not.toBe('');
+  expect(git('status', '--porcelain')).toBe('?? other.txt\n');
+
+  // Nothing ticked: the agent commits the rest.
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Commit with agent' }).click();
+  await expect(page.getByRole('log').getByText('Commit all changes.')).toBeVisible();
+  await expect.poll(() => git('rev-list', '--count', 'HEAD'), { timeout: 90_000 }).toBe('3\n');
+  await expect.poll(() => git('status', '--porcelain')).toBe('');
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
+test('writes a commit message from the staged diff', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-message');
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: folder, encoding: 'utf8' });
+  git('init', '-q');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  writeFileSync(path.join(folder, 'greet.js'), 'export const greet = () => "hi";\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'feat: add greet');
+  writeFileSync(path.join(folder, 'greet.js'), 'export const greet = (name) => `hi, ${name}`;\n');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+
+  await page.getByRole('button', { name: 'Changes', exact: true }).click();
+  await page.getByRole('button', { name: 'Stage greet.js', exact: true }).click();
+  await page.getByRole('button', { name: 'Write the message with the agent' }).click();
+  const message = page.getByRole('textbox', { name: 'Commit message' });
+  await expect(message).not.toHaveValue('', { timeout: 60_000 });
+  const text = await message.inputValue();
+  // One clean message: no fence, no quotes around it, a short first line.
+  expect(text).not.toContain('```');
+  expect(text).not.toMatch(/^["'`]/);
+  expect(text.split('\n')[0]?.length ?? 0).toBeLessThanOrEqual(100);
+  expect(text.toLowerCase()).toMatch(/greet|name/);
+  // Outside the session: the stream stays empty.
+  await expect(page.getByRole('log').getByText(/commit/i)).toHaveCount(0);
 
   await app.close();
   forgetLiveProject(folder);

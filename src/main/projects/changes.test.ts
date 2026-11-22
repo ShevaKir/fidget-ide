@@ -15,6 +15,9 @@ const {
   pendingHunks,
   revertFile,
   revertHunk,
+  stageFiles,
+  unstageFiles,
+  commitStaged,
 } = await import('./changes');
 
 let repo: string;
@@ -99,6 +102,8 @@ describe('changes against git', () => {
         pending: true,
         staged: false,
         binary: false,
+        stagedCounts: { added: 0, removed: 0 },
+        pendingCounts: { added: 1, removed: 1 },
       },
       {
         path: 'gone.txt',
@@ -108,6 +113,8 @@ describe('changes against git', () => {
         pending: true,
         staged: false,
         binary: false,
+        stagedCounts: { added: 0, removed: 0 },
+        pendingCounts: { added: 0, removed: 1 },
       },
       {
         path: 'new/b.txt',
@@ -117,6 +124,8 @@ describe('changes against git', () => {
         pending: true,
         staged: false,
         binary: false,
+        stagedCounts: { added: 0, removed: 0 },
+        pendingCounts: { added: 2, removed: 0 },
       },
     ]);
   });
@@ -210,5 +219,77 @@ describe('changes against git', () => {
 
   it('refuses paths outside the project', async () => {
     await expect(revertFile(repo, '../x')).rejects.toThrow(/outside/);
+  });
+});
+
+describe('commit from the Changes window', () => {
+  it('counts the staged and the unstaged part of a file apart', async () => {
+    write('a.txt', TEN.replace('line 1', 'one'));
+    git('add', 'a.txt');
+    write('a.txt', TEN.replace('line 1', 'one').replace('line 9', 'nine').replace('line 10\n', ''));
+    const [file] = (await listChanges(repo)) ?? [];
+    expect(file).toMatchObject({
+      staged: true,
+      pending: true,
+      added: 2,
+      removed: 3,
+      stagedCounts: { added: 1, removed: 1 },
+      pendingCounts: { added: 1, removed: 2 },
+    });
+  });
+
+  it('stages and unstages files, deletions and new files included', async () => {
+    write('a.txt', 'changed\n');
+    write('new.txt', 'fresh\n');
+    rmSync(path.join(repo, 'gone.txt'));
+    await stageFiles(repo, ['a.txt', 'new.txt', 'gone.txt']);
+    expect(git('diff', '--cached', '--name-status')).toBe('M\ta.txt\nD\tgone.txt\nA\tnew.txt\n');
+    await unstageFiles(repo, ['a.txt', 'gone.txt']);
+    expect(git('diff', '--cached', '--name-status')).toBe('A\tnew.txt\n');
+    expect(read('a.txt')).toBe('changed\n');
+  });
+
+  it('commits only the index, with the message as given', async () => {
+    write('a.txt', 'changed\n');
+    write('new.txt', 'fresh\n');
+    await stageFiles(repo, ['new.txt']);
+    await commitStaged(repo, 'feat: add "new" file\n\nWith a body; $HOME stays as is.');
+    expect(git('log', '-1', '--format=%B').trim()).toBe(
+      'feat: add "new" file\n\nWith a body; $HOME stays as is.',
+    );
+    expect(git('show', '--name-only', '--format=', 'HEAD')).toBe('new.txt\n');
+    expect(git('status', '--porcelain')).toBe(' M a.txt\n');
+  });
+
+  it('refuses an empty message', async () => {
+    await stageFiles(repo, ['a.txt']);
+    await expect(commitStaged(repo, '  \n')).rejects.toThrow('empty');
+  });
+
+  it('unstages in a repository without commits', async () => {
+    const fresh = mkdtempSync(path.join(tmpdir(), 'fidget-fresh-'));
+    execFileSync('git', ['init', '-q'], { cwd: fresh });
+    writeFileSync(path.join(fresh, 'x.txt'), 'x\n');
+    await stageFiles(fresh, ['x.txt']);
+    await unstageFiles(fresh, ['x.txt']);
+    expect(execFileSync('git', ['status', '--porcelain'], { cwd: fresh, encoding: 'utf8' })).toBe(
+      '?? x.txt\n',
+    );
+    rmSync(fresh, { recursive: true, force: true });
+  });
+
+  it('refuses paths outside the project', async () => {
+    await expect(stageFiles(repo, ['../outside.txt'])).rejects.toThrow();
+  });
+});
+
+describe('index lock', () => {
+  it('waits for another git process holding index.lock', async () => {
+    write('a.txt', 'changed\n');
+    const lock = path.join(repo, '.git', 'index.lock');
+    writeFileSync(lock, '');
+    setTimeout(() => rmSync(lock, { force: true }), 300);
+    await stageFiles(repo, ['a.txt']);
+    expect(git('diff', '--cached', '--name-only')).toBe('a.txt\n');
   });
 });

@@ -50,7 +50,11 @@ import {
   pendingHunks,
   revertFile,
   revertHunk,
+  stageFiles,
+  unstageFiles,
+  commitStaged,
 } from './projects/changes';
+import { generateCommitMessage } from './projects/commit-message';
 import { listProjectFiles } from './projects/files';
 import { gitStatus, lineChanges } from './projects/git';
 import {
@@ -146,6 +150,7 @@ function listen<Args extends unknown[]>(
 
 /** Project-relative, `''` for the project folder; `resolveInside` checks where it leads. */
 const relativePath = z.string().max(4096);
+const relativePaths = z.array(relativePath).max(10_000);
 
 function requireProject(event: IpcMainEvent | IpcMainInvokeEvent): string {
   const folder = projectPathFor(event.sender);
@@ -287,6 +292,21 @@ export function registerIpc(): void {
   });
   handle(IpcChannel.RevertHunk, (event, file: unknown, hunk: unknown) =>
     revertHunk(requireProject(event), relativePath.parse(file), hunkSchema.parse(hunk)),
+  );
+  handle(IpcChannel.StageFiles, (event, files: unknown) =>
+    stageFiles(requireProject(event), relativePaths.parse(files)),
+  );
+  handle(IpcChannel.UnstageFiles, (event, files: unknown) =>
+    unstageFiles(requireProject(event), relativePaths.parse(files)),
+  );
+  handle(IpcChannel.GenerateCommitMessage, (event) => {
+    const folder = requireProject(event);
+    // Like a session, the agent runs only in a trusted folder.
+    if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
+    return generateCommitMessage(folder);
+  });
+  handle(IpcChannel.CommitStaged, (event, message: unknown) =>
+    commitStaged(requireProject(event), z.string().max(100_000).parse(message)),
   );
   handle(
     IpcChannel.SendToAgent,

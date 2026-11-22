@@ -51,6 +51,10 @@ export const IpcChannel = {
   GetFileVersions: 'changes:versions',
   RevertFile: 'changes:revert-file',
   RevertHunk: 'changes:revert-hunk',
+  StageFiles: 'changes:stage',
+  UnstageFiles: 'changes:unstage',
+  CommitStaged: 'changes:commit',
+  GenerateCommitMessage: 'changes:commit-message',
   RemoveRecent: 'project:remove-recent',
   OpenFolderDialog: 'project:open-folder-dialog',
   OpenProject: 'project:open',
@@ -220,6 +224,13 @@ export interface FidgetApi {
   /** Back to the version in the git index; a file new to git goes to the trash. */
   revertFile(path: string): Promise<void>;
   revertHunk(path: string, hunk: Pick<DiffHunk, 'header' | 'lines'>): Promise<void>;
+  /** The ticks of the Changes window: into the git index and out of it (D-117). */
+  stageFiles(paths: string[]): Promise<void>;
+  unstageFiles(paths: string[]): Promise<void>;
+  /** `git commit` of the index with this message. */
+  commitStaged(message: string): Promise<void>;
+  /** A commit message written by the agent, outside any session (D-117). */
+  generateCommitMessage(): Promise<string>;
   sendToAgent(
     sessionId: string,
     text: string,

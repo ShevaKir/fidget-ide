@@ -14,6 +14,19 @@ if (process.argv.includes('--version')) {
 }
 
 log({ event: 'spawn', args: process.argv.slice(2), cwd: process.cwd() });
+
+// A one-shot question, such as a commit message (D-117): the prompt and stdin are echoed back.
+if (process.argv.includes('--system-prompt')) {
+  let input = '';
+  process.stdin.on('data', (chunk) => (input += chunk));
+  process.stdin.on('end', () => {
+    log({ event: 'oneshot', input });
+    const files = [...input.matchAll(/^ (\S+) +\|/gm)].map((match) => match[1]).join(', ');
+    const result = `chore: update ${files || 'files'}`;
+    console.log(JSON.stringify({ type: 'result', is_error: false, result }));
+    process.exit(0);
+  });
+} else {
 process.on('SIGTERM', () => {
   log({ event: 'sigterm' });
   process.exit(0);
@@ -588,3 +601,4 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     process.stdout.write(`${JSON.stringify(recorded).replaceAll('"msg_', `"msg_turn${turn}_`)}\n`);
   }
 });
+}

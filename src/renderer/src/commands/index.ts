@@ -5,6 +5,7 @@ import { useLayout } from '../store/layout';
 import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
 import { useTree, VIEW_TAB_PREFIX } from '../store/tree';
+import { commitPrompt } from '../files/commitPrompt';
 import { CommandRegistry } from './registry';
 
 export const commands = new CommandRegistry();
@@ -366,6 +367,36 @@ commands.register({
   id: 'changes.revert',
   params: projectPath.extend({ hunk: hunkParam.optional() }),
   run: ({ path, hunk }) => changes().askRevert(hunk ? { path, hunk } : { path }),
+});
+
+commands.register({
+  id: 'changes.stage',
+  params: z.object({ paths: z.array(z.string()), staged: z.boolean() }),
+  run: ({ paths, staged }) => changes().setStaged(paths, staged),
+});
+
+commands.register({
+  id: 'changes.commit',
+  params: z.undefined(),
+  run: () => changes().commit(),
+});
+
+commands.register({
+  id: 'changes.writeMessage',
+  params: z.undefined(),
+  run: () => changes().writeMessage(),
+});
+
+/** Asks the current session to commit what is staged, or everything (D-117). */
+commands.register({
+  id: 'changes.commitWithAgent',
+  params: z.undefined(),
+  run: () => {
+    const session = layout().lastSessionTabId;
+    if (!session) return;
+    const staged = (changes().files ?? []).filter((file) => file.staged).map((file) => file.path);
+    commands.execute('session.ask', { id: session, text: commitPrompt(staged, changes().message) });
+  },
 });
 
 /** A message to a session from outside its prompt; the session's tab comes forward. */
