@@ -21,6 +21,19 @@ export const layoutSchema = z.object({
 });
 
 export type Layout = z.infer<typeof layoutSchema>;
+
+/** Which side each tool window sits on and in what order, set by dragging (D-116). */
+export const toolPlacementSchema = z.object({
+  left: z.array(z.string().max(100)).max(50),
+  right: z.array(z.string().max(100)).max(50),
+});
+
+export type ToolPlacement = z.infer<typeof toolPlacementSchema>;
+
+export function parseToolPlacement(value: unknown): ToolPlacement | null {
+  const result = toolPlacementSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
 export type CenterTab = z.infer<typeof centerTab>;
 
 /** Returns null for missing or outdated data, so the caller falls back to defaults. */

@@ -302,7 +302,13 @@
     },
     "settings": "Settings",
     "settingsGroup": "Claude Code settings",
-    "openAlongside": "{key}+click to open alongside"
+    "openAlongside": "{key}+click to open alongside",
+    "moveTool": {
+      "up": "Move up",
+      "down": "Move down",
+      "right": "Move to the right side",
+      "left": "Move to the left side"
+    }
   },
   "statusBar": {
     "uiKit": "UI kit",

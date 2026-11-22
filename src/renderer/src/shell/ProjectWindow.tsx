@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ProjectInfo } from '../../../shared/ipc';
-import { connectLayoutPersistence, useLayout, type ToolSide } from '../store/layout';
+import { connectLayoutPersistence, useLayout } from '../store/layout';
 import { commands } from '../commands';
 import { connectAgentState } from '../store/agent';
 import { useProject } from '../store/project';
@@ -9,15 +9,10 @@ import { connectTree } from '../store/tree';
 import { useSessions } from '../store/session';
 import { AppShell } from './AppShell';
 import { TrustGate } from './TrustGate';
-import { toolWindowsFor } from './toolWindows';
+import { placeTools } from './placement';
+import { allToolWindows } from './toolWindows';
 
 const EXTERNAL_POLL_MS = 3000;
-
-/** Tool windows by side: a window that moved to the other side is dropped from the save. */
-function knownToolIds(): Record<ToolSide, Set<string>> {
-  const ids = (side: ToolSide) => new Set(toolWindowsFor(side).map((tool) => tool.id));
-  return { left: ids('left'), right: ids('right') };
-}
 
 export function ProjectWindow({ project }: { project: ProjectInfo }) {
   const [trusted, setTrusted] = useState(project.trusted);
@@ -25,7 +20,18 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
   useEffect(() => {
     document.title = project.name;
     useProject.setState({ root: project.path });
-    if (project.layout) useLayout.getState().restore(project.layout, knownToolIds());
+    // Windows sit where the user put them; a saved layout opens only what is on each side.
+    const placement = placeTools(project.toolPlacement, allToolWindows());
+    useLayout.getState().setToolPlacement(placement);
+    if (project.layout) {
+      useLayout.getState().restore(project.layout, {
+        left: new Set(placement.left),
+        right: new Set(placement.right),
+      });
+    }
+    const disconnectPlacement = window.fidget.onToolPlacementChanged((saved) =>
+      useLayout.getState().setToolPlacement(placeTools(saved, allToolWindows())),
+    );
     const disconnectLayout = connectLayoutPersistence();
     if (useLayout.getState().tabs.length === 0) commands.execute('session.new');
     connectAgentState();
@@ -49,6 +55,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
       disconnectLayout();
       disconnectTree();
       disconnectChanges();
+      disconnectPlacement();
       disconnectAgent();
       window.removeEventListener('keydown', handleKeyDown);
     };

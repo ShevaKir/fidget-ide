@@ -22,7 +22,7 @@ import type {
   TreeEntry,
 } from './files';
 import type { Language } from './i18n';
-import type { Layout } from './layout';
+import type { Layout, ToolPlacement } from './layout';
 
 export const IpcChannel = {
   GetContext: 'window:get-context',
@@ -82,6 +82,8 @@ export const IpcChannel = {
   AgentStateChanged: 'agent:state-changed',
   SetLanguage: 'settings:set-language',
   LanguageChanged: 'settings:language-changed',
+  SetToolPlacement: 'settings:set-tool-placement',
+  ToolPlacementChanged: 'settings:tool-placement-changed',
 } as const;
 
 export interface ProjectInfo {
@@ -89,6 +91,8 @@ export interface ProjectInfo {
   name: string;
   trusted: boolean;
   layout: Layout | null;
+  /** Where the user moved tool windows; null until the first move. */
+  toolPlacement: ToolPlacement | null;
 }
 
 export type WindowContext = { language: Language } & (
@@ -242,4 +246,7 @@ export interface FidgetApi {
   onAgentStateChanged(listener: (state: AgentState) => void): () => void;
   setLanguage(language: Language): Promise<void>;
   onLanguageChanged(listener: (language: Language) => void): () => void;
+  /** Saves where tool windows sit; other project windows follow. */
+  setToolPlacement(placement: ToolPlacement): void;
+  onToolPlacementChanged(listener: (placement: ToolPlacement) => void): () => void;
 }

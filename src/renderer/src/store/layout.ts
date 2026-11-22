@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { CenterTab, Layout } from '../../../shared/layout';
+import type { CenterTab, Layout, ToolPlacement } from '../../../shared/layout';
+import { moveTool, sideOf } from '../shell/placement';
 
 export type ToolSide = 'left' | 'right';
 export type { CenterTab };
@@ -9,6 +10,12 @@ interface LayoutState extends Layout {
   lastSessionTabId: string;
   /** The temporary file tab the next opened file replaces (D-105). */
   previewTabId: string;
+  /** Which side each tool window sits on, in order; the same in every project (D-116). */
+  toolPlacement: ToolPlacement;
+  /** Takes a placement from the save or from another window; open windows follow it. */
+  setToolPlacement(placement: ToolPlacement): void;
+  /** Moves a window to `index` of a side and saves; an open window stays open there. */
+  moveTool(id: string, side: ToolSide, index: number): void;
   restore(layout: Layout, knownTools: Record<ToolSide, Set<string>>): void;
   setPanelLayout(key: string, value: string): void;
   /** Shows only this window on its side, or closes it when it is the only one open. */
@@ -33,6 +40,35 @@ export const useLayout = create<LayoutState>((set) => ({
   activeTabId: '',
   lastSessionTabId: '',
   previewTabId: '',
+  toolPlacement: { left: [], right: [] },
+
+  setToolPlacement: (toolPlacement) =>
+    set((state) => ({
+      toolPlacement,
+      openTools: {
+        left: state.openTools.left.filter((id) => toolPlacement.left.includes(id)),
+        right: state.openTools.right.filter((id) => toolPlacement.right.includes(id)),
+      },
+    })),
+
+  moveTool: (id, side, index) => {
+    set((state) => {
+      const from = sideOf(state.toolPlacement, id);
+      const toolPlacement = moveTool(state.toolPlacement, id, side, index);
+      if (!from || from === side || !state.openTools[from].includes(id)) {
+        return { toolPlacement };
+      }
+      return {
+        toolPlacement,
+        openTools: {
+          ...state.openTools,
+          [from]: state.openTools[from].filter((item) => item !== id),
+          [side]: [...state.openTools[side], id],
+        },
+      };
+    });
+    window.fidget.setToolPlacement(useLayout.getState().toolPlacement);
+  },
 
   restore: (layout, knownTools) =>
     set({

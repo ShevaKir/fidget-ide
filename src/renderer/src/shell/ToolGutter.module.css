@@ -10,3 +10,29 @@
   position: absolute;
   bottom: 10px;
 }
+
+.drop {
+  display: flex;
+  justify-content: center;
+}
+
+.slot {
+  position: relative;
+}
+
+/* Where a dragged window lands: a line in the gap between two buttons. */
+.dropLine {
+  display: block;
+  height: 2px;
+  margin: -3px 6px 1px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.slot > .dropLine {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  left: 0;
+  margin: 0 6px;
+}

@@ -20,7 +20,7 @@ import {
   type RecentProject,
   type WindowContext,
 } from '../shared/ipc';
-import { layoutSchema } from '../shared/layout';
+import { layoutSchema, toolPlacementSchema } from '../shared/layout';
 import { agentState } from './agent/agent-state';
 import { detectClaude } from './agent/claude-detect';
 import { claudeProvider } from './agent/claude/provider';
@@ -349,6 +349,15 @@ export function registerIpc(): void {
   );
   listen(IpcChannel.OpenExternal, (_event, url: unknown) => {
     if (isExternalUrl(url)) void shell.openExternal(url);
+  });
+  listen(IpcChannel.SetToolPlacement, (event, value: unknown) => {
+    const placement = toolPlacementSchema.parse(value);
+    settings.setToolPlacement(placement);
+    for (const window of allWindows()) {
+      if (window.webContents !== event.sender) {
+        window.webContents.send(IpcChannel.ToolPlacementChanged, placement);
+      }
+    }
   });
   handle(IpcChannel.SetLanguage, async (_event, value: unknown) => {
     const language = z.enum(languages).parse(value);

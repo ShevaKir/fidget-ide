@@ -4,16 +4,22 @@ import styles from './Overlay.module.css';
 
 export const TooltipProvider = RadixTooltip.Provider;
 
-interface TooltipProps {
+interface TooltipProps extends Record<string, unknown> {
   content: ReactNode;
   side?: 'top' | 'right' | 'bottom' | 'left';
   children: ReactElement;
 }
 
-export function Tooltip({ content, side, children }: TooltipProps) {
+/**
+ * Other props go to the trigger, so a tooltip can sit inside another trigger, such as a
+ * context menu's.
+ */
+export function Tooltip({ content, side, children, ...trigger }: TooltipProps) {
   return (
     <RadixTooltip.Root>
-      <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
+      <RadixTooltip.Trigger asChild {...trigger}>
+        {children}
+      </RadixTooltip.Trigger>
       <RadixTooltip.Portal>
         <RadixTooltip.Content className={styles.tooltip} side={side} sideOffset={6}>
           {content}

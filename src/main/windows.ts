@@ -117,5 +117,6 @@ export function projectInfo(folder: string): ProjectInfo {
     name: path.basename(folder),
     trusted: record.trusted === true,
     layout: parseLayout(record.layout),
+    toolPlacement: settings.getToolPlacement(),
   };
 }

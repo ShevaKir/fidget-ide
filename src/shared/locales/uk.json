@@ -302,7 +302,13 @@
     },
     "settings": "Опції",
     "settingsGroup": "Налаштування Claude Code",
-    "openAlongside": "{key}+клік, щоб відкрити поруч"
+    "openAlongside": "{key}+клік, щоб відкрити поруч",
+    "moveTool": {
+      "up": "Перемістити вище",
+      "down": "Перемістити нижче",
+      "right": "Перенести праворуч",
+      "left": "Перенести ліворуч"
+    }
   },
   "statusBar": {
     "uiKit": "UI-кіт",

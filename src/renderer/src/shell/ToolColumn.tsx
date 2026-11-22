@@ -4,12 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { panelLayoutStorage, useLayout, type ToolSide } from '../store/layout';
 import { SectionLabel } from '../ui';
 import styles from './ToolColumn.module.css';
-import { toolWindowsFor } from './toolWindows';
+import { toolWindowById } from './toolWindows';
 
 export function ToolColumn({ side }: { side: ToolSide }) {
   const { t } = useTranslation();
   const open = useLayout((state) => state.openTools[side]);
-  const windows = toolWindowsFor(side).filter((window) => open.includes(window.id));
+  const placed = useLayout((state) => state.toolPlacement[side]);
+  const windows = placed
+    .filter((id) => open.includes(id))
+    .map(toolWindowById)
+    .filter((window) => window !== undefined);
   const panelIds = windows.map((window) => window.id);
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: `column-${side}`,

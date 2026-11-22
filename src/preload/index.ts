@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Language } from '../shared/i18n';
 import type { FilesChangedEvent } from '../shared/files';
+import type { ToolPlacement } from '../shared/layout';
 import { IpcChannel, type AgentState, type FidgetApi, type SessionEvent } from '../shared/ipc';
 
 const api: FidgetApi = {
@@ -81,6 +82,12 @@ const api: FidgetApi = {
     const handler = (_event: unknown, language: Language) => listener(language);
     ipcRenderer.on(IpcChannel.LanguageChanged, handler);
     return () => ipcRenderer.off(IpcChannel.LanguageChanged, handler);
+  },
+  setToolPlacement: (placement) => ipcRenderer.send(IpcChannel.SetToolPlacement, placement),
+  onToolPlacementChanged: (listener) => {
+    const handler = (_event: unknown, placement: ToolPlacement) => listener(placement);
+    ipcRenderer.on(IpcChannel.ToolPlacementChanged, handler);
+    return () => ipcRenderer.off(IpcChannel.ToolPlacementChanged, handler);
   },
 };
 

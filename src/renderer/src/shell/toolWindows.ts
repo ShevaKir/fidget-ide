@@ -18,6 +18,7 @@ import type { ToolSide } from '../store/layout';
 
 export interface ToolWindow {
   id: string;
+  /** Where the window starts; the user can drag it elsewhere (D-116). */
   side: ToolSide;
   icon: LucideIcon;
   /** Roadmap version where the real window arrives; used by the placeholder. */
@@ -38,6 +39,15 @@ export function registerToolWindow(window: ToolWindow): void {
 
 export function toolWindowsFor(side: ToolSide): ToolWindow[] {
   return registry.filter((window) => window.side === side);
+}
+
+export function toolWindowById(id: string): ToolWindow | undefined {
+  return registry.find((window) => window.id === id);
+}
+
+/** Every window with its default side, in registration order. */
+export function allToolWindows(): ToolWindow[] {
+  return [...registry];
 }
 
 registerToolWindow({

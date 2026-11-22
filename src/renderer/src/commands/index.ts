@@ -22,6 +22,12 @@ commands.register({
 });
 
 commands.register({
+  id: 'toolWindow.move',
+  params: z.object({ side, id: z.string(), index: z.number().int().min(0) }),
+  run: ({ side, id, index }) => layout().moveTool(id, side, index),
+});
+
+commands.register({
   id: 'toolWindow.toggle',
   params: z.object({ side, id: z.string() }),
   run: ({ side, id }) => layout().toggleTool(side, id),

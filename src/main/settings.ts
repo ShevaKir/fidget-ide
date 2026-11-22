@@ -1,7 +1,7 @@
 import Store from 'electron-store';
 import type { Language } from '../shared/i18n';
 import type { AgentState } from '../shared/ipc';
-import type { Layout } from '../shared/layout';
+import { parseToolPlacement, type Layout, type ToolPlacement } from '../shared/layout';
 import type { RecentEntry } from './projects/recents';
 
 interface ProjectRecord {
@@ -15,6 +15,8 @@ interface Settings {
   recents: RecentEntry[];
   projects: Record<string, ProjectRecord>;
   agent?: AgentState;
+  /** One for the whole app: windows stay where the user put them in every project. */
+  toolPlacement?: ToolPlacement;
 }
 
 // Project keys are file paths, which may contain dots.
@@ -31,6 +33,8 @@ function updateProject(path: string, update: ProjectRecord): void {
 export const settings = {
   getLanguage: () => store.get('language'),
   setLanguage: (language: Language) => store.set('language', language),
+  getToolPlacement: (): ToolPlacement | null => parseToolPlacement(store.get('toolPlacement')),
+  setToolPlacement: (placement: ToolPlacement) => store.set('toolPlacement', placement),
   getRecents: () => store.get('recents'),
   setRecents: (recents: RecentEntry[]) => store.set('recents', recents),
   getAgentState: (): AgentState | undefined => {
