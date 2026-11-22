@@ -11,7 +11,7 @@ const PROD_CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self'",
-  // Frames for Mermaid diagrams and Word documents (src/renderer/*.html).
+  // Frames for Mermaid diagrams, Word documents and diffs (src/renderer/*.html).
   "frame-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
@@ -32,7 +32,7 @@ const DEV_CSP = [
 
 /**
  * Frames that show files with libraries that style through inline styles: Mermaid
- * diagrams and Word documents. Styles are open there, scripts stay the app's own.
+ * diagrams, Word documents and the Monaco diff (its worker falls under script-src). Styles are open there, scripts stay the app's own.
  */
 const FRAME_CSP = [
   "default-src 'none'",
@@ -79,6 +79,7 @@ export default defineConfig({
           index: resolve(import.meta.dirname, 'src/renderer/index.html'),
           diagram: resolve(import.meta.dirname, 'src/renderer/diagram.html'),
           document: resolve(import.meta.dirname, 'src/renderer/document.html'),
+          diff: resolve(import.meta.dirname, 'src/renderer/diff.html'),
         },
       },
     },

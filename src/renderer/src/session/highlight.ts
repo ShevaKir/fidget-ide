@@ -1,7 +1,7 @@
 import { createHighlighterCore, type HighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 
-const THEME = 'github-dark-default';
+export const THEME = 'github-dark-default';
 
 const languages: Record<string, () => Promise<unknown>> = {
   bash: () => import('shiki/langs/bash.mjs'),
@@ -70,7 +70,7 @@ const aliases: Record<string, string> = {
 
 let highlighter: Promise<HighlighterCore> | null = null;
 
-function getHighlighter(): Promise<HighlighterCore> {
+export function getHighlighter(): Promise<HighlighterCore> {
   // The JS regex engine avoids WebAssembly, which the CSP forbids.
   return (highlighter ??= createHighlighterCore({
     themes: [import('shiki/themes/github-dark-default.mjs')],
@@ -79,17 +79,24 @@ function getHighlighter(): Promise<HighlighterCore> {
   }));
 }
 
+/** Loads a language into the highlighter; returns its id, or null when it is unknown. */
+export async function loadLanguage(rawLanguage: string): Promise<string | null> {
+  const language = aliases[rawLanguage] ?? rawLanguage;
+  const load = languages[language];
+  if (!load) return null;
+  const shiki = await getHighlighter();
+  await shiki.loadLanguage(load() as Parameters<typeof shiki.loadLanguage>[0]);
+  return language;
+}
+
 /**
  * Colors a code element. Spans are styled through the DOM because the strict CSP
  * blocks the inline style attributes that shiki's HTML output relies on.
  */
 export async function highlightElement(element: HTMLElement, rawLanguage: string): Promise<void> {
-  const language = aliases[rawLanguage] ?? rawLanguage;
-  const loadLanguage = languages[language];
-  if (!loadLanguage) return;
-
+  const language = await loadLanguage(rawLanguage);
+  if (!language) return;
   const shiki = await getHighlighter();
-  await shiki.loadLanguage(loadLanguage() as Parameters<typeof shiki.loadLanguage>[0]);
 
   const code = element.textContent;
   const { tokens } = shiki.codeToTokens(code, { lang: language, theme: THEME });

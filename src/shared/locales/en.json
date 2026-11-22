@@ -408,7 +408,9 @@
       "missing": "The file is gone or cannot be read.",
       "addedLines": "{count, plural, one {Line {start} added} other {Lines {start}–{end} added}}",
       "modifiedLines": "{count, plural, one {Line {start} changed} other {Lines {start}–{end} changed}}",
-      "deletedAfter": "Lines removed after line {line}"
+      "deletedAfter": "Lines removed after line {line}",
+      "wasBefore": "In the last commit:",
+      "staged": "This edit is already in the git index and cannot be reverted from here."
     },
     "preview": {
       "mode": "Show",
@@ -417,7 +419,8 @@
         "image": "Picture",
         "markdown": "Preview",
         "table": "Table",
-        "json": "Formatted"
+        "json": "Formatted",
+        "scad": "3D"
       },
       "zoom": "Zoom",
       "zoomIn": "Zoom in",
@@ -428,7 +431,8 @@
       "imageTooLarge": "The picture is too large to show here.",
       "diagramFailed": "Could not draw this diagram; its source is below.",
       "moreRows": "Showing the first {count, plural, one {# row} other {# rows}}. The source has them all.",
-      "percent": "{zoom}%"
+      "percent": "{zoom}%",
+      "diff": "Changes"
     },
     "model": {
       "size": "Size: {x} × {y} × {z} mm",
@@ -469,6 +473,44 @@
       "slide": "Slide {number}",
       "broken": "This file cannot be read.",
       "tooLarge": "The file is too large to show here."
+    },
+    "diff": {
+      "title": "Changes in {name}",
+      "layout": "Diff layout",
+      "sideBySide": "Side by side",
+      "unified": "Unified",
+      "same": "The file does not differ from the last commit.",
+      "binary": "This is not a text file, so there is no diff.",
+      "tooLarge": "The file is too large for a diff.",
+      "noGit": "This folder is not under git.",
+      "broken": "The file could not be read."
+    }
+  },
+  "changes": {
+    "scope": "Which changes to show",
+    "scopeSession": "Session",
+    "scopeAll": "Working copy",
+    "tab": "Changes: {name}",
+    "none": "No changes.",
+    "noGit": "This folder is not under git. Changes without git come later.",
+    "staged": "in index",
+    "binary": "binary",
+    "lines": "{count, plural, one {Line {start}} other {Lines {start}–{end}}}",
+    "explain": "What does this code do?",
+    "revertHunk": "Revert this code",
+    "revert": "Revert",
+    "openDiff": "Open the full diff",
+    "noText": "No text changes: the file is empty or only lost its content.",
+    "allStaged": "Everything here is already in the git index. The full diff since the last commit is in the tab.",
+    "cut": "Not everything is shown. The rest is in the full diff.",
+    "revertTitle": "Revert {name}?",
+    "revertHunkTitle": "{count, plural, one {Revert line {start}?} other {Revert lines {start}–{end}?}}",
+    "revertBody": "The file goes back to the last commit. These edits will be lost.",
+    "revertStagedBody": "The file goes back to what is in the git index. Your git add stays, the rest is lost.",
+    "revertNewBody": "Git does not know this file. It goes to the trash, where you can restore it.",
+    "revertNewConfirm": "Move to trash",
+    "prompt": {
+      "explain": "What does this code in {file}, {count, plural, one {line {start}} other {lines {start}–{end}}}, do?\n\n```diff\n{diff}\n```"
     }
   }
 }

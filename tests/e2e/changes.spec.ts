@@ -1,0 +1,211 @@
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { createHarness, launch, openTrusted, type Harness } from './support/app';
+
+let harness: Harness;
+test.beforeEach(() => {
+  harness = createHarness();
+});
+test.afterEach(() => harness.cleanup());
+
+const changes = (page: Page) => page.getByRole('list', { name: 'Changes' });
+const fileRow = (page: Page, name: string) =>
+  changes(page).getByRole('button', { name: new RegExp(`^.\\s*${name}`) });
+const stream = (page: Page) => page.getByRole('log', { name: 'Session stream' });
+
+async function openChanges(page: Page) {
+  await page.getByRole('button', { name: 'Changes', exact: true }).click();
+}
+
+async function send(page: Page, text: string) {
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill(text);
+  await prompt.press('Enter');
+}
+
+function git(folder: string, ...args: string[]): string {
+  return execFileSync('git', args, { cwd: folder, encoding: 'utf8' });
+}
+
+function gitRepo(folder: string) {
+  git(folder, 'init', '-q');
+  git(folder, 'config', 'user.email', 'test@example.com');
+  git(folder, 'config', 'user.name', 'Test');
+  writeFileSync(path.join(folder, 'notes.md'), 'first line\nsecond line\n');
+  mkdirSync(path.join(folder, 'src'));
+  writeFileSync(path.join(folder, 'src', 'main.ts'), 'export const answer = 42;\n');
+  git(folder, 'add', '.');
+  git(folder, 'commit', '-q', '-m', 'init');
+}
+
+/** The trash is the user's own: tests delete for real instead. */
+async function stubTrash(app: ElectronApplication) {
+  await app.evaluate(({ shell }) => {
+    const fs = process.getBuiltinModule('node:fs');
+    shell.trashItem = async (file: string) => fs.rmSync(file, { recursive: true, force: true });
+  });
+}
+
+const read = (folder: string, file: string) => readFileSync(path.join(folder, file), 'utf8');
+
+test('shows what the session changed and reverts it with a confirmation', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'edit-file' } });
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+  await expect(page.getByText('No changes.')).toBeVisible();
+
+  // Changed outside the session: only the working copy shows it.
+  writeFileSync(path.join(folder, 'src', 'main.ts'), 'export const answer = 43;\n');
+  await send(page, 'edit notes.md');
+  await expect(stream(page).getByText('edited notes.md')).toBeVisible();
+  await expect(fileRow(page, 'notes.md')).toContainText('+1');
+  await expect(fileRow(page, 'notes.md')).toContainText('−2');
+  await expect(fileRow(page, 'main.ts')).toBeHidden();
+  await page.getByRole('radio', { name: 'Working copy' }).click();
+  await expect(fileRow(page, 'main.ts')).toBeVisible();
+  await page.getByRole('radio', { name: 'Session' }).click();
+
+  // A click opens the review of the file in a temporary tab.
+  await fileRow(page, 'notes.md').click();
+  await expect(page.getByRole('tab', { name: 'Changes: notes.md' })).toBeVisible();
+  await expect(fileRow(page, 'notes.md')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Line 1', { exact: true })).toBeVisible();
+  await expect(page.getByText('+ edited by agent')).toBeVisible();
+  await expect(page.getByText('- first line')).toBeVisible();
+
+  await expect(page.getByRole('button', { name: 'Accept', exact: true })).toHaveCount(0);
+
+  // Staged from a terminal: a revert keeps it, like `git restore`.
+  git(folder, 'add', 'notes.md');
+  await expect(fileRow(page, 'notes.md')).toContainText('in index');
+  writeFileSync(path.join(folder, 'notes.md'), 'edited by agent\nand more\n');
+  await page.getByRole('button', { name: 'Revert', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Revert notes.md?' });
+  await expect(dialog).toContainText('Your git add stays');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(read(folder, 'notes.md')).toBe('edited by agent\nand more\n');
+  await page.getByRole('button', { name: 'Revert', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Revert' }).click();
+  await expect.poll(() => read(folder, 'notes.md')).toBe('edited by agent\n');
+  await expect(fileRow(page, 'notes.md')).toContainText('in index');
+  await app.close();
+});
+
+test('a new file from the agent goes to the trash on revert', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'edit-file' } });
+  await stubTrash(app);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  await send(page, 'edit src/fresh.ts');
+  await fileRow(page, 'fresh.ts').click();
+  await expect(page.getByRole('button', { name: 'Revert this code' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Revert', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Revert fresh.ts?' });
+  await expect(dialog).toContainText('Git does not know this file');
+  await dialog.getByRole('button', { name: 'Move to trash' }).click();
+  await expect.poll(() => existsSync(path.join(folder, 'src', 'fresh.ts'))).toBe(false);
+  await expect(page.getByTestId('changes').getByText('No changes.')).toBeVisible();
+  await app.close();
+});
+
+test('asks the session what a piece of code does, in the stream', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'edit-file' } });
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  await send(page, 'edit notes.md');
+  await fileRow(page, 'notes.md').click();
+  await expect(page.getByRole('button', { name: 'Ask to fix' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'What does this code do?' }).click();
+  await expect(
+    stream(page).getByText('heard: What does this code in @notes.md, line 1, do?'),
+  ).toBeVisible();
+  await app.close();
+});
+
+test('opens the full diff in the file tab, side by side or unified', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'edit-file' } });
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  await send(page, 'edit notes.md');
+  await fileRow(page, 'notes.md').dblclick();
+  await expect(page.getByRole('tab', { name: 'notes.md', exact: true })).toBeVisible();
+  // The diff takes the place of the temporary review tab.
+  await expect(page.getByRole('tab', { name: 'Changes: notes.md' })).toBeHidden();
+  await expect(page.getByRole('radio', { name: 'Changes' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  const frame = page.frameLocator('iframe[title="Changes in notes.md"]');
+  await expect(frame.getByText('edited by agent').first()).toBeVisible();
+  await expect(frame.getByText('second line').first()).toBeVisible();
+  await page.getByRole('radio', { name: 'Unified' }).click();
+  await expect(frame.getByText('second line').first()).toBeVisible();
+
+  // The file itself is one click away.
+  await page.getByRole('radio', { name: 'Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'edited by agent' })).toBeHidden();
+  await page.getByRole('radio', { name: 'Source' }).click();
+  await expect(page.getByText('edited by agent')).toBeVisible();
+  await app.close();
+});
+
+test('a bar in the file view shows the old text and reverts its piece', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  writeFileSync(path.join(folder, 'src', 'main.ts'), 'export const answer = 43;\n');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  const tree = page.getByRole('tree', { name: 'Files' });
+  await tree.getByRole('button', { name: /^src/ }).click();
+  await tree.getByRole('button', { name: /^main\.ts/ }).click();
+  await page.getByRole('radio', { name: 'Source' }).click();
+
+  await page.getByRole('button', { name: 'Line 1 changed' }).click();
+  const popover = page.getByRole('dialog', { name: 'Line 1 changed' });
+  await expect(popover).toContainText('In the last commit:');
+  await expect(popover).toContainText('export const answer = 42;');
+  await popover.getByRole('button', { name: 'Revert this code' }).click();
+  await page
+    .getByRole('dialog', { name: 'Revert line 1?' })
+    .getByRole('button', { name: 'Revert' })
+    .click();
+  await expect.poll(() => read(folder, 'src/main.ts')).toBe('export const answer = 42;\n');
+  await expect(page.getByRole('button', { name: 'Line 1 changed' })).toBeHidden();
+  await app.close();
+});
+
+test('a shown unchanged region folds back from either side of the diff', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const lines = Array.from({ length: 40 }, (_, index) => `line ${index + 1}`);
+  writeFileSync(path.join(folder, 'long.txt'), lines.join('\n') + '\n');
+  git(folder, 'add', '.');
+  git(folder, 'commit', '-q', '-m', 'long');
+  lines[0] = 'changed';
+  lines[39] = 'changed too';
+  writeFileSync(path.join(folder, 'long.txt'), lines.join('\n') + '\n');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  await fileRow(page, 'long.txt').dblclick();
+  const frame = page.frameLocator('iframe[title="Changes in long.txt"]');
+  await frame.locator('.diff-hidden-lines a').first().click();
+  await expect(frame.locator('.original-in-monaco-diff-editor .fold-unchanged')).toBeVisible();
+  await expect(frame.locator('.modified-in-monaco-diff-editor .fold-unchanged')).toBeVisible();
+  await app.close();
+});

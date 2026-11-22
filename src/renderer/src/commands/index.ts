@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { languages } from '../../../shared/i18n';
+import { CHANGES_TAB_PREFIX, useChanges } from '../store/changes';
 import { useLayout } from '../store/layout';
 import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
@@ -324,4 +325,48 @@ commands.register({
   id: 'projectFile.collapseAll',
   params: z.object({ folder: z.string() }),
   run: ({ folder }) => tree().collapseAll(folder),
+});
+
+// Changes window (0.2.5, D-113).
+
+const changes = () => useChanges.getState();
+
+/** Opens the file's view on its diff against the last commit. */
+commands.register({
+  id: 'projectFile.diff',
+  params: projectPath,
+  run: ({ path }) => {
+    useTree.setState({ diffRequest: path });
+    commands.execute('projectFile.view', { path });
+  },
+});
+
+commands.register({
+  id: 'changes.open',
+  params: projectPath,
+  run: ({ path }) => layout().openPreview({ id: `${CHANGES_TAB_PREFIX}${path}`, kind: 'changes' }),
+});
+
+const hunkParam = z.object({
+  header: z.string(),
+  oldStart: z.number(),
+  oldLines: z.number(),
+  newStart: z.number(),
+  newLines: z.number(),
+  lines: z.array(z.string()),
+});
+
+commands.register({
+  id: 'changes.revert',
+  params: projectPath.extend({ hunk: hunkParam.optional() }),
+  run: ({ path, hunk }) => changes().askRevert(hunk ? { path, hunk } : { path }),
+});
+
+/** A message to a session from outside its prompt; the session's tab comes forward. */
+commands.register({
+  id: 'session.ask',
+  params: z.object({ id: z.string(), text: z.string().min(1) }),
+  run: ({ id, text }) => {
+    if (useSessions.getState().ask(id, text)) layout().openTab({ id, kind: 'session' });
+  },
 });

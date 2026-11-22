@@ -44,6 +44,13 @@ import {
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
 import { applyMenu } from './menu';
+import {
+  fileVersions,
+  listChanges,
+  pendingHunks,
+  revertFile,
+  revertHunk,
+} from './projects/changes';
 import { listProjectFiles } from './projects/files';
 import { gitStatus, lineChanges } from './projects/git';
 import {
@@ -89,6 +96,10 @@ const sessionConfigSchema = z.object({
 const filePathSchema = z.string().min(1).max(4096);
 const fileTextSchema = z.string().max(1_000_000);
 const memoryTextSchema = z.string().trim().min(1).max(10_000);
+const hunkSchema = z.object({
+  header: z.string().max(1000),
+  lines: z.array(z.string().max(100_000)).max(100_000),
+});
 const responseSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('allow') }),
   z.object({ kind: z.literal('allowAlways') }),
@@ -261,6 +272,22 @@ export function registerIpc(): void {
     const full = resolveInside(requireProject(event), relative);
     clipboard.writeText(z.boolean().parse(absolute) ? full : relative || '.');
   });
+  handle(IpcChannel.ListChanges, (event) => listChanges(requireProject(event)));
+  handle(IpcChannel.GetPendingHunks, (event, file: unknown) =>
+    pendingHunks(requireProject(event), relativePath.parse(file)),
+  );
+  handle(IpcChannel.GetFileVersions, (event, file: unknown) =>
+    fileVersions(requireProject(event), relativePath.parse(file)),
+  );
+  handle(IpcChannel.RevertFile, async (event, file: unknown) => {
+    const root = requireProject(event);
+    const relative = relativePath.parse(file);
+    // A file git does not know has no staged version: it goes to the trash (D-113).
+    if (!(await revertFile(root, relative))) await trashEntry(root, relative);
+  });
+  handle(IpcChannel.RevertHunk, (event, file: unknown, hunk: unknown) =>
+    revertHunk(requireProject(event), relativePath.parse(file), hunkSchema.parse(hunk)),
+  );
   handle(
     IpcChannel.SendToAgent,
     (event, sessionId: unknown, text: unknown, images: unknown, config: unknown) => {

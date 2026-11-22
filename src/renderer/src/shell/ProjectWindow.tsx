@@ -4,6 +4,7 @@ import { connectLayoutPersistence, useLayout } from '../store/layout';
 import { commands } from '../commands';
 import { connectAgentState } from '../store/agent';
 import { useProject } from '../store/project';
+import { connectChanges } from '../store/changes';
 import { connectTree } from '../store/tree';
 import { useSessions } from '../store/session';
 import { AppShell } from './AppShell';
@@ -27,6 +28,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     if (useLayout.getState().tabs.length === 0) commands.execute('session.new');
     connectAgentState();
     const disconnectTree = connectTree();
+    const disconnectChanges = connectChanges();
     const disconnectAgent = window.fidget.onAgentEvent(useSessions.getState().receive);
     function handleKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey && event.key === 'Tab') {
@@ -44,6 +46,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
       clearInterval(externalTimer);
       disconnectLayout();
       disconnectTree();
+      disconnectChanges();
       disconnectAgent();
       window.removeEventListener('keydown', handleKeyDown);
     };

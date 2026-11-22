@@ -10,7 +10,10 @@ import type {
 import type { Transcript } from './agent/transcript';
 import type {
   BinaryContent,
+  ChangedFile,
+  DiffHunk,
   FileContent,
+  FileVersions,
   FilesChangedEvent,
   GitStatus,
   ImageContent,
@@ -43,6 +46,11 @@ export const IpcChannel = {
   OpenWithSystem: 'files:open-with-system',
   RevealEntry: 'files:reveal',
   CopyEntryPath: 'files:copy-path',
+  ListChanges: 'changes:list',
+  GetPendingHunks: 'changes:hunks',
+  GetFileVersions: 'changes:versions',
+  RevertFile: 'changes:revert-file',
+  RevertHunk: 'changes:revert-hunk',
   RemoveRecent: 'project:remove-recent',
   OpenFolderDialog: 'project:open-folder-dialog',
   OpenProject: 'project:open',
@@ -199,6 +207,15 @@ export interface FidgetApi {
   openWithSystem(path: string): Promise<void>;
   revealEntry(path: string): Promise<void>;
   copyEntryPath(path: string, absolute: boolean): Promise<void>;
+  /** Changed files of the project (0.2.5); null outside a git repository. */
+  listChanges(): Promise<ChangedFile[] | null>;
+  /** Hunks not staged yet: what still waits for review (D-113). */
+  getPendingHunks(path: string): Promise<DiffHunk[] | null>;
+  /** The last commit's version and the disk's, for the full diff. */
+  getFileVersions(path: string): Promise<FileVersions | null>;
+  /** Back to the version in the git index; a file new to git goes to the trash. */
+  revertFile(path: string): Promise<void>;
+  revertHunk(path: string, hunk: Pick<DiffHunk, 'header' | 'lines'>): Promise<void>;
   sendToAgent(
     sessionId: string,
     text: string,

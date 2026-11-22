@@ -17,9 +17,9 @@ describe('line changes from git diff -U0', () => {
     ].join('\n');
     expect(parseLineChanges(diff)).toEqual([
       { kind: 'added', start: 1, end: 2 },
-      { kind: 'modified', start: 7, end: 7 },
-      { kind: 'deleted', after: 12 },
-      { kind: 'modified', start: 20, end: 21 },
+      { kind: 'modified', start: 7, end: 7, old: ['old'] },
+      { kind: 'deleted', after: 12, old: ['gone'] },
+      { kind: 'modified', start: 20, end: 21, old: [] },
       { kind: 'added', start: 22, end: 23 },
     ]);
   });

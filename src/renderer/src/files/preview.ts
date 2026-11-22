@@ -62,6 +62,11 @@ export function hasSourceSwitch(path: string): boolean {
   return previewKind(path) !== 'scad' && previewKind(path) !== null && hasSource(path);
 }
 
+/** Whether the file can show a text diff: binary previews such as PDF and STL cannot. */
+export function hasDiff(path: string): boolean {
+  return hasSource(path);
+}
+
 /**
  * Splits CSV or TSV as RFC 4180 describes: quoted fields may hold the delimiter,
  * line breaks and doubled quotes. Stops after `maxRows` rows.

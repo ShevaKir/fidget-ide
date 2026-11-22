@@ -24,6 +24,8 @@ interface TreeState {
   /** Asked before moving to the trash. */
   pendingDelete: TreeEntry | null;
   error: string | null;
+  /** A view should open on its diff: set by the Changes window, taken by the view (0.2.5). */
+  diffRequest: string | null;
   loadFolder(path: string): Promise<void>;
   toggle(path: string): void;
   /**
@@ -83,6 +85,7 @@ export const useTree = create<TreeState>((set, get) => {
     editing: null,
     pendingDelete: null,
     error: null,
+    diffRequest: null,
 
     loadFolder: async (path) => {
       try {
@@ -234,7 +237,9 @@ export function connectTree(): () => void {
   void tree.loadFolder('');
   tree.refreshGit();
 
-  let last = '';
+  // Null, not '': with nothing expanded the first list is empty, and main must still start
+  // watching the project folder and git's index.
+  let last: string | null = null;
   const sync = () => {
     const paths = watchedPaths();
     const key = paths.join('\n');

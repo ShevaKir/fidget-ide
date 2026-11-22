@@ -139,22 +139,22 @@ test('marks lines changed since the last commit, staged ones too', async () => {
   await row(page, 'notes.md').click();
   // Markdown opens as a page; the bars are next to its source.
   await page.getByRole('radio', { name: 'Source' }).click();
-  await expect(page.getByRole('img', { name: 'Line 2 changed' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Line 3 added' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Line 2 changed' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Line 3 added' })).toBeVisible();
 
   // The agent removes a line: the marks follow the file.
   writeFileSync(path.join(folder, 'notes.md'), 'first line\n');
-  await expect(page.getByRole('img', { name: 'Lines removed after line 1' })).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Line 3 added' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Lines removed after line 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Line 3 added' })).toBeHidden();
 
   await row(page, 'src').click();
   await row(page, 'fresh.ts').click();
-  await expect(page.getByRole('img', { name: 'Lines 1–2 added' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lines 1–2 added' })).toBeVisible();
 
   await row(page, 'build').click();
   await row(page, 'out.js').click();
   await expect(page.getByText('x', { exact: true })).toBeVisible();
-  await expect(page.getByRole('img', { name: /added|changed|removed/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /added|changed|removed/ })).toHaveCount(0);
   await app.close();
 });
 

@@ -45,6 +45,11 @@ const api: FidgetApi = {
   openWithSystem: (path) => ipcRenderer.invoke(IpcChannel.OpenWithSystem, path),
   revealEntry: (path) => ipcRenderer.invoke(IpcChannel.RevealEntry, path),
   copyEntryPath: (path, absolute) => ipcRenderer.invoke(IpcChannel.CopyEntryPath, path, absolute),
+  listChanges: () => ipcRenderer.invoke(IpcChannel.ListChanges),
+  getPendingHunks: (path) => ipcRenderer.invoke(IpcChannel.GetPendingHunks, path),
+  getFileVersions: (path) => ipcRenderer.invoke(IpcChannel.GetFileVersions, path),
+  revertFile: (path) => ipcRenderer.invoke(IpcChannel.RevertFile, path),
+  revertHunk: (path, hunk) => ipcRenderer.invoke(IpcChannel.RevertHunk, path, hunk),
   sendToAgent: (sessionId, text, images, config) =>
     ipcRenderer.invoke(IpcChannel.SendToAgent, sessionId, text, images, config),
   respondToAgent: (sessionId, requestId, response) =>

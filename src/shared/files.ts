@@ -18,9 +18,11 @@ export interface GitStatus {
 
 /** Lines of a file that differ from the last commit, numbered from 1 (0.2.4). */
 export type LineChange =
-  | { kind: 'added' | 'modified'; start: number; end: number }
+  | { kind: 'added'; start: number; end: number }
+  /** `old` holds the committed text of the changed lines, shown on a click (0.2.5). */
+  | { kind: 'modified'; start: number; end: number; old: string[] }
   /** Lines were removed between `after` and the next line; 0 is the top of the file. */
-  | { kind: 'deleted'; after: number };
+  | { kind: 'deleted'; after: number; old: string[] };
 
 export type FileContent =
   | { kind: 'text'; text: string }
@@ -46,3 +48,38 @@ export interface FilesChangedEvent {
   /** Folders whose listing changed and files whose content changed. */
   paths: string[];
 }
+
+/**
+ * A changed file in the Changes window (0.2.5). Counts compare with the last commit, as the
+ * marks in the file view do. `pending` changes wait for review: not staged yet (D-113).
+ */
+export interface ChangedFile {
+  path: string;
+  status: GitFileStatus;
+  added: number;
+  removed: number;
+  /** Something differs from the staged version, or the file is new to git. */
+  pending: boolean;
+  /** Some changes are in the git index, staged outside Fidget IDE. */
+  staged: boolean;
+  /** Counts are unknown for binary files. */
+  binary: boolean;
+}
+
+/** One piece of `git diff`: changes that wait for review, with three lines of context. */
+export interface DiffHunk {
+  /** The `@@ -a,b +c,d @@` line, exactly as git wrote it. */
+  header: string;
+  oldStart: number;
+  oldLines: number;
+  newStart: number;
+  newLines: number;
+  /** Lines with git's first character: space, `+`, `-` or `\` (no newline at end). */
+  lines: string[];
+}
+
+/** Both sides of a file for the full diff: the last commit and the disk. */
+export type FileVersions =
+  | { kind: 'text'; head: string | null; current: string | null }
+  | { kind: 'binary' }
+  | { kind: 'tooLarge' };

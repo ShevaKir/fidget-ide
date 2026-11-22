@@ -1,0 +1,127 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-panel);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.path {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.folder {
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+}
+
+.fileName {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.counts {
+  display: inline-flex;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.added {
+  color: var(--git-added);
+}
+
+.removed {
+  color: var(--git-deleted);
+}
+
+.faint {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.grow {
+  flex: 1;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+
+.hunk {
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--bg-app);
+}
+
+.hunkHeader {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 10px;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.diff {
+  margin: 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.line {
+  display: block;
+  padding: 0 10px;
+  color: var(--text-muted);
+  white-space: pre;
+}
+
+.line[data-kind='+'] {
+  background: var(--status-running-bg);
+  color: var(--git-added);
+}
+
+.line[data-kind='-'] {
+  background: var(--status-error-bg);
+  color: var(--git-deleted);
+}
+
+.line[data-kind='\\'] {
+  color: var(--text-faint);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.dialogActions {
+  display: flex;
+  gap: 8px;
+}

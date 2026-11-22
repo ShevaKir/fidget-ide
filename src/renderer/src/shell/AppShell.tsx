@@ -1,4 +1,5 @@
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
+import { RevertDialog } from '../files/FileChangesView';
 import { panelLayoutStorage, useLayout, type ToolSide } from '../store/layout';
 import styles from './AppShell.module.css';
 import { AppHeader } from './AppHeader';
@@ -41,6 +42,7 @@ export function AppShell({ projectName, projectPath }: AppShellProps) {
   return (
     <div className={styles.shell}>
       <AppHeader projectName={projectName} projectPath={projectPath} />
+      <RevertDialog />
       <div className={styles.body}>
         <ToolGutter side="left" />
         {/* Remount when a column appears, so its pixel default applies again. */}

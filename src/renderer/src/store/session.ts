@@ -64,6 +64,11 @@ interface SessionsState {
   editQueued(id: string, index: number): void;
   removeQueued(id: string, index: number): void;
   send(id: string, text: string, images?: ImageAttachment[]): void;
+  /**
+   * A message from outside the prompt, such as the Changes window: sent now, or queued
+   * while a turn runs. False when the session cannot take it.
+   */
+  ask(id: string, text: string): boolean;
   interrupt(id: string): void;
   respond(id: string, requestId: string, response: RequestResponse): void;
   setMode(id: string, mode: PermissionMode): void;
@@ -267,6 +272,17 @@ export const useSessions = create<SessionsState>((set, get) => {
           get().receive({ sessionId: id, event: { type: 'error', message } });
         });
       update(id, (current) => ({ ...current, resume: false }));
+    },
+
+    ask: (id, text) => {
+      const session = get().sessions[id];
+      if (!session || get().external[id]) return false;
+      if (session.turnActive) {
+        update(id, (current) => ({ ...current, queue: [...current.queue, text] }));
+      } else {
+        get().send(id, text);
+      }
+      return true;
     },
 
     interrupt: (id) => window.fidget.interruptAgent(id),

@@ -13,6 +13,7 @@
 }
 
 .code {
+  position: relative;
   display: flex;
   min-width: max-content;
   font-family: var(--font-mono);
@@ -56,7 +57,16 @@
   position: absolute;
   left: 0;
   width: 3px;
+  padding: 0;
+  border: none;
   border-radius: 1px;
+  cursor: pointer;
+}
+
+.mark:hover,
+.mark:focus-visible {
+  width: 4px;
+  outline: none;
 }
 
 .mark[data-kind='added'] {
@@ -71,6 +81,10 @@
 .deleted {
   position: absolute;
   left: 0;
+  padding: 0;
+  border-right: none;
+  background: transparent;
+  cursor: pointer;
   width: 0;
   height: 0;
   margin-top: -4px;
@@ -156,4 +170,50 @@
 
 .grow {
   flex: 1 1 auto;
+}
+
+/* Opens from a bar: the committed text and a revert of that hunk (0.2.5). */
+.popover {
+  position: absolute;
+  z-index: 2;
+  left: calc(5ch + 40px);
+  max-width: min(640px, calc(100% - 5ch - 56px));
+  padding: 8px 10px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--bg-base);
+  font-family: var(--font-ui);
+  outline: none;
+}
+
+.popoverTitle,
+.popoverLabel {
+  margin: 0 0 6px;
+  font-size: var(--text-xs);
+}
+
+.popoverTitle {
+  color: var(--text-secondary);
+}
+
+.popoverLabel {
+  color: var(--text-faint);
+}
+
+.oldText {
+  max-height: 240px;
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--status-error-bg);
+  color: var(--git-deleted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.popoverActions {
+  display: flex;
+  gap: 6px;
 }

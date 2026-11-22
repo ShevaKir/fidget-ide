@@ -67,24 +67,29 @@ export async function gitDir(root: string): Promise<string | null> {
 
 const HUNK = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 
-/** Reads the hunk headers of `git diff -U0`: only line numbers matter, not the text. */
+/** Reads `git diff -U0`: line numbers from hunk headers, old text from `-` lines. */
 export function parseLineChanges(diff: string): LineChange[] {
   const changes: LineChange[] = [];
+  let old: string[] | null = null;
   for (const line of diff.split('\n')) {
     const match = HUNK.exec(line);
-    if (!match) continue;
+    if (!match) {
+      if (old && line.startsWith('-')) old.push(line.slice(1));
+      continue;
+    }
+    old = [];
     const removed = match[2] === undefined ? 1 : Number(match[2]);
     const start = Number(match[3]);
     const added = match[4] === undefined ? 1 : Number(match[4]);
     const end = start + added - 1;
     if (added === 0) {
-      changes.push({ kind: 'deleted', after: start });
+      changes.push({ kind: 'deleted', after: start, old });
     } else if (removed === 0) {
       changes.push({ kind: 'added', start, end });
     } else {
       // One hunk may change some lines and add more after them, as Rider shows it.
       const changedEnd = Math.min(end, start + removed - 1);
-      changes.push({ kind: 'modified', start, end: changedEnd });
+      changes.push({ kind: 'modified', start, end: changedEnd, old });
       if (changedEnd < end) changes.push({ kind: 'added', start: changedEnd + 1, end });
     }
   }

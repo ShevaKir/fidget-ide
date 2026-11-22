@@ -1,6 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import type { LineChange } from '../../../shared/files';
+import type { DiffHunk, LineChange } from '../../../shared/files';
+import { commands } from '../commands';
+import { Button } from '../ui';
+import { languageOf } from './languages';
 import styles from './FileView.module.css';
 
 /**
@@ -9,109 +13,135 @@ import styles from './FileView.module.css';
  */
 const MAX_HIGHLIGHT_CHARS = 1_000_000;
 
-const languageByExtension: Record<string, string> = {
-  bash: 'bash',
-  bat: 'bat',
-  c: 'c',
-  cc: 'cpp',
-  cfg: 'ini',
-  cjs: 'javascript',
-  cmd: 'bat',
-  cpp: 'cpp',
-  cs: 'csharp',
-  csproj: 'xml',
-  css: 'css',
-  cts: 'typescript',
-  dart: 'dart',
-  diff: 'diff',
-  dockerfile: 'docker',
-  go: 'go',
-  gql: 'graphql',
-  graphql: 'graphql',
-  h: 'c',
-  hpp: 'cpp',
-  htm: 'html',
-  html: 'html',
-  ini: 'ini',
-  java: 'java',
-  js: 'javascript',
-  json: 'json',
-  jsx: 'jsx',
-  kt: 'kotlin',
-  kts: 'kotlin',
-  less: 'less',
-  lua: 'lua',
-  md: 'markdown',
-  mjs: 'javascript',
-  mts: 'typescript',
-  php: 'php',
-  plist: 'xml',
-  ps1: 'powershell',
-  py: 'python',
-  r: 'r',
-  rb: 'ruby',
-  rs: 'rust',
-  scad: 'openscad',
-  scala: 'scala',
-  scss: 'scss',
-  sh: 'bash',
-  sql: 'sql',
-  svelte: 'svelte',
-  svg: 'xml',
-  swift: 'swift',
-  toml: 'toml',
-  ts: 'typescript',
-  tsx: 'tsx',
-  vue: 'vue',
-  xml: 'xml',
-  yaml: 'yaml',
-  yml: 'yaml',
-  zsh: 'bash',
-};
+/** First and last line on disk that a bar covers; a deletion sits between two lines. */
+function rangeOf(change: LineChange): { start: number; end: number } {
+  return change.kind === 'deleted'
+    ? { start: change.after, end: change.after + 1 }
+    : { start: change.start, end: change.end };
+}
 
-/** Files known by their whole name rather than an extension. */
-const languageByName: Record<string, string> = {
-  dockerfile: 'docker',
-  makefile: 'make',
-  'cmakelists.txt': 'make',
-};
+/** The pending hunk under a bar: only changes not staged yet can be reverted (D-113). */
+function hunkUnder(change: LineChange, hunks: DiffHunk[]): DiffHunk | undefined {
+  const { start, end } = rangeOf(change);
+  return hunks.find((hunk) => {
+    const first = hunk.newStart;
+    const last = hunk.newStart + Math.max(hunk.newLines, 1) - 1;
+    return first <= end && last >= start;
+  });
+}
 
-function languageOf(path: string): string | undefined {
-  const name = path.split('/').pop() ?? path;
-  const byName = languageByName[name.toLowerCase()];
-  if (byName) return byName;
-  const dot = name.lastIndexOf('.');
-  return dot > 0 ? languageByExtension[name.slice(dot + 1).toLowerCase()] : undefined;
+function markLabel(change: LineChange, t: TFunction): string {
+  if (change.kind === 'deleted') return t('files.view.deletedAfter', { line: change.after });
+  return t(`files.view.${change.kind}Lines`, {
+    start: change.start,
+    end: change.end,
+    count: change.end - change.start + 1,
+  });
+}
+
+/** What a bar hides: the committed text and a revert of its hunk (D-105, 0.2.5). */
+function ChangePopover({
+  change,
+  hunk,
+  path,
+  onClose,
+}: {
+  change: LineChange;
+  hunk: DiffHunk | undefined;
+  path: string;
+  onClose(): void;
+}) {
+  const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+  const { start } = rangeOf(change);
+
+  useEffect(() => {
+    ref.current?.focus();
+    function outside(event: PointerEvent) {
+      if (!ref.current?.contains(event.target as Node)) onClose();
+    }
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [onClose]);
+
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-label={markLabel(change, t)}
+      tabIndex={-1}
+      className={styles.popover}
+      style={{ top: `calc(${start} * 1.6em + 12px)` }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose();
+      }}
+    >
+      <p className={styles.popoverTitle}>{markLabel(change, t)}</p>
+      {change.kind !== 'added' && change.old.length > 0 && (
+        <>
+          <p className={styles.popoverLabel}>{t('files.view.wasBefore')}</p>
+          <pre className={styles.oldText}>{change.old.join('\n')}</pre>
+        </>
+      )}
+      {!hunk && <p className={styles.popoverLabel}>{t('files.view.staged')}</p>}
+      <div className={styles.popoverActions}>
+        {hunk && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              onClose();
+              commands.execute('changes.revert', { path, hunk });
+            }}
+          >
+            {t('changes.revertHunk')}
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            onClose();
+            commands.execute('projectFile.diff', { path });
+          }}
+        >
+          {t('changes.openDiff')}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 /** Bars next to the line numbers: what changed since the last commit (D-105). */
-function ChangeMarks({ changes }: { changes: LineChange[] }) {
+function ChangeMarks({
+  changes,
+  onOpen,
+}: {
+  changes: LineChange[];
+  onOpen(change: LineChange): void;
+}) {
   const { t } = useTranslation();
   return (
     <div className={styles.marks}>
       {changes.map((change) => {
+        const label = markLabel(change, t);
         if (change.kind === 'deleted') {
-          const label = t('files.view.deletedAfter', { line: change.after });
           return (
-            <span
+            <button
+              type="button"
               key={`d${change.after}`}
-              role="img"
               aria-label={label}
               title={label}
               className={styles.deleted}
               style={{ top: `calc(${change.after} * 1.6em)` }}
+              onClick={() => onOpen(change)}
             />
           );
         }
-        const label = t(`files.view.${change.kind}Lines`, {
-          start: change.start,
-          end: change.end,
-          count: change.end - change.start + 1,
-        });
         return (
-          <span
+          <button
+            type="button"
             key={`${change.kind}${change.start}`}
-            role="img"
             aria-label={label}
             title={label}
             className={styles.mark}
@@ -120,6 +150,7 @@ function ChangeMarks({ changes }: { changes: LineChange[] }) {
               top: `calc(${change.start - 1} * 1.6em)`,
               height: `calc(${change.end - change.start + 1} * 1.6em)`,
             }}
+            onClick={() => onOpen(change)}
           />
         );
       })}
@@ -131,12 +162,19 @@ export function Code({
   text,
   path,
   changes,
+  hunks = [],
 }: {
   text: string;
   path: string;
   changes: LineChange[];
+  /** Pending hunks, so a bar can revert its own; without them bars only show old text. */
+  hunks?: DiffHunk[];
 }) {
   const ref = useRef<HTMLElement>(null);
+  // Tied to the bars it came from: a new diff replaces them and closes it.
+  const [opened, setOpened] = useState<{ change: LineChange; of: LineChange[] } | null>(null);
+  const open = opened?.of === changes ? opened.change : null;
+  const close = useCallback(() => setOpened(null), []);
   const lines = text.split('\n').length;
 
   useEffect(() => {
@@ -155,8 +193,11 @@ export function Code({
         <pre className={styles.numbers} aria-hidden>
           {Array.from({ length: lines }, (_, index) => index + 1).join('\n')}
         </pre>
-        <ChangeMarks changes={changes} />
+        <ChangeMarks changes={changes} onOpen={(change) => setOpened({ change, of: changes })} />
       </div>
+      {open && (
+        <ChangePopover change={open} hunk={hunkUnder(open, hunks)} path={path} onClose={close} />
+      )}
       <pre className={styles.text}>
         {/* The key resets the colored spans when the text changes. */}
         <code key={text} ref={ref}>

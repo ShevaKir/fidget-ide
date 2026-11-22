@@ -1,10 +1,12 @@
-import { Terminal } from 'lucide-react';
+import { GitCompare, Terminal } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands, FILE_TAB_PREFIX } from '../commands';
 import { FileEditor } from '../editor/FileEditor';
 import { FileIcon } from '../files/FileIcon';
+import { FileChangesView } from '../files/FileChangesView';
 import { FileView } from '../files/FileView';
+import { CHANGES_TAB_PREFIX } from '../store/changes';
 import { VIEW_TAB_PREFIX } from '../store/tree';
 import { isDirty, useFiles } from '../store/files';
 import { SessionView } from '../session/SessionView';
@@ -31,6 +33,9 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
   }
   if (tab?.kind === 'view') {
     return <FileView key={tab.id} path={tab.id.slice(VIEW_TAB_PREFIX.length)} />;
+  }
+  if (tab?.kind === 'changes') {
+    return <FileChangesView key={tab.id} path={tab.id.slice(CHANGES_TAB_PREFIX.length)} />;
   }
   if (tab?.kind === 'file') {
     const path = tab.id.slice(FILE_TAB_PREFIX.length);
@@ -65,6 +70,19 @@ function viewTabItem(tab: CenterTab, preview: boolean) {
     id: tab.id,
     label: name,
     icon: <FileIcon name={name} kind="file" />,
+    title: path,
+    closable: true,
+    preview,
+  };
+}
+
+function changesTabItem(tab: CenterTab, preview: boolean, label: (name: string) => string) {
+  const path = tab.id.slice(CHANGES_TAB_PREFIX.length);
+  const name = path.split('/').pop() ?? path;
+  return {
+    id: tab.id,
+    label: label(name),
+    icon: <GitCompare size={12} aria-hidden />,
     title: path,
     closable: true,
     preview,
@@ -135,14 +153,18 @@ export function CenterArea() {
             items={tabs.map((tab) =>
               tab.kind === 'view'
                 ? viewTabItem(tab, tab.id === previewTabId)
-                : tab.kind === 'file'
-                  ? fileTabItem(tab, isDirty(drafts[tab.id.slice(FILE_TAB_PREFIX.length)]))
-                  : tabItem(
-                      tab,
-                      sessions[tab.id],
-                      external[tab.id],
-                      t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
-                    ),
+                : tab.kind === 'changes'
+                  ? changesTabItem(tab, tab.id === previewTabId, (name) =>
+                      t('changes.tab', { name }),
+                    )
+                  : tab.kind === 'file'
+                    ? fileTabItem(tab, isDirty(drafts[tab.id.slice(FILE_TAB_PREFIX.length)]))
+                    : tabItem(
+                        tab,
+                        sessions[tab.id],
+                        external[tab.id],
+                        t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
+                      ),
             )}
             onSelect={(id) => commands.execute('tab.activate', { id })}
             onClose={(id) => commands.execute('tab.close', { id })}

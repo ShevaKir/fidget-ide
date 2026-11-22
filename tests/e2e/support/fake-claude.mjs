@@ -446,7 +446,14 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   }
   if (mode === 'edit-file') {
     // "edit notes.md" makes the agent write that file in the project, as an Edit call would.
-    const name = String(message.message.content).replace(/^edit\s+/, '');
+    const content = String(message.message.content);
+    if (!/^edit\s+/.test(content)) {
+      // Requests from the Changes window: only heard, nothing is written.
+      assistantText(`msg_heard_${turn}`, `heard: ${content.split('\n')[0]}`);
+      emit({ type: 'result', is_error: false, subtype: 'success' });
+      return;
+    }
+    const name = content.replace(/^edit\s+/, '');
     const file = path.join(process.cwd(), name);
     const id = `tool-edit-${turn}`;
     const input = { file_path: file, old_string: '', new_string: 'edited by agent' };
