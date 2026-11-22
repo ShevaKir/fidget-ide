@@ -5,6 +5,7 @@
 }
 
 .list {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: auto minmax(40px, 1fr) auto auto;
   align-items: center;
@@ -20,6 +21,7 @@
 
 .name {
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .bar {
@@ -40,6 +42,7 @@
 
 .percent {
   text-align: right;
+  white-space: nowrap;
 }
 
 .row[data-warning] .percent {
@@ -49,4 +52,17 @@
 .reset {
   color: var(--text-faint);
   font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* A narrow panel puts the reset time under the bar instead of breaking it into lines. */
+@container (max-width: 280px) {
+  .reset {
+    grid-column: 2 / -1;
+    white-space: normal;
+  }
+
+  .reset:empty {
+    display: none;
+  }
 }

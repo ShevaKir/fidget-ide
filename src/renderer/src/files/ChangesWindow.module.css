@@ -8,13 +8,17 @@
 
 .header {
   display: flex;
+  /* A narrow window moves the scope switch to its own row instead of cutting it off. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   min-height: 24px;
 }
 
-.grow {
-  flex: 1;
+.scope {
+  display: flex;
+  max-width: 100%;
+  margin-left: auto;
 }
 
 .scroll {

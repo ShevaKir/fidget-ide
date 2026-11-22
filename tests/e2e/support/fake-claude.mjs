@@ -453,7 +453,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       emit({ type: 'result', is_error: false, subtype: 'success' });
       return;
     }
-    const name = content.replace(/^edit\s+/, '');
+    const name = content.split(/\s+/)[1] ?? '';
     const file = path.join(process.cwd(), name);
     const id = `tool-edit-${turn}`;
     const input = { file_path: file, old_string: '', new_string: 'edited by agent' };

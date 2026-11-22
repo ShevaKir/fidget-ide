@@ -1,5 +1,8 @@
 .group {
   display: inline-flex;
+  flex: none;
+  /* Never wider than its place: options shorten with an ellipsis instead. */
+  max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--border-control);
   border-radius: var(--radius);
@@ -7,7 +10,11 @@
 }
 
 .option {
+  min-width: 0;
   padding: 4px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   border: none;
   background: transparent;
   color: var(--text-muted);

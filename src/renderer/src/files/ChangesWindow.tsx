@@ -73,17 +73,18 @@ export function ChangesWindow() {
       <div className={styles.header}>
         <SectionLabel>{t('toolWindow.changes')}</SectionLabel>
         <Counts added={added} removed={removed} />
-        <span className={styles.grow} />
         {sessionFiles.length > 0 && (
-          <Segmented<Scope>
-            label={t('changes.scope')}
-            value={bySession ? 'session' : 'all'}
-            options={[
-              { value: 'session', label: t('changes.scopeSession') },
-              { value: 'all', label: t('changes.scopeAll') },
-            ]}
-            onChange={setScope}
-          />
+          <span className={styles.scope}>
+            <Segmented<Scope>
+              label={t('changes.scope')}
+              value={bySession ? 'session' : 'all'}
+              options={[
+                { value: 'session', label: t('changes.scopeSession') },
+                { value: 'all', label: t('changes.scopeAll') },
+              ]}
+              onChange={setScope}
+            />
+          </span>
         )}
       </div>
       {error && (

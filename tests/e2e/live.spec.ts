@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -295,6 +296,72 @@ test('nests a real subagent and counts it in Tools', async () => {
   await expect(tools.getByRole('list', { name: 'Subagents' })).toContainText(
     'Lists the files of the project folder.',
   );
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
+test('reviews, explains and reverts a real edit from the Changes window', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-changes');
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: folder, encoding: 'utf8' });
+  git('init', '-q');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  writeFileSync(path.join(folder, 'notes.md'), 'first line\nsecond line\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'init');
+  // Edits go through without a permission card: 0.1.7 tests the cards.
+  const settings = { permissions: { allow: ['Edit', 'Write'] } };
+  const app = await launchLive(harness, ['--settings', JSON.stringify(settings)]);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  const log = page.getByRole('log');
+  const stop = page.getByRole('button', { name: 'Stop' });
+  await prompt.fill(
+    'Use the Edit tool to replace "first line" with "edited line" in notes.md. Then reply with just: done',
+  );
+  await prompt.press('Enter');
+  await expect
+    .poll(() => readFileSync(path.join(folder, 'notes.md'), 'utf8'), { timeout: 90_000 })
+    .toBe('edited line\nsecond line\n');
+  await expect(stop).toBeHidden({ timeout: 60_000 });
+
+  // The session touched the file: the window shows it without switching to the working copy.
+  await page.getByRole('button', { name: 'Changes', exact: true }).click();
+  const row = page
+    .getByRole('list', { name: 'Changes' })
+    .getByRole('button', { name: /^.\s*notes\.md/ });
+  await expect(row).toContainText('+1');
+  await expect(row).toContainText('−1');
+
+  await row.click();
+  await expect(page.getByRole('tab', { name: 'Changes: notes.md' })).toBeVisible();
+  await expect(page.getByText('+ edited line')).toBeVisible();
+  await expect(page.getByText('- first line')).toBeVisible();
+
+  // The question reaches the real session and the agent answers in the stream.
+  await page.getByRole('button', { name: 'What does this code do?' }).click();
+  await expect(log.getByText(/What does this code in @notes\.md, lines? 1/)).toBeVisible();
+  await expect(stop).toBeVisible({ timeout: 15_000 });
+  await expect(stop).toBeHidden({ timeout: 90_000 });
+  await expect(log.getByText(/edited line/i).last()).toBeVisible();
+
+  await row.dblclick();
+  const frame = page.frameLocator('iframe[title="Changes in notes.md"]');
+  await expect(frame.getByText('edited line').first()).toBeVisible({ timeout: 15_000 });
+
+  await row.click();
+  await page.getByRole('button', { name: 'Revert', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Revert notes.md?' })
+    .getByRole('button', { name: 'Revert' })
+    .click();
+  await expect
+    .poll(() => readFileSync(path.join(folder, 'notes.md'), 'utf8'))
+    .toBe('first line\nsecond line\n');
+  await expect(row).toBeHidden();
 
   await app.close();
   forgetLiveProject(folder);

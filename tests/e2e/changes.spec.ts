@@ -211,3 +211,55 @@ test('a shown unchanged region folds back from either side of the diff', async (
   await expect(frame.locator('.modified-in-monaco-diff-editor .fold-unchanged')).toBeVisible();
   await app.close();
 });
+
+test('the file footer keeps the name and the switches whole in a narrow window', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'edit-file' } });
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const window of BrowserWindow.getAllWindows()) window.setSize(900, 700);
+  });
+  await openChanges(page);
+
+  // The session title is the whole prompt, long enough to crowd the footer.
+  await send(page, `edit notes.md ${'and explain every line of it in detail '.repeat(4)}`);
+  await fileRow(page, 'notes.md').dblclick();
+  await expect(page.getByText(/^Changed by edit notes\.md/)).toBeVisible();
+
+  const name = page.getByText('notes.md', { exact: true }).last();
+  const clipped = await name.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const parent = element.parentElement?.getBoundingClientRect();
+    return !parent || box.right > parent.right + 0.5;
+  });
+  expect(clipped).toBe(false);
+  for (const option of ['Side by side', 'Unified', 'Preview', 'Source', 'Changes']) {
+    const box = await page.getByRole('radio', { name: option, exact: true }).boundingBox();
+    expect(box?.height ?? Infinity, option).toBeLessThan(32);
+  }
+
+  // The scope switch of the Changes window stays within the list's edges.
+  const panel = await changes(page).boundingBox();
+  for (const option of ['Session', 'Working copy']) {
+    const box = await page.getByRole('radio', { name: option, exact: true }).boundingBox();
+    expect((box?.x ?? Infinity) + (box?.width ?? 0), option).toBeLessThanOrEqual(
+      (panel?.x ?? 0) + (panel?.width ?? 0) + 0.5,
+    );
+    expect(box?.height ?? Infinity, option).toBeLessThan(32);
+  }
+  // Limits keep each label on one line.
+  const limits = page.getByRole('region', { name: 'Limits' });
+  const edge = await limits.boundingBox();
+  for (const text of ['5 hours', '7 days']) {
+    const box = await limits.getByText(text, { exact: true }).boundingBox();
+    expect(box?.height ?? Infinity, text).toBeLessThan(24);
+  }
+  for (const reset of await limits.getByText(/^resets /).all()) {
+    const box = await reset.boundingBox();
+    expect((box?.x ?? Infinity) + (box?.width ?? 0)).toBeLessThanOrEqual(
+      (edge?.x ?? 0) + (edge?.width ?? 0) + 0.5,
+    );
+  }
+  await app.close();
+});

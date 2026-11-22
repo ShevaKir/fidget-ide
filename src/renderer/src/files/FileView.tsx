@@ -195,47 +195,53 @@ export function FileView({ path }: { path: string }) {
         <span className={styles.readOnly}>{t('files.view.readOnly')}</span>
         {preview && kind === 'image' && info && <span className={styles.info}>{info}</span>}
         {mark && (
-          <span className={styles.changedBy}>
+          <span
+            className={styles.changedBy}
+            title={t('files.view.changedBy', { session: mark.title ?? t('session.new') })}
+          >
             <StatusDot status={mark.status} />
-            {t('files.view.changedBy', { session: mark.title ?? t('session.new') })}
+            <span className={styles.changedByText}>
+              {t('files.view.changedBy', { session: mark.title ?? t('session.new') })}
+            </span>
           </span>
         )}
-        <span className={styles.grow} />
-        {shownMode === 'diff' && (
-          <Segmented<DiffLayout>
-            label={t('files.diff.layout')}
-            value={diffLayout}
-            options={[
-              { value: 'sideBySide', label: t('files.diff.sideBySide') },
-              { value: 'unified', label: t('files.diff.unified') },
-            ]}
-            onChange={setDiffLayout}
-          />
-        )}
-        {modes.length > 1 && (
-          <Segmented<Mode>
-            label={t('files.preview.mode')}
-            value={shownMode}
-            options={modes}
-            onChange={setMode}
-          />
-        )}
-        <Tooltip content={t('files.openWithSystem')}>
-          <IconButton
-            aria-label={t('files.openWithSystem')}
-            onClick={() => commands.execute('projectFile.openWithSystem', { path })}
-          >
-            <ExternalLink size={13} aria-hidden />
-          </IconButton>
-        </Tooltip>
-        <Tooltip content={t('files.reveal')}>
-          <IconButton
-            aria-label={t('files.reveal')}
-            onClick={() => commands.execute('projectFile.reveal', { path })}
-          >
-            <FolderOpen size={13} aria-hidden />
-          </IconButton>
-        </Tooltip>
+        <span className={styles.tools}>
+          {shownMode === 'diff' && (
+            <Segmented<DiffLayout>
+              label={t('files.diff.layout')}
+              value={diffLayout}
+              options={[
+                { value: 'sideBySide', label: t('files.diff.sideBySide') },
+                { value: 'unified', label: t('files.diff.unified') },
+              ]}
+              onChange={setDiffLayout}
+            />
+          )}
+          {modes.length > 1 && (
+            <Segmented<Mode>
+              label={t('files.preview.mode')}
+              value={shownMode}
+              options={modes}
+              onChange={setMode}
+            />
+          )}
+          <Tooltip content={t('files.openWithSystem')}>
+            <IconButton
+              aria-label={t('files.openWithSystem')}
+              onClick={() => commands.execute('projectFile.openWithSystem', { path })}
+            >
+              <ExternalLink size={13} aria-hidden />
+            </IconButton>
+          </Tooltip>
+          <Tooltip content={t('files.reveal')}>
+            <IconButton
+              aria-label={t('files.reveal')}
+              onClick={() => commands.execute('projectFile.reveal', { path })}
+            >
+              <FolderOpen size={13} aria-hidden />
+            </IconButton>
+          </Tooltip>
+        </span>
       </div>
     </div>
   );

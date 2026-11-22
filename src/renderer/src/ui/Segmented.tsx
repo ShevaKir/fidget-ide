@@ -23,6 +23,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={option.value === value}
           className={styles.option}
+          title={typeof option.label === 'string' ? option.label : undefined}
           onClick={() => onChange(option.value)}
         >
           {option.label}
