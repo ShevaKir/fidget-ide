@@ -50,6 +50,12 @@
   width: 100%;
 }
 
+.caption {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
 .iconGroup + .iconGroup {
   margin-top: 12px;
 }

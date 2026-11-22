@@ -5,17 +5,29 @@ import { StatusDot, type Status } from './StatusDot';
 import styles from './Tabs.module.css';
 import { Tooltip } from './Tooltip';
 
+/**
+ * What the tab holds, by color: `accent` an agent session, `memory` an agent file
+ * (instructions, agents, skills), `neutral` a project file, its changes or its diff.
+ */
+export type TabTone = 'accent' | 'memory' | 'neutral';
+
 export interface TabItem {
   id: string;
   label: ReactNode;
   /** Full text for a label that may be cut off. */
   title?: string;
+  /** Name for screen readers when the icon tells the kind, such as "Changes: main.ts". */
+  ariaLabel?: string;
   status?: Status;
   /** Shown before the label, such as a file type icon. */
   icon?: ReactNode;
   closable?: boolean;
   /** A temporary tab the next opened file replaces; shown in italics. */
   preview?: boolean;
+  /** Colors the active underline and the icon; `accent` when not given. */
+  tone?: TabTone;
+  /** Lines added and removed, for a tab with changes or a diff. */
+  counts?: { added: number; removed: number };
 }
 
 interface TabsProps {
@@ -63,12 +75,14 @@ export function Tabs({ items, activeId, label, onSelect, onClose, onPin }: TabsP
             className={styles.tab}
             data-active={active}
             data-preview={item.preview}
+            data-tone={item.tone ?? 'accent'}
           >
             <TabTitle title={item.title}>
               <button
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-label={item.ariaLabel}
                 tabIndex={active ? 0 : -1}
                 data-tab-id={item.id}
                 className={styles.trigger}
@@ -77,8 +91,18 @@ export function Tabs({ items, activeId, label, onSelect, onClose, onPin }: TabsP
                 onKeyDown={(event) => moveFocus(event, index)}
               >
                 {item.status && <StatusDot status={item.status} />}
-                {item.icon}
+                {item.icon && <span className={styles.icon}>{item.icon}</span>}
                 <span className={styles.label}>{item.label}</span>
+                {item.counts && (item.counts.added > 0 || item.counts.removed > 0) && (
+                  <span className={styles.counts} aria-hidden>
+                    {item.counts.added > 0 && (
+                      <span className={styles.added}>+{item.counts.added}</span>
+                    )}
+                    {item.counts.removed > 0 && (
+                      <span className={styles.removed}>−{item.counts.removed}</span>
+                    )}
+                  </span>
+                )}
               </button>
             </TabTitle>
             {item.closable && onClose && (

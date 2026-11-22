@@ -34,16 +34,16 @@ describe('tool windows', () => {
 });
 
 describe('restore', () => {
-  it('drops tool windows that no longer exist', () => {
+  it('drops tool windows that no longer exist or moved to the other side', () => {
     const { restore } = useLayout.getState();
     restore(
       {
-        openTools: { left: ['files', 'removed'], right: [] },
+        openTools: { left: ['files', 'removed'], right: ['changes'] },
         panelLayouts: {},
         tabs: [],
         activeTabId: '',
       },
-      new Set(['files']),
+      { left: new Set(['files', 'changes']), right: new Set() },
     );
     expect(useLayout.getState().openTools).toEqual({ left: ['files'], right: [] });
   });

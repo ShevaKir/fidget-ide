@@ -26,6 +26,8 @@ interface TreeState {
   error: string | null;
   /** A view should open on its diff: set by the Changes window, taken by the view (0.2.5). */
   diffRequest: string | null;
+  /** File views that show their diff now; their tab shows it too. */
+  diffShown: Record<string, boolean>;
   loadFolder(path: string): Promise<void>;
   toggle(path: string): void;
   /**
@@ -86,6 +88,7 @@ export const useTree = create<TreeState>((set, get) => {
     pendingDelete: null,
     error: null,
     diffRequest: null,
+    diffShown: {},
 
     loadFolder: async (path) => {
       try {

@@ -55,19 +55,19 @@ registerToolWindow({
   component: FilesWindow,
 });
 registerToolWindow({
+  id: 'changes',
+  side: 'left',
+  icon: GitCompare,
+  version: '0.2',
+  component: ChangesWindow,
+});
+registerToolWindow({
   id: 'inspector',
   side: 'right',
   icon: Gauge,
   version: '0.2',
   component: InspectorWindow,
   useIndicator: useOverviewIndicator,
-});
-registerToolWindow({
-  id: 'changes',
-  side: 'right',
-  icon: GitCompare,
-  version: '0.2',
-  component: ChangesWindow,
 });
 registerToolWindow({ id: 'git', side: 'right', icon: GitBranch, version: '0.2' });
 registerToolWindow({ id: 'artifacts', side: 'right', icon: Package, version: '0.4' });

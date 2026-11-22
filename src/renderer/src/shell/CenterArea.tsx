@@ -1,4 +1,4 @@
-import { GitCompare, Terminal } from 'lucide-react';
+import { Columns2, GitCompare, Pencil, Terminal } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands, FILE_TAB_PREFIX } from '../commands';
@@ -6,14 +6,15 @@ import { FileEditor } from '../editor/FileEditor';
 import { FileIcon } from '../files/FileIcon';
 import { FileChangesView } from '../files/FileChangesView';
 import { FileView } from '../files/FileView';
-import { CHANGES_TAB_PREFIX } from '../store/changes';
-import { VIEW_TAB_PREFIX } from '../store/tree';
+import { CHANGES_TAB_PREFIX, useChanges } from '../store/changes';
+import { useTree, VIEW_TAB_PREFIX } from '../store/tree';
 import { isDirty, useFiles } from '../store/files';
 import { SessionView } from '../session/SessionView';
 import { useLayout, type CenterTab } from '../store/layout';
 import type { ExternalSession } from '../../../shared/ipc';
 import { useSessions, type Session } from '../store/session';
-import { Button, Tabs } from '../ui';
+import type { ChangedFile } from '../../../shared/files';
+import { Button, Tabs, type TabItem } from '../ui';
 import styles from './CenterArea.module.css';
 
 const COPIED_NOTICE_MS = 2000;
@@ -52,40 +53,65 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
   );
 }
 
-function fileTabItem(tab: CenterTab, dirty: boolean) {
+function fileTabItem(tab: CenterTab, dirty: boolean): TabItem {
   const path = tab.id.slice(FILE_TAB_PREFIX.length);
   const name = path.split(/[\\/]/).pop() ?? path;
   return {
     id: tab.id,
     label: dirty ? `${name} •` : name,
+    icon: <Pencil size={12} aria-hidden />,
     title: path,
     closable: true,
+    tone: 'memory',
   };
 }
 
-function viewTabItem(tab: CenterTab, preview: boolean) {
+function countsOf(files: ChangedFile[] | null | undefined, path: string) {
+  const file = files?.find((item) => item.path === path);
+  return file && !file.binary ? { added: file.added, removed: file.removed } : undefined;
+}
+
+/** A file view; in its diff mode the tab says so with the diff icon and the counts. */
+function viewTabItem(
+  tab: CenterTab,
+  preview: boolean,
+  diff: boolean,
+  files: ChangedFile[] | null | undefined,
+): TabItem {
   const path = tab.id.slice(VIEW_TAB_PREFIX.length);
   const name = path.split('/').pop() ?? path;
+  const counts = diff ? countsOf(files, path) : undefined;
   return {
     id: tab.id,
     label: name,
-    icon: <FileIcon name={name} kind="file" />,
+    icon: diff ? <Columns2 size={12} aria-hidden /> : <FileIcon name={name} kind="file" />,
     title: path,
     closable: true,
     preview,
+    tone: 'neutral',
+    ...(counts ? { counts } : {}),
   };
 }
 
-function changesTabItem(tab: CenterTab, preview: boolean, label: (name: string) => string) {
+function changesTabItem(
+  tab: CenterTab,
+  preview: boolean,
+  files: ChangedFile[] | null | undefined,
+  label: (name: string) => string,
+): TabItem {
   const path = tab.id.slice(CHANGES_TAB_PREFIX.length);
   const name = path.split('/').pop() ?? path;
+  const counts = countsOf(files, path);
   return {
     id: tab.id,
-    label: label(name),
+    label: name,
+    ariaLabel: label(name),
     icon: <GitCompare size={12} aria-hidden />,
     title: path,
     closable: true,
     preview,
+    tone: 'neutral',
+    ...(counts ? { counts } : {}),
   };
 }
 
@@ -136,6 +162,8 @@ export function CenterArea() {
   const external = useSessions((state) => state.external);
   const drafts = useFiles((state) => state.drafts);
   const previewTabId = useLayout((state) => state.previewTabId);
+  const changedFiles = useChanges((state) => state.files);
+  const diffShown = useTree((state) => state.diffShown);
   const active = tabs.find((tab) => tab.id === activeTabId);
   // Resuming in a terminal next to the one already running would start a second process.
   const showContinue =
@@ -152,9 +180,14 @@ export function CenterArea() {
             activeId={activeTabId}
             items={tabs.map((tab) =>
               tab.kind === 'view'
-                ? viewTabItem(tab, tab.id === previewTabId)
+                ? viewTabItem(
+                    tab,
+                    tab.id === previewTabId,
+                    diffShown[tab.id.slice(VIEW_TAB_PREFIX.length)] === true,
+                    changedFiles,
+                  )
                 : tab.kind === 'changes'
-                  ? changesTabItem(tab, tab.id === previewTabId, (name) =>
+                  ? changesTabItem(tab, tab.id === previewTabId, changedFiles, (name) =>
                       t('changes.tab', { name }),
                     )
                   : tab.kind === 'file'

@@ -114,6 +114,13 @@ export function FileView({ path }: { path: string }) {
   // Back to the file once the diff is gone, after a commit or a revert.
   const shownMode: Mode = mode === 'diff' && !canDiff ? 'preview' : mode;
   const preview = kind !== null && shownMode === 'preview';
+
+  useEffect(() => {
+    const showing = shownMode === 'diff';
+    useTree.setState((state) => ({ diffShown: { ...state.diffShown, [path]: showing } }));
+    return () =>
+      useTree.setState((state) => ({ diffShown: { ...state.diffShown, [path]: false } }));
+  }, [path, shownMode]);
   const text = content?.kind === 'text' ? content.text : null;
   const modes: { value: Mode; label: string }[] = [
     {

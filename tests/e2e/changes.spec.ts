@@ -144,6 +144,8 @@ test('opens the full diff in the file tab, side by side or unified', async () =>
   await expect(page.getByRole('tab', { name: 'notes.md', exact: true })).toBeVisible();
   // The diff takes the place of the temporary review tab.
   await expect(page.getByRole('tab', { name: 'Changes: notes.md' })).toBeHidden();
+  // The tab shows the diff: its icon and the counts, which the review tab had too.
+  await expect(page.getByRole('tab', { name: 'notes.md', exact: true })).toContainText('+1');
   await expect(page.getByRole('radio', { name: 'Changes' })).toHaveAttribute(
     'aria-checked',
     'true',

@@ -8,7 +8,7 @@ export { Pill } from './Pill';
 export { SectionLabel } from './SectionLabel';
 export { Segmented } from './Segmented';
 export { StatusDot, type Status } from './StatusDot';
-export { Tabs, type TabItem } from './Tabs';
+export { Tabs, type TabItem, type TabTone } from './Tabs';
 export { ToolButton, ToolCapsule } from './ToolButton';
 export { Tooltip, TooltipProvider } from './Tooltip';
 export { Switch } from './Switch';

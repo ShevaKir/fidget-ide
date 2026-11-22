@@ -9,7 +9,7 @@ interface LayoutState extends Layout {
   lastSessionTabId: string;
   /** The temporary file tab the next opened file replaces (D-105). */
   previewTabId: string;
-  restore(layout: Layout, knownTools: Set<string>): void;
+  restore(layout: Layout, knownTools: Record<ToolSide, Set<string>>): void;
   setPanelLayout(key: string, value: string): void;
   /** Shows only this window on its side, or closes it when it is the only one open. */
   selectTool(side: ToolSide, id: string): void;
@@ -37,8 +37,8 @@ export const useLayout = create<LayoutState>((set) => ({
   restore: (layout, knownTools) =>
     set({
       openTools: {
-        left: layout.openTools.left.filter((id) => knownTools.has(id)),
-        right: layout.openTools.right.filter((id) => knownTools.has(id)),
+        left: layout.openTools.left.filter((id) => knownTools.left.has(id)),
+        right: layout.openTools.right.filter((id) => knownTools.right.has(id)),
       },
       panelLayouts: layout.panelLayouts,
     }),

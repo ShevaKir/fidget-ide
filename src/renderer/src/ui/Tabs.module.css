@@ -19,6 +19,40 @@
   border-bottom-color: var(--accent);
 }
 
+/* Agent files hold instructions and memory: their purple (D-115). */
+.tab[data-tone='memory'][data-active='true'] {
+  border-bottom-color: var(--status-memory);
+}
+
+.tab[data-tone='neutral'][data-active='true'] {
+  border-bottom-color: var(--text-secondary);
+}
+
+.icon {
+  display: flex;
+  flex: none;
+}
+
+.tab[data-tone='memory'] .icon {
+  color: var(--status-memory);
+}
+
+.counts {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.added {
+  color: var(--git-added);
+}
+
+.removed {
+  color: var(--git-deleted);
+}
+
 .trigger {
   display: flex;
   align-items: center;

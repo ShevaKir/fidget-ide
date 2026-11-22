@@ -3,7 +3,9 @@ import {
   Gauge,
   GitBranch,
   GitCompare,
+  Columns2,
   MessageSquare,
+  Pencil,
   Plus,
   Square,
   SquareTerminal,
@@ -232,7 +234,8 @@ function CapsuleSample() {
 }
 
 function TabSample() {
-  const [tab, setTab] = useState('one');
+  const [tab, setTab] = useState('session');
+  const counts = { added: 3, removed: 1 };
   return (
     <div className={styles.wide}>
       <Tabs
@@ -241,11 +244,53 @@ function TabSample() {
         onSelect={setTab}
         onClose={() => undefined}
         items={[
-          { id: 'one', label: 'Box preview', status: 'running', closable: true },
-          { id: 'two', label: 'Refactor loader', status: 'waiting', closable: true },
-          { id: 'three', label: 'box.stl', closable: true },
+          { id: 'session', label: 'Refactor loader', status: 'running', closable: true },
+          { id: 'waiting', label: 'Box preview', status: 'waiting', closable: true },
+          {
+            id: 'agent',
+            label: 'CLAUDE.md',
+            icon: <Pencil size={12} aria-hidden />,
+            tone: 'memory',
+            closable: true,
+          },
+          {
+            id: 'view',
+            label: 'box.stl',
+            icon: <FileIcon name="box.stl" kind="file" />,
+            tone: 'neutral',
+            closable: true,
+          },
+          {
+            id: 'preview',
+            label: 'notes.md',
+            icon: <FileIcon name="notes.md" kind="file" />,
+            tone: 'neutral',
+            preview: true,
+            closable: true,
+          },
+          {
+            id: 'changes',
+            label: 'main.ts',
+            ariaLabel: 'Changes: main.ts',
+            icon: <GitCompare size={12} aria-hidden />,
+            tone: 'neutral',
+            counts,
+            closable: true,
+          },
+          {
+            id: 'diff',
+            label: 'main.ts',
+            icon: <Columns2 size={12} aria-hidden />,
+            tone: 'neutral',
+            counts,
+            closable: true,
+          },
         ]}
       />
+      <p className={styles.caption}>
+        Session · waiting session · agent file (memory) · file · temporary file · changes · diff.
+        Click a tab to see its underline.
+      </p>
     </div>
   );
 }

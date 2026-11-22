@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ProjectInfo } from '../../../shared/ipc';
-import { connectLayoutPersistence, useLayout } from '../store/layout';
+import { connectLayoutPersistence, useLayout, type ToolSide } from '../store/layout';
 import { commands } from '../commands';
 import { connectAgentState } from '../store/agent';
 import { useProject } from '../store/project';
@@ -13,8 +13,10 @@ import { toolWindowsFor } from './toolWindows';
 
 const EXTERNAL_POLL_MS = 3000;
 
-function knownToolIds(): Set<string> {
-  return new Set([...toolWindowsFor('left'), ...toolWindowsFor('right')].map((tool) => tool.id));
+/** Tool windows by side: a window that moved to the other side is dropped from the save. */
+function knownToolIds(): Record<ToolSide, Set<string>> {
+  const ids = (side: ToolSide) => new Set(toolWindowsFor(side).map((tool) => tool.id));
+  return { left: ids('left'), right: ids('right') };
 }
 
 export function ProjectWindow({ project }: { project: ProjectInfo }) {
