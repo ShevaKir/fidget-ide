@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { simpleGit } from 'simple-git';
+import { gitAt } from './git-run';
 import type { GitFileStatus, GitStatus, LineChange } from '../../shared/files';
 
 /** `git check-ignore` takes paths as arguments; this keeps the command line short. */
@@ -9,7 +9,7 @@ const CHECK_CHUNK = 400;
 /** Paths git ignores, from the given project-relative ones. Outside a repository: none. */
 export async function ignoredPaths(root: string, paths: string[]): Promise<Set<string>> {
   const ignored = new Set<string>();
-  const git = simpleGit(root);
+  const git = gitAt(root);
   for (let start = 0; start < paths.length; start += CHECK_CHUNK) {
     try {
       for (const item of await git.checkIgnore(paths.slice(start, start + CHECK_CHUNK))) {
@@ -39,7 +39,7 @@ function fileStatus(index: string, workingDir: string): GitFileStatus {
  * Null when the folder is not in a repository (0.2.7 handles such folders).
  */
 export async function gitStatus(root: string): Promise<GitStatus | null> {
-  const git = simpleGit(root);
+  const git = gitAt(root);
   try {
     const prefix = (await git.revparse(['--show-prefix'])).trim();
     const status = await git.status();
@@ -59,7 +59,7 @@ export async function gitStatus(root: string): Promise<GitStatus | null> {
 /** The repository's `.git` folder, watched so a commit in a terminal updates the colors. */
 export async function gitDir(root: string): Promise<string | null> {
   try {
-    return (await simpleGit(root).revparse(['--absolute-git-dir'])).trim();
+    return (await gitAt(root).revparse(['--absolute-git-dir'])).trim();
   } catch {
     return null;
   }
@@ -106,7 +106,7 @@ function toRelative(root: string, file: string): string {
 
 export async function lineChanges(root: string, file: string): Promise<LineChange[] | null> {
   const relative = toRelative(root, file);
-  const git = simpleGit(root);
+  const git = gitAt(root);
   try {
     await git.revparse(['--show-prefix']);
   } catch {
