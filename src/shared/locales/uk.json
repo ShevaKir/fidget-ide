@@ -341,7 +341,8 @@
     "file": "Файл",
     "openFolder": "Відкрити папку…",
     "closeWindow": "Закрити вікно",
-    "newTerminal": "Новий термінал"
+    "newTerminal": "Новий термінал",
+    "newWindow": "Нове вікно"
   },
   "editor": {
     "save": "Зберегти",

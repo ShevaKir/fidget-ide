@@ -100,3 +100,28 @@ test('opens a folder from the application menu', async () => {
   await expect(project.getByText('Do you trust this folder?')).toBeVisible();
   await app.close();
 });
+
+test('opens a new launcher window from the menu and the app icon', async () => {
+  const app = await launch(harness);
+  await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  const [launcher] = await Promise.all([
+    app.waitForEvent('window'),
+    app.evaluate(({ Menu }) => {
+      const item = Menu.getApplicationMenu()?.items.flatMap((entry) => entry.submenu?.items ?? []);
+      item?.find((entry) => entry.label === 'New Window')?.click();
+    }),
+  ]);
+  await expect(launcher.getByRole('button', { name: 'Open folder' })).toBeVisible();
+  await launcher.close();
+
+  // A second start with the argument, as the Windows jump list and the Linux action do.
+  const [next] = await Promise.all([
+    app.waitForEvent('window'),
+    app.evaluate(({ app: electronApp }) => {
+      electronApp.emit('second-instance', {}, ['fidget', '--new-window'], process.cwd(), {});
+    }),
+  ]);
+  await expect(next.getByRole('button', { name: 'Open folder' })).toBeVisible();
+  await app.close();
+});

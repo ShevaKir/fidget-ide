@@ -4,7 +4,7 @@ import { stopAllSessions } from './agent/sessions';
 import { loadShellEnv } from './env/load-shell-env';
 import { currentLanguage, registerIpc } from './ipc';
 import { applyMenu } from './menu';
-import { allWindows, hardenDefaultSession, openLauncher } from './windows';
+import { allWindows, hardenDefaultSession, NEW_WINDOW_ARGUMENT, openLauncher } from './windows';
 
 log.initialize();
 
@@ -24,7 +24,11 @@ async function start(): Promise<void> {
 }
 
 if (app.requestSingleInstanceLock()) {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
+    if (argv.includes(NEW_WINDOW_ARGUMENT)) {
+      openLauncher();
+      return;
+    }
     const [window] = BrowserWindow.getAllWindows();
     if (window) window.focus();
     else openLauncher();

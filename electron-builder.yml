@@ -13,3 +13,13 @@ mac:
   # Unsigned local build; signing is stage 1.0.4.
   identity: null
   target: dir
+linux:
+  # "New Window" on the app icon; the running app opens it (second-instance).
+  # The path is where deb and rpm install the app.
+  desktop:
+    entry:
+      Actions: new-window;
+    desktopActions:
+      new-window:
+        Name: New Window
+        Exec: '"/opt/Fidget IDE/fidget-ide" --new-window'

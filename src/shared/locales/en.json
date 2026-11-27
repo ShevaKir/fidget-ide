@@ -341,7 +341,8 @@
     "file": "File",
     "openFolder": "Open Folder…",
     "closeWindow": "Close Window",
-    "newTerminal": "New Terminal"
+    "newTerminal": "New Terminal",
+    "newWindow": "New Window"
   },
   "editor": {
     "save": "Save",

@@ -11,6 +11,9 @@ import { settings } from './settings';
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 
+/** Asks the running app for a new window: the Windows jump list and the Linux desktop action pass it. */
+export const NEW_WINDOW_ARGUMENT = '--new-window';
+
 let launcher: BrowserWindow | null = null;
 let quitting = false;
 const projectWindows = new Map<string, BrowserWindow>();
