@@ -544,3 +544,19 @@ test('a rule added in the overview reaches the running CLI without a restart', a
   forgetLiveProject(folder);
   harness.cleanup();
 });
+
+test('the settings show how the real CLI is installed and the newest version', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-update');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button').click();
+  const section = page.getByRole('region', { name: 'Claude Code' });
+  await expect(section).toContainText(/Installed\d+\.\d+\.\d+/, { timeout: 30_000 });
+  await expect(section).toContainText(/Installed with(Homebrew|winget|npm|Native installer)/, {
+    timeout: 30_000,
+  });
+  await expect(section).toContainText(/Newest version\d+\.\d+\.\d+/, { timeout: 30_000 });
+  await app.close();
+  harness.cleanup();
+});

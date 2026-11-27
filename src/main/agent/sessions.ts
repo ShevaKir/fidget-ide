@@ -288,6 +288,10 @@ export function stopSessionsOf(contents: WebContents): void {
   }
 }
 
+export function runningSessionCount(): number {
+  return running.size;
+}
+
 export function stopAllSessions(): void {
   for (const [id, session] of running) {
     session.handle.stop();

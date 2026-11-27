@@ -7,6 +7,7 @@ import type { TerminalEvent } from '../shared/terminal';
 import {
   IpcChannel,
   type AgentState,
+  type ClaudeChange,
   type FidgetApi,
   type MenuCommand,
   type SessionEvent,
@@ -22,6 +23,13 @@ const api: FidgetApi = {
   trustProject: () => ipcRenderer.invoke(IpcChannel.TrustProject),
   saveLayout: (layout) => ipcRenderer.send(IpcChannel.SaveLayout, layout),
   getClaude: () => ipcRenderer.invoke(IpcChannel.GetClaude),
+  getClaudeUpdate: (force) => ipcRenderer.invoke(IpcChannel.GetClaudeUpdate, force === true),
+  updateClaude: (size) => ipcRenderer.invoke(IpcChannel.UpdateClaude, size),
+  onClaudeChanged: (listener) => {
+    const handler = (_event: unknown, change: ClaudeChange) => listener(change);
+    ipcRenderer.on(IpcChannel.ClaudeChanged, handler);
+    return () => ipcRenderer.off(IpcChannel.ClaudeChanged, handler);
+  },
   getAgentCapabilities: () => ipcRenderer.invoke(IpcChannel.GetAgentCapabilities),
   listSessions: () => ipcRenderer.invoke(IpcChannel.ListSessions),
   listExternalSessions: () => ipcRenderer.invoke(IpcChannel.ListExternalSessions),

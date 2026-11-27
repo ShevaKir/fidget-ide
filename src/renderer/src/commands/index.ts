@@ -4,6 +4,7 @@ import { CHANGES_TAB_PREFIX, useChanges } from '../store/changes';
 import { useLayout } from '../store/layout';
 import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
+import { useAppSettings } from '../store/appSettings';
 import { useTree, VIEW_TAB_PREFIX } from '../store/tree';
 import { commitPrompt } from '../files/commitPrompt';
 import { sideOf } from '../shell/placement';
@@ -245,8 +246,12 @@ commands.register({
 
 commands.register({
   id: 'settings.open',
-  params: z.undefined(),
-  run: () => layout().openTab({ id: SETTINGS_TAB_ID, kind: 'settings' }),
+  /** A section to scroll to, such as `claude` from the status bar. */
+  params: z.object({ section: z.enum(['claude']) }).optional(),
+  run: (params) => {
+    useAppSettings.setState({ focusSection: params?.section ?? null });
+    layout().openTab({ id: SETTINGS_TAB_ID, kind: 'settings' });
+  },
 });
 
 commands.register({

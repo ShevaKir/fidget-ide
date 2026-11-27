@@ -22,6 +22,8 @@ interface TerminalsState {
   error: string | null;
   /** Opens a shell in a new tab; with a session id it runs `claude --resume` there. */
   open(resumeSessionId?: string): Promise<void>;
+  /** Runs `claude update` in a new tab, where its output stays visible (0.3.8). */
+  openClaudeUpdate(): Promise<void>;
   askClose(tabId: string): Promise<void>;
   confirmClose(): void;
   cancelClose(): void;
@@ -75,22 +77,25 @@ function closeTab(tabId: string): void {
   forget(id);
 }
 
+async function showTerminal(opening: Promise<string>): Promise<void> {
+  try {
+    const id = await opening;
+    useTerminals.setState((state) => ({
+      terminals: { ...state.terminals, [id]: { title: '', exitCode: null } },
+    }));
+    useLayout.getState().openTab({ id: `${TERMINAL_TAB_PREFIX}${id}`, kind: 'terminal' });
+  } catch (error) {
+    useTerminals.setState({ error: messageOf(error) });
+  }
+}
+
 export const useTerminals = create<TerminalsState>((set, get) => ({
   terminals: {},
   pendingClose: null,
   error: null,
 
-  open: async (resumeSessionId) => {
-    try {
-      const id = await window.fidget.openTerminal(FIRST_SIZE, resumeSessionId);
-      set((state) => ({
-        terminals: { ...state.terminals, [id]: { title: '', exitCode: null } },
-      }));
-      useLayout.getState().openTab({ id: `${TERMINAL_TAB_PREFIX}${id}`, kind: 'terminal' });
-    } catch (error) {
-      set({ error: messageOf(error) });
-    }
-  },
+  open: (resumeSessionId) => showTerminal(window.fidget.openTerminal(FIRST_SIZE, resumeSessionId)),
+  openClaudeUpdate: () => showTerminal(window.fidget.updateClaude(FIRST_SIZE)),
 
   askClose: async (tabId) => {
     const info = get().terminals[idOf(tabId)];

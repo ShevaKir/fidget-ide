@@ -66,7 +66,12 @@ export async function launch(
       // Rules saved "for all projects" go here, never into the user's own ~/.claude.
       // The real CLI keeps its login there, so live tests keep the user's folder.
       ...(claudePath === fakeClaude
-        ? { CLAUDE_CONFIG_DIR: path.join(harness.root, 'claude-config') }
+        ? {
+            CLAUDE_CONFIG_DIR: path.join(harness.root, 'claude-config'),
+            // The update check never leaves the machine in tests; the fake CLI is current.
+            FIDGET_CLAUDE_LATEST: '9.9.9',
+            FAKE_CLAUDE_VERSION_FILE: path.join(harness.root, 'claude-version'),
+          }
         : {}),
       ...env,
     },

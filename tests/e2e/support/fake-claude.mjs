@@ -8,8 +8,35 @@ import { createInterface } from 'node:readline';
 const [mode, logFile] = [process.env['FAKE_CLAUDE_MODE'], process.env['FAKE_CLAUDE_LOG']];
 const log = (entry) => logFile && appendFileSync(logFile, `${JSON.stringify(entry)}\n`);
 
+// The installed version lives in a file, so `update` can change it like a real update.
+const versionFile = process.env['FAKE_CLAUDE_VERSION_FILE'];
+function installedVersion() {
+  try {
+    return readFileSync(versionFile, 'utf8').trim() || '9.9.9';
+  } catch {
+    return '9.9.9';
+  }
+}
+
 if (process.argv.includes('--version')) {
-  console.log('9.9.9 (Claude Code)');
+  console.log(`${installedVersion()} (Claude Code)`);
+  process.exit(0);
+}
+
+if (process.argv[2] === 'doctor') {
+  console.log(`Claude Code doctor
+
+Running: package-manager (${installedVersion()})
+Package manager: ${process.env['FAKE_CLAUDE_INSTALL'] ?? 'homebrew'}
+Auto-update channel: ${process.env['FAKE_CLAUDE_CHANNEL'] ?? 'latest'}
+`);
+  process.exit(0);
+}
+
+if (process.argv[2] === 'update') {
+  const next = process.env['FAKE_CLAUDE_NEXT_VERSION'];
+  if (next && versionFile) writeFileSync(versionFile, next);
+  console.log(next ? `Updated to ${next}` : 'Already up to date');
   process.exit(0);
 }
 

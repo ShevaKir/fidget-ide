@@ -108,10 +108,14 @@ export interface OpenOptions {
   rows: number;
   /** Typed into the shell once it starts, such as `claude --resume …`. */
   command?: string;
+  /** Runs this program instead of a shell, such as `claude update`; the tab ends with it. */
+  program?: { file: string; args: string[] };
+  /** Called when the program, or the shell, exits. */
+  onExit?: () => void;
 }
 
 export function openTerminal(contents: WebContents, options: OpenOptions): string {
-  const { file, args } = userShell();
+  const { file, args } = options.program ?? userShell();
   const child = pty.spawn(file, args, {
     name: 'xterm-256color',
     cwd: options.cwd,
@@ -155,6 +159,7 @@ export function openTerminal(contents: WebContents, options: OpenOptions): strin
     }
     terminals.delete(id);
     send(contents, { type: 'exit', id, code: exitCode });
+    options.onExit?.();
   });
   // The tty keeps typed input until the shell reads it.
   if (options.command) child.write(`${options.command}\r`);

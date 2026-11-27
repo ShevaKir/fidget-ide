@@ -1,11 +1,13 @@
-import { GitBranch } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { CircleArrowUp, CircleCheck, GitBranch } from 'lucide-react';
+import type { ClaudeUpdate } from '../../../shared/claude-update';
+import type { ClaudeInstall } from '../../../shared/ipc';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { limitWarning } from '../../../shared/agent/limits';
-import type { ClaudeInstall } from '../../../shared/ipc';
 import { commands } from '../commands';
 import { useGit } from '../store/git';
 import { useAgentState, useMinuteClock } from '../store/agent';
+import { connectClaude, useClaude } from '../store/claude';
 import { LanguageBar } from './LanguageBar';
 import styles from './StatusBar.module.css';
 
@@ -23,6 +25,49 @@ function LimitWarning() {
       onClick={() => commands.execute('toolWindow.show', { id: 'inspector' })}
     >
       {t(`statusBar.limitWarning.${warning.id}`, { percent: warning.percent })}
+    </button>
+  );
+}
+
+/**
+ * The installed version, with a mark once the check has answered: an update exists, or this
+ * is the newest one. In a project window a click opens the Claude Code settings (D-138).
+ */
+function ClaudeVersion({
+  install,
+  update,
+}: {
+  install: ClaudeInstall;
+  update: ClaudeUpdate | null | undefined;
+}) {
+  const { t } = useTranslation();
+  const text = install.version
+    ? t('statusBar.claudeFound', { version: install.version })
+    : t('statusBar.claudeUnknownVersion');
+  const known = update?.latest ? update : null;
+  const mark = known?.available ? (
+    <CircleArrowUp size={12} className={styles.updateMark} aria-hidden />
+  ) : known ? (
+    <CircleCheck size={12} className={styles.currentMark} aria-hidden />
+  ) : null;
+  const hint = known?.available
+    ? t('statusBar.claudeUpdate', { version: known.latest })
+    : known
+      ? t('statusBar.claudeCurrent')
+      : install.path;
+  if (update === undefined && !known) {
+    return <span title={install.path}>{text}</span>;
+  }
+  return (
+    <button
+      type="button"
+      className={styles.claude}
+      title={hint}
+      aria-label={`${text}. ${hint}`}
+      onClick={() => commands.execute('settings.open', { section: 'claude' })}
+    >
+      {text}
+      {mark}
     </button>
   );
 }
@@ -55,11 +100,10 @@ interface StatusBarProps {
 
 export function StatusBar({ inProject = false }: StatusBarProps) {
   const { t } = useTranslation();
-  const [claude, setClaude] = useState<ClaudeInstall | null | undefined>(undefined);
+  const claude = useClaude((state) => state.install);
+  const update = useClaude((state) => state.update);
 
-  useEffect(() => {
-    void window.fidget.getClaude().then(setClaude);
-  }, []);
+  useEffect(() => connectClaude(inProject), [inProject]);
 
   return (
     <footer className={styles.bar}>
@@ -77,13 +121,7 @@ export function StatusBar({ inProject = false }: StatusBarProps) {
       )}
       {inProject && <LimitWarning />}
       {claude === null && <span>{t('statusBar.claudeMissing')}</span>}
-      {claude && (
-        <span title={claude.path}>
-          {claude.version
-            ? t('statusBar.claudeFound', { version: claude.version })
-            : t('statusBar.claudeUnknownVersion')}
-        </span>
-      )}
+      {claude && <ClaudeVersion install={claude} update={inProject ? update : undefined} />}
     </footer>
   );
 }

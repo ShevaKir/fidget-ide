@@ -13,6 +13,7 @@ import type { NotificationSettings } from '../../../shared/notifications';
 import { commands } from '../commands';
 import { useAppSettings } from '../store/appSettings';
 import { Input, SectionLabel, Segmented, Switch } from '../ui';
+import { ClaudeSection } from './ClaudeSection';
 import styles from './SettingsView.module.css';
 
 const notificationEvents = ['permission', 'finished', 'error'] as const;
@@ -129,6 +130,8 @@ export function SettingsView() {
         <ul className={styles.rows}>{notificationEvents.map(row)}</ul>
         <ul className={styles.rows}>{notificationOptions.map(row)}</ul>
       </section>
+
+      <ClaudeSection />
 
       <section aria-label={t('settings.terminal.title')} className={styles.section}>
         <SectionLabel>{t('settings.terminal.title')}</SectionLabel>

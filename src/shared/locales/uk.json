@@ -342,10 +342,12 @@
       "seven_day": "Ліміт на тиждень: {percent}%"
     },
     "limitWarningHint": "Відкрити «Огляд агента»",
-    "claudeFound": "Claude Code {version} ✓",
-    "claudeUnknownVersion": "Claude Code ✓",
+    "claudeFound": "Claude Code {version}",
+    "claudeUnknownVersion": "Claude Code",
     "noGit": "Без git",
-    "openGit": "Відкрити вікно Git"
+    "openGit": "Відкрити вікно Git",
+    "claudeUpdate": "Доступний Claude Code {version}",
+    "claudeCurrent": "Найновіша версія"
   },
   "launcher": {
     "openFolder": "Відкрити папку",
@@ -385,6 +387,32 @@
       "fontSize": "Розмір шрифту",
       "shell": "Оболонка",
       "shellHint": "Для нових терміналів. Порожньо — твоя оболонка."
+    },
+    "claude": {
+      "title": "Claude Code",
+      "version": "Встановлено",
+      "method": "Чим встановлено",
+      "latest": "Найновіша версія",
+      "checking": "Перевіряю…",
+      "checkFailed": "Не вдалося перевірити",
+      "unknown": "невідомо",
+      "methods": {
+        "homebrew": "Homebrew",
+        "winget": "winget",
+        "npm": "npm",
+        "native": "Нативний інсталятор",
+        "other": "Менеджер пакетів"
+      },
+      "available": "Доступний Claude Code {version}.",
+      "native": "Нативна установка оновлюється сама.",
+      "stable": "Ця установка Homebrew іде каналом stable. Fidget IDE перевіряє канал latest; щоб перейти на нього, виконай:",
+      "unchanged": "Версія не змінилася. Можливо, менеджер пакетів ще не має {version}: спробуй пізніше.",
+      "newerThanTested": "Fidget IDE перевірено з Claude Code {tested}. Новіша версія може змінити формати, і тоді деякі панелі покажуть менше.",
+      "update": "Оновити",
+      "recheck": "Перевірити знову",
+      "confirmTitle": "Оновити Claude Code?",
+      "confirmBody": "Ця команда запуститься в новій вкладці термінала, там видно її вивід:",
+      "runningSessions": "{count, plural, one {# сесія, що працює, лишиться} few {# сесії, що працюють, лишаться} many {# сесій, що працюють, лишаться} other {# сесії, що працюють, лишаться}} на старій версії до перезапуску."
     }
   },
   "notification": {

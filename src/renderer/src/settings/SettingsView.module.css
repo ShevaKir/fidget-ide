@@ -60,3 +60,42 @@
   width: 260px;
   font-family: var(--font-mono);
 }
+
+.value {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.note p {
+  margin: 0 0 4px;
+}
+
+.notice {
+  margin: 0;
+  color: var(--status-waiting-text);
+  font-size: var(--text-sm);
+}
+
+.command {
+  display: block;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}

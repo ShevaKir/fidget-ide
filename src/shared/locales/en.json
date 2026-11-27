@@ -342,10 +342,12 @@
       "seven_day": "Weekly limit: {percent}%"
     },
     "limitWarningHint": "Open Agent overview",
-    "claudeFound": "Claude Code {version} ✓",
-    "claudeUnknownVersion": "Claude Code ✓",
+    "claudeFound": "Claude Code {version}",
+    "claudeUnknownVersion": "Claude Code",
     "noGit": "No git",
-    "openGit": "Open the Git window"
+    "openGit": "Open the Git window",
+    "claudeUpdate": "Claude Code {version} is available",
+    "claudeCurrent": "The newest version"
   },
   "launcher": {
     "openFolder": "Open folder",
@@ -385,6 +387,32 @@
       "fontSize": "Font size",
       "shell": "Shell",
       "shellHint": "For new terminals. Empty: your own shell."
+    },
+    "claude": {
+      "title": "Claude Code",
+      "version": "Installed",
+      "method": "Installed with",
+      "latest": "Newest version",
+      "checking": "Checking…",
+      "checkFailed": "Could not check",
+      "unknown": "unknown",
+      "methods": {
+        "homebrew": "Homebrew",
+        "winget": "winget",
+        "npm": "npm",
+        "native": "Native installer",
+        "other": "Package manager"
+      },
+      "available": "Claude Code {version} is available.",
+      "native": "The native install updates itself.",
+      "stable": "This Homebrew install follows the stable channel. Fidget IDE checks the latest channel; to move to it, run:",
+      "unchanged": "The version did not change. The package manager may not have {version} yet: try again later.",
+      "newerThanTested": "Fidget IDE was checked with Claude Code {tested}. A newer version may change its formats, and some panels may then show less.",
+      "update": "Update",
+      "recheck": "Check again",
+      "confirmTitle": "Update Claude Code?",
+      "confirmBody": "This command runs in a new terminal tab, where you can see its output:",
+      "runningSessions": "{count, plural, one {# running session keeps} other {# running sessions keep}} the old version until restarted."
     }
   },
   "notification": {

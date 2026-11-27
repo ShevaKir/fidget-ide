@@ -53,3 +53,27 @@
 .branch:hover {
   color: var(--text-primary);
 }
+
+.claude {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+}
+
+.claude:hover {
+  color: var(--text-primary);
+}
+
+/* Amber: something waits for the user. */
+.updateMark {
+  color: var(--status-waiting);
+}
+
+/* Blue: done, nothing to do. */
+.currentMark {
+  color: var(--status-done);
+}

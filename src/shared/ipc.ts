@@ -10,6 +10,7 @@ import type {
 } from './agent/events';
 import type { DailySpend } from './agent/spend';
 import type { AppSettings } from './app-settings';
+import type { ClaudeUpdate } from './claude-update';
 import type { Transcript } from './agent/transcript';
 import type {
   BinaryContent,
@@ -83,6 +84,9 @@ export const IpcChannel = {
   TrustProject: 'project:trust',
   SaveLayout: 'layout:save',
   GetClaude: 'agent:get-claude',
+  GetClaudeUpdate: 'agent:get-claude-update',
+  UpdateClaude: 'agent:update-claude',
+  ClaudeChanged: 'agent:claude-changed',
   GetAgentCapabilities: 'agent:get-capabilities',
   SendToAgent: 'agent:send',
   InterruptAgent: 'agent:interrupt',
@@ -197,6 +201,11 @@ export interface AgentState {
   spend: DailySpend | null;
 }
 
+export interface ClaudeChange {
+  install: ClaudeInstall | null;
+  update: ClaudeUpdate | null;
+}
+
 export interface ClaudeInstall {
   path: string;
   version: string | null;
@@ -212,6 +221,11 @@ export interface FidgetApi {
   trustProject(): Promise<void>;
   saveLayout(layout: Layout): void;
   getClaude(): Promise<ClaudeInstall | null>;
+  /** The installed version against the `latest` channel; `force` checks again (D-138). */
+  getClaudeUpdate(force?: boolean): Promise<ClaudeUpdate | null>;
+  /** Runs `claude update` in a new terminal tab of this window and returns its id. */
+  updateClaude(size: TerminalSize): Promise<string>;
+  onClaudeChanged(listener: (change: ClaudeChange) => void): () => void;
   getAgentCapabilities(): Promise<AgentCapabilities>;
   listSessions(): Promise<SessionSummary[]>;
   /** Sessions of this project running outside Fidget IDE; sending to them is refused. */

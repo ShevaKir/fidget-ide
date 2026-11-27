@@ -13,16 +13,9 @@ import { spawn } from 'node:child_process';
 import { z } from 'zod';
 import { permissionModes } from '../shared/agent/events';
 import { languages, resolveLanguage, type Language } from '../shared/i18n';
-import {
-  imageTypes,
-  IpcChannel,
-  type ClaudeInstall,
-  type RecentProject,
-  type WindowContext,
-} from '../shared/ipc';
+import { imageTypes, IpcChannel, type RecentProject, type WindowContext } from '../shared/ipc';
 import { layoutSchema, toolPlacementSchema } from '../shared/layout';
 import { agentState } from './agent/agent-state';
-import { detectClaude } from './agent/claude-detect';
 import { claudeProvider } from './agent/claude/provider';
 import {
   closeSession,
@@ -45,6 +38,7 @@ import {
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
 import { appSettingsSchema } from '../shared/app-settings';
+import { claudeUpdate, currentInstall, refreshClaudeEverywhere } from './agent/claude-update';
 import { applyMenu } from './menu';
 import { attention } from './notifications/attention';
 import {
@@ -214,8 +208,6 @@ function listRecents(): RecentProject[] {
 }
 
 export function registerIpc(): void {
-  let claude: Promise<ClaudeInstall | null> | null = null;
-
   handle(IpcChannel.GetContext, getContext);
   listen(IpcChannel.CloseWindow, (event) => BrowserWindow.fromWebContents(event.sender)?.close());
   handle(IpcChannel.ListRecents, listRecents);
@@ -232,7 +224,22 @@ export function registerIpc(): void {
   listen(IpcChannel.SaveLayout, (event, layout: unknown) => {
     settings.saveLayout(requireProject(event), layoutSchema.parse(layout));
   });
-  handle(IpcChannel.GetClaude, () => (claude ??= detectClaude()));
+  handle(IpcChannel.GetClaude, () => currentInstall());
+  handle(IpcChannel.GetClaudeUpdate, (_event, force: unknown) => claudeUpdate(force === true));
+  handle(IpcChannel.UpdateClaude, async (event, size: unknown) => {
+    const folder = requireProject(event);
+    if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
+    const { cols, rows } = terminalSizeSchema.parse(size);
+    const found = await currentInstall();
+    if (!found) throw new Error('Claude Code is not installed');
+    return openTerminal(event.sender, {
+      cwd: folder,
+      cols,
+      rows,
+      program: { file: found.path, args: ['update'] },
+      onExit: () => void refreshClaudeEverywhere(),
+    });
+  });
   handle(IpcChannel.GetAgentCapabilities, () => claudeProvider.capabilities());
   handle(IpcChannel.GetAgentState, () => agentState.get());
   handle(IpcChannel.ListSessions, (event) => sessionHistory(requireProject(event)));
