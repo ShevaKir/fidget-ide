@@ -95,7 +95,12 @@ test('continue in terminal stops the session process and resumes it in a tab', a
   await prompt.press('Enter');
   await expect(page.getByRole('log', { name: 'Session stream' })).toContainText('pong');
 
-  await page.getByRole('button', { name: 'Continue in terminal' }).click();
+  // The button lives in the panel under the tabs, not in the tab bar (D-128).
+  const toolbar = page.getByRole('toolbar');
+  await expect(
+    page.getByRole('tablist').getByRole('button', { name: 'Continue in terminal' }),
+  ).toHaveCount(0);
+  await toolbar.getByRole('button', { name: 'Continue in terminal' }).click();
   await expect(terminalTabs(page)).toHaveCount(1);
   await expect(terminalTabs(page)).toHaveAttribute('aria-selected', 'true');
   await expect(screen(page)).toContainText('--resume');

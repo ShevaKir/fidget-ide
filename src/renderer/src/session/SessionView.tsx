@@ -1,10 +1,11 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { Terminal } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { waitingToolIds, type TranscriptItem } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { useSessions } from '../store/session';
-import { StatusDot } from '../ui';
+import { Button, StatusDot, TabToolbar } from '../ui';
 import { Markdown } from './Markdown';
 import { PermissionCard } from './PermissionCard';
 import { ActivityLine } from './ActivityLine';
@@ -73,6 +74,9 @@ export function SessionView({ sessionId }: { sessionId: string }) {
   const turnActive = useSessions((state) => state.sessions[sessionId]?.turnActive ?? false);
   const clearedFrom = useSessions((state) => state.sessions[sessionId]?.clearedFrom);
   const interrupt = useSessions((state) => state.interrupt);
+  const title = useSessions((state) => state.sessions[sessionId]?.title);
+  // Resuming in a terminal next to the one already running would start a second process.
+  const inTerminal = useSessions((state) => state.external[sessionId] !== undefined);
 
   usePermissionHotkeys(sessionId);
 
@@ -107,6 +111,21 @@ export function SessionView({ sessionId }: { sessionId: string }) {
 
   return (
     <div className={styles.session}>
+      {items.length > 0 && !inTerminal && (
+        <TabToolbar label={title ?? t('session.new')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            // Moving mid-turn would stop the agent, maybe before the CLI saved anything.
+            disabled={turnActive}
+            title={turnActive ? t('session.continueAfterTurn') : undefined}
+            onClick={() => commands.execute('session.continueInTerminal', { id: sessionId })}
+          >
+            <Terminal size={12} aria-hidden />
+            {t('session.continueInTerminal')}
+          </Button>
+        </TabToolbar>
+      )}
       <div ref={scrollRef} className={styles.scroll} onScroll={handleScroll}>
         {items.length === 0 ? (
           <>

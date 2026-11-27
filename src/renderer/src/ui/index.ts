@@ -9,6 +9,7 @@ export { SectionLabel } from './SectionLabel';
 export { Segmented } from './Segmented';
 export { StatusDot, type Status } from './StatusDot';
 export { Tabs, type TabItem, type TabTone } from './Tabs';
+export { TabToolbar } from './TabToolbar';
 export { ToolButton, ToolCapsule } from './ToolButton';
 export { Tooltip, TooltipProvider } from './Tooltip';
 export { Switch } from './Switch';

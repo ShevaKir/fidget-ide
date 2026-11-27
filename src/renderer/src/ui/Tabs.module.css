@@ -2,30 +2,38 @@
   display: flex;
   align-items: stretch;
   overflow: auto hidden;
-  border-bottom: 1px solid var(--border);
+  /* The strip's bottom line; the active tab covers it and opens into its panel. */
+  box-shadow: inset 0 -1px 0 var(--border);
+  background: var(--bg-panel);
   /* Tabs scroll with the wheel or trackpad; a visible bar would cover their labels. */
   scrollbar-width: none;
 }
 
 .tab {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
   max-width: 220px;
-  border-bottom: 2px solid transparent;
+  border-right: 1px solid var(--border);
 }
 
 .tab[data-active='true'] {
-  border-bottom-color: var(--accent);
+  background: var(--bg-base);
+  box-shadow: inset 0 2px 0 var(--accent);
 }
 
 /* Agent files hold instructions and memory: their purple (D-115). */
 .tab[data-tone='memory'][data-active='true'] {
-  border-bottom-color: var(--status-memory);
+  box-shadow: inset 0 2px 0 var(--status-memory);
 }
 
 .tab[data-tone='neutral'][data-active='true'] {
-  border-bottom-color: var(--text-secondary);
+  box-shadow: inset 0 2px 0 var(--text-secondary);
+}
+
+.tab:not([data-active='true']):hover {
+  background: var(--bg-base);
 }
 
 .icon {

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { DiffHunk, FileContent, LineChange } from '../../../shared/files';
 import { commands } from '../commands';
 import { useTree } from '../store/tree';
-import { Button, IconButton, Segmented, StatusDot, Tooltip } from '../ui';
+import { Button, IconButton, Segmented, StatusDot, TabToolbar, Tooltip } from '../ui';
 import { Code } from './CodeView';
 import { DiffView } from './DiffView';
 import { ImagePreview } from './ImagePreview';
@@ -184,6 +184,29 @@ export function FileView({ path }: { path: string }) {
 
   return (
     <div className={styles.view}>
+      {(shownMode === 'diff' || modes.length > 1) && (
+        <TabToolbar label={path.slice(slash + 1)}>
+          {shownMode === 'diff' && (
+            <Segmented<DiffLayout>
+              label={t('files.diff.layout')}
+              value={diffLayout}
+              options={[
+                { value: 'sideBySide', label: t('files.diff.sideBySide') },
+                { value: 'unified', label: t('files.diff.unified') },
+              ]}
+              onChange={setDiffLayout}
+            />
+          )}
+          {modes.length > 1 && (
+            <Segmented<Mode>
+              label={t('files.preview.mode')}
+              value={shownMode}
+              options={modes}
+              onChange={setMode}
+            />
+          )}
+        </TabToolbar>
+      )}
       <div className={styles.body}>
         <Suspense>{body()}</Suspense>
       </div>
@@ -206,25 +229,6 @@ export function FileView({ path }: { path: string }) {
           </span>
         )}
         <span className={styles.tools}>
-          {shownMode === 'diff' && (
-            <Segmented<DiffLayout>
-              label={t('files.diff.layout')}
-              value={diffLayout}
-              options={[
-                { value: 'sideBySide', label: t('files.diff.sideBySide') },
-                { value: 'unified', label: t('files.diff.unified') },
-              ]}
-              onChange={setDiffLayout}
-            />
-          )}
-          {modes.length > 1 && (
-            <Segmented<Mode>
-              label={t('files.preview.mode')}
-              value={shownMode}
-              options={modes}
-              onChange={setMode}
-            />
-          )}
           <Tooltip content={t('files.openWithSystem')}>
             <IconButton
               aria-label={t('files.openWithSystem')}

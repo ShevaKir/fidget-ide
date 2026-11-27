@@ -1,4 +1,4 @@
-import { CircleHelp, Columns2, Undo2 } from 'lucide-react';
+import { CircleHelp, Columns2, FolderOpen, Undo2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DiffHunk } from '../../../shared/files';
@@ -6,7 +6,7 @@ import { commands, fileMention } from '../commands';
 import { useChanges } from '../store/changes';
 import { useLayout } from '../store/layout';
 import { useSessions } from '../store/session';
-import { Button, Dialog, IconButton, Tooltip } from '../ui';
+import { Button, Dialog, IconButton, TabToolbar, Tooltip } from '../ui';
 import { useTouches } from './useTouches';
 import styles from './FileChangesView.module.css';
 
@@ -117,14 +117,15 @@ export function FileChangesView({ path }: { path: string }) {
 
   return (
     <div className={styles.view}>
-      <div className={styles.header}>
-        <span className={styles.path} title={path}>
-          {slash > 0 && <span className={styles.folder}>{path.slice(0, slash + 1)}</span>}
-          <span className={styles.fileName}>{path.slice(slash + 1)}</span>
-        </span>
-        {file && !file.binary && <Counts added={file.added} removed={file.removed} />}
-        {file?.staged && <span className={styles.faint}>{t('changes.staged')}</span>}
-        <span className={styles.grow} />
+      <TabToolbar
+        label={t('changes.tab', { name: path.slice(slash + 1) })}
+        start={
+          <>
+            {file && !file.binary && <Counts added={file.added} removed={file.removed} />}
+            {file?.staged && <span className={styles.faint}>{t('changes.staged')}</span>}
+          </>
+        }
+      >
         {file?.pending && (
           <Button
             size="sm"
@@ -142,7 +143,7 @@ export function FileChangesView({ path }: { path: string }) {
             <Columns2 size={13} aria-hidden />
           </IconButton>
         </Tooltip>
-      </div>
+      </TabToolbar>
       <div className={styles.body}>
         {!file && <p className={styles.note}>{t('changes.none')}</p>}
         {file?.binary && <p className={styles.note}>{t('changes.binary')}</p>}
@@ -163,6 +164,21 @@ export function FileChangesView({ path }: { path: string }) {
             />
           ))}
         {total > MAX_LINES && <p className={styles.note}>{t('changes.cut')}</p>}
+      </div>
+      <div className={styles.footer}>
+        <span className={styles.path} title={path}>
+          {slash > 0 && <span className={styles.folder}>{path.slice(0, slash + 1)}</span>}
+          <span className={styles.fileName}>{path.slice(slash + 1)}</span>
+        </span>
+        <Tooltip content={t('files.reveal')}>
+          <IconButton
+            className={styles.reveal}
+            aria-label={t('files.reveal')}
+            onClick={() => commands.execute('projectFile.reveal', { path })}
+          >
+            <FolderOpen size={13} aria-hidden />
+          </IconButton>
+        </Tooltip>
       </div>
     </div>
   );

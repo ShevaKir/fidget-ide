@@ -1,4 +1,4 @@
-import { Columns2, GitCompare, History, Pencil, SquareTerminal, Terminal } from 'lucide-react';
+import { Columns2, GitCompare, History, Pencil, SquareTerminal } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands, FILE_TAB_PREFIX } from '../commands';
@@ -153,23 +153,6 @@ function tabItem(
   };
 }
 
-/** Hands the session to `claude --resume` in a terminal tab (D-126). */
-function ContinueInTerminal({ sessionId, disabled }: { sessionId: string; disabled: boolean }) {
-  const { t } = useTranslation();
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      disabled={disabled}
-      title={disabled ? t('session.continueAfterTurn') : undefined}
-      onClick={() => commands.execute('session.continueInTerminal', { id: sessionId })}
-    >
-      <Terminal size={12} aria-hidden />
-      {t('session.continueInTerminal')}
-    </Button>
-  );
-}
-
 export function CenterArea() {
   const { t } = useTranslation();
   const tabs = useLayout((state) => state.tabs);
@@ -183,13 +166,6 @@ export function CenterArea() {
   const terminals = useTerminals((state) => state.terminals);
   const terminalError = useTerminals((state) => state.error);
   const active = tabs.find((tab) => tab.id === activeTabId);
-  // Resuming in a terminal next to the one already running would start a second process.
-  const showContinue =
-    active?.kind === 'session' &&
-    (sessions[active.id]?.items.length ?? 0) > 0 &&
-    !external[active.id];
-  // Moving mid-turn would stop the agent, maybe before the CLI saved anything to resume.
-  const turnActive = active ? (sessions[active.id]?.turnActive ?? false) : false;
 
   return (
     <main className={styles.center}>
@@ -233,7 +209,6 @@ export function CenterArea() {
             onClose={(id) => commands.execute('tab.close', { id })}
             onPin={(id) => commands.execute('tab.pin', { id })}
           />
-          {showContinue && <ContinueInTerminal sessionId={active.id} disabled={turnActive} />}
         </div>
       )}
       {terminalError && (

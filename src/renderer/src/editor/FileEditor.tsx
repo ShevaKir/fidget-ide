@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { AgentFileKind } from '../../../shared/ipc';
 import { commands } from '../commands';
 import { isDirty, useFiles } from '../store/files';
-import { Button } from '../ui';
+import { Button, TabToolbar } from '../ui';
 import { DeleteMemoryDialog } from './DeleteMemoryDialog';
 import styles from './FileEditor.module.css';
 
@@ -98,6 +98,17 @@ export function FileEditor({ path }: { path: string }) {
 
   return (
     <div className={styles.editor}>
+      <TabToolbar label={name}>
+        {dirty && <span className={styles.unsaved}>{t('editor.unsaved')}</span>}
+        {kind === 'memory' && (
+          <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
+            {t('editor.deleteMemory')}
+          </Button>
+        )}
+        <Button variant="primary" size="sm" disabled={!dirty || saving} onClick={() => void save()}>
+          {t('editor.save')}
+        </Button>
+      </TabToolbar>
       {error && <p className={styles.error}>{error}</p>}
       {draft && (
         <textarea
@@ -118,16 +129,6 @@ export function FileEditor({ path }: { path: string }) {
         >
           <FolderOpen size={14} aria-hidden />
           {t(revealKey)}
-        </Button>
-        <span className={styles.grow} />
-        {dirty && <span className={styles.unsaved}>{t('editor.unsaved')}</span>}
-        {kind === 'memory' && (
-          <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
-            {t('editor.deleteMemory')}
-          </Button>
-        )}
-        <Button variant="primary" size="sm" disabled={!dirty || saving} onClick={() => void save()}>
-          {t('editor.save')}
         </Button>
       </footer>
       <DeleteMemoryDialog
