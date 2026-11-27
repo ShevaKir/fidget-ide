@@ -21,8 +21,16 @@ if (process.argv.includes('--system-prompt')) {
   process.stdin.on('data', (chunk) => (input += chunk));
   process.stdin.on('end', () => {
     log({ event: 'oneshot', input });
-    const files = [...input.matchAll(/^ (\S+) +\|/gm)].map((match) => match[1]).join(', ');
-    const result = `chore: update ${files || 'files'}`;
+    const system = process.argv[process.argv.indexOf('--system-prompt') + 1] ?? '';
+    let result;
+    if (system.includes('.gitignore')) {
+      // A starter .gitignore (D-121): one line per folder it was shown, so a test sees its input.
+      const folders = [...input.matchAll(/^(\S+\/)$/gm)].map((match) => match[1]);
+      result = ['# fake agent', ...folders].join('\n');
+    } else {
+      const files = [...input.matchAll(/^ (\S+) +\|/gm)].map((match) => match[1]).join(', ');
+      result = `chore: update ${files || 'files'}`;
+    }
     console.log(JSON.stringify({ type: 'result', is_error: false, result }));
     process.exit(0);
   });
