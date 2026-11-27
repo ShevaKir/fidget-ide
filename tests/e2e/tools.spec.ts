@@ -27,13 +27,9 @@ test('drags a tool window to the other side, open, and keeps it there after a re
   await tool(page, 'Changes').dragTo(git, {
     targetPosition: { x: (box?.width ?? 0) / 2, y: (box?.height ?? 0) - 4 },
   });
-  await expect.poll(() => order(page, 'right')).toEqual([
-    'Agent overview',
-    'Git',
-    'Changes',
-    'Artifacts',
-    'Terminal',
-  ]);
+  await expect
+    .poll(() => order(page, 'right'))
+    .toEqual(['Agent overview', 'Git', 'Changes', 'Artifacts']);
   expect(await order(page, 'left')).toEqual(['Sessions', 'Files']);
   // An open window stays open on its new side.
   await expect(page.getByRole('region', { name: 'Changes' })).toBeVisible();
@@ -62,13 +58,10 @@ test('moves a tool window from its context menu', async () => {
   await page.getByRole('menuitem', { name: 'Move down' }).click();
   await expect.poll(() => order(page, 'left')).toEqual(['Files', 'Sessions', 'Changes']);
 
-  await tool(page, 'Terminal').click({ button: 'right' });
+  await tool(page, 'Artifacts').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Move to the left side' }).click();
-  await expect.poll(() => order(page, 'left')).toEqual([
-    'Files',
-    'Sessions',
-    'Changes',
-    'Terminal',
-  ]);
+  await expect
+    .poll(() => order(page, 'left'))
+    .toEqual(['Files', 'Sessions', 'Changes', 'Artifacts']);
   await app.close();
 });
