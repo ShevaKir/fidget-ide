@@ -128,6 +128,18 @@ export interface PermissionRule {
   file?: string;
 }
 
+export type RuleBehavior = PermissionRule['behavior'];
+
+/** Settings files a rule can be saved in: all projects, the project in git, or only this user. */
+export type RuleScope = 'user' | 'project' | 'local';
+
+export interface RuleChange {
+  action: 'add' | 'remove';
+  behavior: RuleBehavior;
+  rule: string;
+  scope: RuleScope;
+}
+
 export type McpAction = 'reconnect' | 'disable' | 'enable';
 
 export interface AgentInfo {

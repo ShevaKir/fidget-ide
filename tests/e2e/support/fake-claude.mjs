@@ -260,10 +260,35 @@ const queryAnswers = {
               { behavior: 'allow', rule: 'Bash(ls:*)', source: 'projectSettings' },
               { behavior: 'deny', rule: 'Bash(rm:*)', source: 'projectSettings' },
             ]
-          : [],
+          : rulesFromFiles(),
     },
   }),
 };
+
+/** Like the real CLI, the rules come from the settings files and change with them. */
+function rulesFromFiles() {
+  const files = [
+    ['userSettings', process.env['CLAUDE_CONFIG_DIR'] && path.join(process.env['CLAUDE_CONFIG_DIR'], 'settings.json')],
+    ['projectSettings', path.join(process.cwd(), '.claude', 'settings.json')],
+    ['localSettings', path.join(process.cwd(), '.claude', 'settings.local.json')],
+  ];
+  const rules = [];
+  for (const [source, file] of files) {
+    if (!file) continue;
+    let settings;
+    try {
+      settings = JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+      continue;
+    }
+    for (const behavior of ['allow', 'deny', 'ask']) {
+      for (const rule of settings.permissions?.[behavior] ?? []) {
+        rules.push({ behavior, rule, source, editability: 'persistent' });
+      }
+    }
+  }
+  return rules;
+}
 
 /** A turn's worth of work, as the Inspector sees it. */
 function grow() {
@@ -506,6 +531,14 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     return;
   }
   if (mode === 'permission') {
+    const allowed = rulesFromFiles().some(
+      (rule) => rule.behavior === 'allow' && (rule.rule === 'Bash' || rule.rule.startsWith('Bash(mkdir')),
+    );
+    if (allowed) {
+      assistantText('msg_ruled', 'made it without asking');
+      emit({ type: 'result', is_error: false, subtype: 'success' });
+      return;
+    }
     askPermission('Bash', { command: 'mkdir dir-one' }, bashSuggestions, {
       description: 'Create directory dir-one',
     });

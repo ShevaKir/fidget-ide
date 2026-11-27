@@ -113,6 +113,8 @@ const api: FidgetApi = {
     ipcRenderer.invoke(IpcChannel.McpAction, sessionId, server, action),
   revealAgentFile: (path) => ipcRenderer.invoke(IpcChannel.RevealAgentFile, path),
   remember: (sessionId, text) => ipcRenderer.invoke(IpcChannel.Remember, sessionId, text),
+  changePermissionRule: (sessionId, change) =>
+    ipcRenderer.invoke(IpcChannel.ChangePermissionRule, sessionId, change),
   openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
   setLanguage: (language) => ipcRenderer.invoke(IpcChannel.SetLanguage, language),
   onLanguageChanged: (listener) => {

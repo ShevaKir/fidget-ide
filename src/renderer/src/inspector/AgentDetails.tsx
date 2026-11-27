@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -13,6 +13,9 @@ import type {
   McpServer,
   PermissionDecision,
   PermissionRule,
+  RuleBehavior,
+  RuleChange,
+  RuleScope,
 } from '../../../shared/agent/events';
 import {
   groupDecisions,
@@ -20,13 +23,14 @@ import {
   sessionProblems,
   type Problem,
 } from '../../../shared/agent/permissions';
+import { scopeForSource } from '../../../shared/agent/rule-scopes';
 import { emptyTranscript } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { shortDescription } from '../session/agents';
 import { summarizeTool } from '../session/toolSummary';
 import { useSessions } from '../store/session';
 import { formatTokens } from './format';
-import { Button, SectionLabel, Switch } from '../ui';
+import { Button, IconButton, Input, SectionLabel, Segmented, Switch } from '../ui';
 import styles from './AgentDetails.module.css';
 
 /** Decisions that explain something; the rest only add to a counter. */
@@ -301,29 +305,150 @@ function DecisionGroup({
   );
 }
 
-function RuleList({ rules }: { rules: PermissionRule[] }) {
+/** Where a rule comes from, in words: the level it was saved at, or what else set it. */
+function ruleSourceKey(source: string): string {
+  const scope = scopeForSource(source);
+  if (scope) return `inspector.ruleSource.${scope}`;
+  if (source === 'flagSettings') return 'inspector.ruleSource.flag';
+  if (source === 'policySettings') return 'inspector.ruleSource.policy';
+  return 'inspector.ruleSource.session';
+}
+
+const behaviors = ['allow', 'ask', 'deny'] as const;
+const scopes = ['local', 'project', 'user'] as const;
+
+function useRuleChange(sessionId: string) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function run(change: RuleChange): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    try {
+      await commands.executeAsync('permissions.changeRule', { id: sessionId, change });
+      return true;
+    } catch (failure) {
+      setError(errorText(failure));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, error, run };
+}
+
+/** A rule saved in a settings file at the chosen level (0.3.6b, D-133). */
+function AddRuleForm({ sessionId, onDone }: { sessionId: string; onDone(): void }) {
   const { t } = useTranslation();
+  const [behavior, setBehavior] = useState<RuleBehavior>('allow');
+  const [scope, setScope] = useState<RuleScope>('local');
+  const [rule, setRule] = useState('');
+  const change = useRuleChange(sessionId);
+
+  async function submit() {
+    const text = rule.trim();
+    if (!text || change.busy) return;
+    if (await change.run({ action: 'add', behavior, rule: text, scope })) {
+      setRule('');
+      onDone();
+    }
+  }
+
+  return (
+    <form
+      className={styles.ruleForm}
+      aria-label={t('inspector.addRule')}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <Segmented<RuleBehavior>
+        label={t('inspector.ruleBehavior')}
+        value={behavior}
+        options={behaviors.map((item) => ({
+          value: item,
+          label: t(`inspector.behavior.${item}`),
+        }))}
+        onChange={setBehavior}
+      />
+      <Input
+        className={styles.ruleInput}
+        aria-label={t('inspector.ruleText')}
+        placeholder={t('inspector.rulePlaceholder')}
+        spellCheck={false}
+        value={rule}
+        onChange={(event) => setRule(event.target.value)}
+      />
+      <Segmented<RuleScope>
+        label={t('inspector.ruleScope')}
+        value={scope}
+        options={scopes.map((item) => ({
+          value: item,
+          label: t(`inspector.ruleSource.${item}`),
+        }))}
+        onChange={setScope}
+      />
+      <p className={styles.muted}>{t(`inspector.ruleScopeHint.${scope}`)}</p>
+      {change.error && <p className={styles.itemError}>{change.error}</p>}
+      <div className={styles.ruleFormActions}>
+        <Button variant="ghost" size="sm" type="button" onClick={onDone}>
+          {t('common.cancel')}
+        </Button>
+        <Button variant="primary" size="sm" type="submit" disabled={!rule.trim() || change.busy}>
+          {t('inspector.addRuleSubmit')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function RuleList({ rules, sessionId }: { rules: PermissionRule[]; sessionId: string }) {
+  const { t } = useTranslation();
+  const change = useRuleChange(sessionId);
+  if (rules.length === 0) return <p className={styles.empty}>{t('inspector.noRules')}</p>;
   return (
     <ul className={styles.rows} aria-label={t('inspector.rulesList')}>
-      {rules.map((rule) => (
-        <li key={`${rule.behavior}:${rule.source}:${rule.rule}`} className={styles.rule}>
-          <span className={styles.behavior} data-behavior={rule.behavior}>
-            {t(`inspector.behavior.${rule.behavior}`)}
-          </span>
-          {rule.file ? (
-            <button
-              type="button"
-              className={styles.ruleLink}
-              title={rule.file}
-              onClick={() => openFile(rule.file ?? '')}
-            >
-              {rule.rule}
-            </button>
-          ) : (
-            <span className={styles.tool}>{rule.rule}</span>
-          )}
-        </li>
-      ))}
+      {change.error && <li className={styles.itemError}>{change.error}</li>}
+      {rules.map((rule) => {
+        const scope = scopeForSource(rule.source);
+        return (
+          <li key={`${rule.behavior}:${rule.source}:${rule.rule}`} className={styles.rule}>
+            <span className={styles.behavior} data-behavior={rule.behavior}>
+              {t(`inspector.behavior.${rule.behavior}`)}
+            </span>
+            {rule.file ? (
+              <button
+                type="button"
+                className={styles.ruleLink}
+                title={rule.file}
+                onClick={() => openFile(rule.file ?? '')}
+              >
+                {rule.rule}
+              </button>
+            ) : (
+              <span className={styles.tool}>{rule.rule}</span>
+            )}
+            <span className={styles.ruleSource}>{t(ruleSourceKey(rule.source))}</span>
+            {scope && (
+              <IconButton
+                className={styles.ruleRemove}
+                aria-label={t('inspector.removeRule', { rule: rule.rule })}
+                disabled={change.busy}
+                onClick={() =>
+                  void change.run({
+                    action: 'remove',
+                    behavior: rule.behavior,
+                    rule: rule.rule,
+                    scope,
+                  })
+                }
+              >
+                <X size={12} aria-hidden />
+              </IconButton>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -331,6 +456,7 @@ function RuleList({ rules }: { rules: PermissionRule[] }) {
 export function PermissionsSection({ sessionId, className }: SectionProps) {
   const { t } = useTranslation();
   const [routineOpen, setRoutineOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const { decisions, rules, mode } = useSessions(
     useShallow((state) => {
       const session = state.sessions[sessionId] ?? emptyTranscript;
@@ -339,7 +465,6 @@ export function PermissionsSection({ sessionId, className }: SectionProps) {
   );
   const notable = groupDecisions(decisions.filter(isNotable)).slice(0, NOTABLE_GROUPS);
   const routine = decisions.filter((decision) => !isNotable(decision) && !isProblem(decision));
-  const hasRules = rules !== null && rules.length > 0;
   const Chevron = routineOpen ? ChevronDown : ChevronRight;
 
   return (
@@ -353,7 +478,7 @@ export function PermissionsSection({ sessionId, className }: SectionProps) {
           ))}
         </ul>
       )}
-      {(routine.length > 0 || hasRules) && (
+      {(routine.length > 0 || rules !== null) && (
         <button
           type="button"
           className={styles.link}
@@ -380,7 +505,16 @@ export function PermissionsSection({ sessionId, className }: SectionProps) {
                 ))}
             </ul>
           )}
-          {hasRules && <RuleList rules={rules} />}
+          {rules !== null && <RuleList rules={rules} sessionId={sessionId} />}
+          {rules !== null &&
+            (adding ? (
+              <AddRuleForm sessionId={sessionId} onDone={() => setAdding(false)} />
+            ) : (
+              <button type="button" className={styles.link} onClick={() => setAdding(true)}>
+                <Plus size={12} aria-hidden />
+                {t('inspector.addRule')}
+              </button>
+            ))}
         </>
       )}
     </section>

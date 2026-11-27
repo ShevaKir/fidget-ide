@@ -4,6 +4,7 @@ import type {
   McpAction,
   PermissionMode,
   RequestResponse,
+  RuleChange,
 } from '../../shared/agent/events';
 import type { ClaudeInstall, ExternalSession, ImageAttachment } from '../../shared/ipc';
 
@@ -28,6 +29,8 @@ export interface SessionHandle {
   /** Needs a running session: it knows where the agent keeps memory. */
   remember(text: string): Promise<void>;
   mcpAction(server: string, action: McpAction): Promise<void>;
+  /** Adds or removes a rule in a settings file at the user's request, then rereads the rules. */
+  changePermissionRule(change: RuleChange): Promise<void>;
   /** Rereads instructions and memory after Fidget changed them. */
   refreshInspector(): void;
   stop(): void;

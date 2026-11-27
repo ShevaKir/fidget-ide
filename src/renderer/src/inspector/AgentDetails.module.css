@@ -112,6 +112,38 @@
   white-space: nowrap;
 }
 
+.ruleSource {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.ruleRemove {
+  flex: none;
+  align-self: center;
+}
+
+.ruleForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ruleInput {
+  width: 100%;
+  font-family: var(--font-mono);
+}
+
+.ruleFormActions {
+  display: flex;
+  align-self: stretch;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
 .ruleLink:hover {
   color: var(--text-primary);
 }

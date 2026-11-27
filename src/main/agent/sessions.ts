@@ -7,6 +7,7 @@ import type {
   McpAction,
   PermissionMode,
   RequestResponse,
+  RuleChange,
 } from '../../shared/agent/events';
 import {
   IpcChannel,
@@ -207,12 +208,27 @@ export function revealAgentFile(contents: WebContents, file: string): void {
   shell.showItemInFolder(file);
 }
 
+function assertJsonObject(text: string): void {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`Not valid JSON: ${error instanceof Error ? error.message : String(error)}`, {
+      cause: error,
+    });
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('Not valid JSON: the settings must be an object');
+  }
+}
+
 export async function writeAgentFile(
   contents: WebContents,
   file: string,
   text: string,
 ): Promise<void> {
-  editableKind(contents, file);
+  // A broken settings file makes the CLI drop all of it without a word (D-012).
+  if (editableKind(contents, file) === 'settings') assertJsonObject(text);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, text);
   refreshInspectorsOf(contents);
@@ -232,6 +248,14 @@ export function mcpAction(
   action: McpAction,
 ): Promise<void> {
   return requireOwned(contents, sessionId).mcpAction(server, action);
+}
+
+export function changePermissionRule(
+  contents: WebContents,
+  sessionId: string,
+  change: RuleChange,
+): Promise<void> {
+  return requireOwned(contents, sessionId).changePermissionRule(change);
 }
 
 export function remember(contents: WebContents, sessionId: string, text: string) {

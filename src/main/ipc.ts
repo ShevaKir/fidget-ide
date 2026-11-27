@@ -33,6 +33,7 @@ import {
   mcpAction,
   readAgentFile,
   remember,
+  changePermissionRule,
   respondToRequest,
   revealAgentFile,
   sendToSession,
@@ -122,6 +123,12 @@ const sessionConfigSchema = z.object({
 const filePathSchema = z.string().min(1).max(4096);
 const fileTextSchema = z.string().max(1_000_000);
 const memoryTextSchema = z.string().trim().min(1).max(10_000);
+const ruleChangeSchema = z.object({
+  action: z.enum(['add', 'remove']),
+  behavior: z.enum(['allow', 'deny', 'ask']),
+  rule: z.string().trim().min(1).max(500),
+  scope: z.enum(['user', 'project', 'local']),
+});
 const terminalIdSchema = z.uuid();
 const terminalSizeSchema = z.object({
   cols: z.number().int().min(1).max(1000),
@@ -445,6 +452,13 @@ export function registerIpc(): void {
   );
   handle(IpcChannel.RevealAgentFile, (event, file: unknown) =>
     revealAgentFile(event.sender, filePathSchema.parse(file)),
+  );
+  handle(IpcChannel.ChangePermissionRule, (event, sessionId: unknown, change: unknown) =>
+    changePermissionRule(
+      event.sender,
+      sessionIdSchema.parse(sessionId),
+      ruleChangeSchema.parse(change),
+    ),
   );
   handle(IpcChannel.Remember, (event, sessionId: unknown, text: unknown) =>
     remember(event.sender, sessionIdSchema.parse(sessionId), memoryTextSchema.parse(text)),

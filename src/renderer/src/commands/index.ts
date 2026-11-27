@@ -191,6 +191,20 @@ commands.register({
 });
 
 commands.register({
+  id: 'permissions.changeRule',
+  params: z.object({
+    id: z.string(),
+    change: z.object({
+      action: z.enum(['add', 'remove']),
+      behavior: z.enum(['allow', 'deny', 'ask']),
+      rule: z.string(),
+      scope: z.enum(['user', 'project', 'local']),
+    }),
+  }),
+  run: ({ id, change }) => window.fidget.changePermissionRule(id, change),
+});
+
+commands.register({
   id: 'file.save',
   params: filePath.extend({ text: z.string() }),
   run: ({ path, text }) => window.fidget.writeAgentFile(path, text),

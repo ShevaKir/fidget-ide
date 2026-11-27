@@ -6,6 +6,7 @@ import type {
   PermissionMode,
   RateLimitWindow,
   RequestResponse,
+  RuleChange,
 } from './agent/events';
 import type { DailySpend } from './agent/spend';
 import type { AppSettings } from './app-settings';
@@ -101,6 +102,7 @@ export const IpcChannel = {
   McpAction: 'agent:mcp-action',
   RevealAgentFile: 'agent:reveal-file',
   Remember: 'agent:remember',
+  ChangePermissionRule: 'agent:change-permission-rule',
   OpenExternal: 'app:open-external',
   AgentEvent: 'agent:event',
   GetAgentState: 'agent:get-state',
@@ -310,6 +312,8 @@ export interface FidgetApi {
   /** Shows the file in Finder, Explorer or the file manager. */
   revealAgentFile(path: string): Promise<void>;
   remember(sessionId: string, text: string): Promise<void>;
+  /** Writes the rule into the chosen settings file; the session rereads its rules. */
+  changePermissionRule(sessionId: string, change: RuleChange): Promise<void>;
   openExternal(url: string): void;
   onAgentEvent(listener: (event: SessionEvent) => void): () => void;
   /** Also lets this window open the global instruction files. */

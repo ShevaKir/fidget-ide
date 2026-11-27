@@ -281,7 +281,28 @@
     },
     "decisionCount": "{reason} ×{count}",
     "startOver": "Почати заново",
-    "startOverHint": "Нова сесія з порожнім контекстом; ця лишиться в історії"
+    "startOverHint": "Нова сесія з порожнім контекстом; ця лишиться в історії",
+    "addRule": "Додати правило",
+    "addRuleSubmit": "Додати",
+    "ruleBehavior": "Що робити",
+    "ruleText": "Правило",
+    "ruleScope": "Куди зберегти",
+    "noRules": "Правил ще немає.",
+    "removeRule": "Видалити правило {rule}",
+    "ruleSource": {
+      "local": "лише я",
+      "project": "проєкт",
+      "user": "усі проєкти",
+      "flag": "прапорець запуску",
+      "policy": "організація",
+      "session": "ця сесія"
+    },
+    "ruleScopeHint": {
+      "local": ".claude/settings.local.json у цьому проєкті, не в git.",
+      "project": ".claude/settings.json у цьому проєкті, спільний через git.",
+      "user": "~/.claude/settings.json, для всіх твоїх проєктів."
+    },
+    "rulePlaceholder": "Bash(npm test:*)"
   },
   "toolWindow": {
     "sessions": "Сесії",

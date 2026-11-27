@@ -281,7 +281,28 @@
     },
     "decisionCount": "{reason} ×{count}",
     "startOver": "Start over",
-    "startOverHint": "A new session with an empty context; this one stays in history"
+    "startOverHint": "A new session with an empty context; this one stays in history",
+    "addRule": "Add rule",
+    "addRuleSubmit": "Add",
+    "ruleBehavior": "What to do",
+    "ruleText": "Rule",
+    "ruleScope": "Where to save",
+    "noRules": "No rules yet.",
+    "removeRule": "Remove rule {rule}",
+    "ruleSource": {
+      "local": "only me",
+      "project": "project",
+      "user": "all projects",
+      "flag": "launch flag",
+      "policy": "organization",
+      "session": "this session"
+    },
+    "ruleScopeHint": {
+      "local": ".claude/settings.local.json in this project, not in git.",
+      "project": ".claude/settings.json in this project, shared through git.",
+      "user": "~/.claude/settings.json, for all your projects."
+    },
+    "rulePlaceholder": "Bash(npm test:*)"
   },
   "toolWindow": {
     "sessions": "Sessions",

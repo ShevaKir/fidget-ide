@@ -1,6 +1,9 @@
 import { app } from 'electron';
 import log from 'electron-log/main';
 import { execa } from 'execa';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { createInterface } from 'node:readline';
 import treeKill from 'tree-kill';
 import { z } from 'zod';
@@ -33,6 +36,7 @@ import {
   parseMemoryFolder,
 } from './memory';
 import { locateAgents, locateSkills } from './agent-files';
+import { applyRuleChange, isValidRule, sourceForScope } from './permission-rules';
 import { settingsFileFor } from './settings-files';
 import { ClaudeNormalizer, type PendingRequest } from './normalizer';
 import { listLiveSessions, sessionsFolder } from './live-sessions';
@@ -446,6 +450,18 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
         await refreshTools();
       }
     },
+    async changePermissionRule(change) {
+      if (!isValidRule(change.rule)) throw new Error('Not a permission rule');
+      const file = settingsFileFor(sourceForScope(change.scope), cwd);
+      if (!file) throw new Error('No settings file for this level');
+      const text = existsSync(file) ? await readFile(file, 'utf8') : '';
+      const next = applyRuleChange(text, change);
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, next);
+      await refreshTools();
+      // The CLI notices the file through its own watcher, a moment later.
+      setTimeout(() => void refreshTools(), RULES_SETTLE_MS);
+    },
     refreshInspector() {
       inspector.request();
       void refreshMemory();
@@ -460,6 +476,8 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
 }
 
 const ONE_SHOT_TIMEOUT_MS = 60_000;
+/** How long the CLI's settings watcher takes to see a changed file, with room to spare. */
+const RULES_SETTLE_MS = 1500;
 const oneShotResult = z.object({ is_error: z.boolean().optional(), result: z.string() });
 
 /**

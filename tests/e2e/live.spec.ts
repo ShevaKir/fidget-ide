@@ -508,3 +508,39 @@ test('continues a real session in a terminal tab and blocks sending here', async
   forgetLiveProject(folder);
   harness.cleanup();
 });
+
+test('a rule added in the overview reaches the running CLI without a restart', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-rules');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  const log = page.getByRole('log');
+  const permissions = page
+    .getByRole('region', { name: 'Agent overview' })
+    .getByRole('region', { name: 'Permissions' });
+
+  await prompt.fill('Reply with just: ready');
+  await prompt.press('Enter');
+  await expect(log.getByText('ready', { exact: true })).toBeVisible({ timeout: 60_000 });
+
+  await permissions.getByRole('button', { name: /^Without asking/ }).click();
+  await permissions.getByRole('button', { name: 'Add rule' }).click();
+  const form = permissions.getByRole('form', { name: 'Add rule' });
+  await form.getByRole('textbox', { name: 'Rule' }).fill('Bash(mkdir:*)');
+  await form.getByRole('button', { name: 'Add', exact: true }).click();
+  // The CLI's own list, read back after the file changed: it saw the rule.
+  await expect(
+    permissions.getByRole('list', { name: 'Permission rules' }).getByRole('listitem'),
+  ).toHaveText(/Bash\(mkdir:\*\)\s*only me/, { timeout: 10_000 });
+
+  await prompt.fill('Run this exact Bash command and nothing else: mkdir dir-two');
+  await prompt.press('Enter');
+  await expect.poll(() => existsSync(path.join(folder, 'dir-two')), { timeout: 60_000 }).toBe(true);
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden({ timeout: 60_000 });
+  await expect(page.getByRole('region', { name: 'Allow Bash?' })).toHaveCount(0);
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
