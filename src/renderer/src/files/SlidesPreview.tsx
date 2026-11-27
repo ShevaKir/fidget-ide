@@ -1,6 +1,7 @@
 import { PptxRenderer } from 'pptx-browser';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Loading } from '../ui';
 import styles from './OfficePreview.module.css';
 
 /** Slides render at this width, then scale with the tab. */
@@ -78,7 +79,7 @@ export function SlidesPreview({ path, version }: { path: string; version: number
 
   if (loaded?.kind === 'failed')
     return <p className={styles.notice}>{t(`files.office.${loaded.reason}`)}</p>;
-  if (loaded?.kind !== 'deck') return null;
+  if (loaded?.kind !== 'deck') return <Loading />;
   return (
     <div className={styles.deck}>
       <p className={styles.count}>{t('files.office.slides', { count: loaded.count })}</p>

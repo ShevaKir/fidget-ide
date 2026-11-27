@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BinaryContent } from '../../../shared/files';
-import { Button } from '../ui';
+import { Button, Loading } from '../ui';
 import type { ModelFormat } from './modelLoaders';
 import { ModelStage } from './ModelStage';
 import { extensionOf } from './preview';
@@ -41,6 +41,7 @@ export function ModelPreview({ path, version }: { path: string; version: number 
         </Button>
       </div>
       <div className={styles.stages}>
+        {content === null && <Loading />}
         {content?.kind === 'binary' && (
           <ModelStage
             data={content.data}

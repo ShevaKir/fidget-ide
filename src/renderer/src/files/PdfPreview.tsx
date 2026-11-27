@@ -9,7 +9,7 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands } from '../commands';
-import { Button, IconButton, Tooltip } from '../ui';
+import { Button, IconButton, Loading, Tooltip } from '../ui';
 import styles from './PdfPreview.module.css';
 
 // The worker ships with the app, so the CSP's `'self'` covers it.
@@ -170,6 +170,7 @@ export function PdfPreview({ path, version }: { path: string; version: number })
           </IconButton>
         </Tooltip>
       </div>
+      {!document && <Loading />}
       <div ref={scrollRef} className={styles.scroll}>
         {width > 0 &&
           pages.map((page, index) => (

@@ -2,7 +2,7 @@ import { LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LineChange } from '../../../shared/files';
-import { Button, Segmented } from '../ui';
+import { Button, Loading, Segmented } from '../ui';
 import { Code } from './CodeView';
 import { ModelStage } from './ModelStage';
 import type { ModelViewerHandle } from './ModelViewer';
@@ -157,7 +157,7 @@ export function ScadPreview({ path, text, changes, version }: ScadPreviewProps) 
                 viewerRef={viewer}
               />
             ) : (
-              !error && <p className={styles.notice}>{t('files.model.firstRender')}</p>
+              !error && <Loading label={t('files.model.firstRender')} />
             )}
             {/* Nothing to show in 3D yet: the source is where the error is. */}
             {(mode === 'split' || (error && !current)) && (

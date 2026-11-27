@@ -6,7 +6,8 @@
     "close": "Закрити",
     "cancel": "Скасувати",
     "confirm": "Підтвердити",
-    "language": "Мова"
+    "language": "Мова",
+    "loading": "Завантаження…"
   },
   "status": {
     "running": "Працює",

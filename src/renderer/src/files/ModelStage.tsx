@@ -1,12 +1,14 @@
 import { Minus, Plus } from 'lucide-react';
 import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IconButton } from '../ui';
+import { IconButton, Loading } from '../ui';
 import styles from './ModelStage.module.css';
 import type { ModelFormat } from './modelLoaders';
 import { ModelViewer, type ModelInfo, type ModelViewerHandle } from './ModelViewer';
 
 const ZOOM_STEP = 1.25;
+/** Parsing a model this big holds the page, so the spinner shows before it starts. */
+const BIG_MODEL_BYTES = 1_000_000;
 
 interface ModelStageProps {
   data: Uint8Array;
@@ -24,6 +26,7 @@ export function ModelStage({ data, format = 'stl', wireframe, note, viewerRef }:
   const { t, i18n } = useTranslation();
   const [info, setInfo] = useState<ModelInfo | null>(null);
   const [broken, setBroken] = useState(false);
+  const [ready, setReady] = useState(false);
   const ownRef = useRef<ModelViewerHandle>(null);
   const number = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 });
 
@@ -42,9 +45,13 @@ export function ModelStage({ data, format = 'stl', wireframe, note, viewerRef }:
         data={data}
         format={format}
         wireframe={wireframe}
-        onInfo={setInfo}
+        onInfo={(next) => {
+          setInfo(next);
+          setReady(true);
+        }}
         onError={() => setBroken(true)}
       />
+      {!ready && <Loading immediate={data.byteLength > BIG_MODEL_BYTES} />}
       <div className={styles.info}>
         {info && (
           <>

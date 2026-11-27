@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { DiffHunk, FileContent, LineChange } from '../../../shared/files';
 import { commands } from '../commands';
 import { useTree } from '../store/tree';
-import { Button, IconButton, Segmented, StatusDot, TabToolbar, Tooltip } from '../ui';
+import { Button, IconButton, Loading, Segmented, StatusDot, TabToolbar, Tooltip } from '../ui';
 import { Code } from './CodeView';
 import { DiffView } from './DiffView';
 import { ImagePreview } from './ImagePreview';
@@ -160,7 +160,8 @@ export function FileView({ path }: { path: string }) {
       }
       return <Code text={text} path={path} changes={changes} hunks={hunks} />;
     }
-    if (!content || content.kind === 'text') return null;
+    if (!content) return needsText ? <Loading /> : null;
+    if (content.kind === 'text') return null;
     return (
       <div className={styles.notice}>
         <p>
@@ -208,7 +209,7 @@ export function FileView({ path }: { path: string }) {
         </TabToolbar>
       )}
       <div className={styles.body}>
-        <Suspense>{body()}</Suspense>
+        <Suspense fallback={<Loading />}>{body()}</Suspense>
       </div>
       <div className={styles.footer}>
         <span className={styles.path} title={path}>

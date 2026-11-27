@@ -1,7 +1,7 @@
 import readXlsxFile from 'read-excel-file/browser';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Segmented } from '../ui';
+import { Loading, Segmented } from '../ui';
 import styles from './OfficePreview.module.css';
 import { DataTable, MAX_ROWS } from './TablePreview';
 
@@ -68,7 +68,7 @@ export function SheetPreview({ path, version }: { path: string; version: number 
 
   if (loaded?.kind === 'failed')
     return <p className={styles.notice}>{t(`files.office.${loaded.reason}`)}</p>;
-  if (loaded?.kind !== 'sheets') return null;
+  if (loaded?.kind !== 'sheets') return <Loading />;
 
   return (
     <div className={styles.sheets}>

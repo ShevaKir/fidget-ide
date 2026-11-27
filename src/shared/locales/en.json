@@ -6,7 +6,8 @@
     "close": "Close",
     "cancel": "Cancel",
     "confirm": "Confirm",
-    "language": "Language"
+    "language": "Language",
+    "loading": "Loading…"
   },
   "status": {
     "running": "Running",

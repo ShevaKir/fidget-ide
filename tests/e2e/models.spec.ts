@@ -154,6 +154,40 @@ test('shows an STL model with its size and triangle count', async () => {
   await app.close();
 });
 
+test('shows a spinner while a model loads', async () => {
+  const folder = harness.folder('a');
+  writeFileSync(path.join(folder, 'box.stl'), boxStl());
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  // The file read waits until the test lets it go, so the loading state stays on screen.
+  await app.evaluate(({ ipcMain }) => {
+    type Handler = (...args: unknown[]) => unknown;
+    const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
+      ._invokeHandlers;
+    const original = handlers.get('files:read-binary');
+    if (!original) throw new Error('No binary read handler');
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    (globalThis as { releaseRead?: () => void }).releaseRead = release;
+    ipcMain.removeHandler('files:read-binary');
+    ipcMain.handle('files:read-binary', async (...args) => {
+      await gate;
+      return original(...args);
+    });
+  });
+
+  await row(page, 'box.stl').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toBeVisible();
+  await app.evaluate(() => (globalThis as { releaseRead?: () => void }).releaseRead?.());
+  await expect(page.getByText('Size: 20 × 10 × 5 mm')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toBeHidden();
+  await app.close();
+});
+
 test('shows OBJ, 3MF, glTF and PLY standing up, like STL', async () => {
   const folder = harness.folder('a');
   const samples = fileURLToPath(new URL('../../samples/preview/models/', import.meta.url));

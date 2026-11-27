@@ -44,6 +44,12 @@ function setWireframe(material: Material, on: boolean) {
   if ('wireframe' in material) (material as MeshStandardMaterial).wireframe = on;
 }
 
+function nextPaint(): Promise<void> {
+  return new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
+}
+
 /** Colors come from the design tokens, read once from the page. */
 function token(name: string): Color {
   return new Color(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
@@ -77,18 +83,23 @@ export function ModelViewer({ data, format, wireframe, onInfo, onError, ref }: M
       metalness: 0.05,
     });
 
-    void loadModel(data, format, material).then(
-      (model) => {
-        if (disposed) return;
-        cleanup = show(container, model, material);
-      },
-      () => {
-        if (disposed) return;
-        material.dispose();
-        onError?.();
-        onInfo?.(null);
-      },
-    );
+    // Most loaders parse in one go on this thread: the spinner gets two frames to appear first.
+    void nextPaint()
+      .then(() =>
+        disposed ? Promise.reject(new Error('disposed')) : loadModel(data, format, material),
+      )
+      .then(
+        (model) => {
+          if (disposed) return;
+          cleanup = show(container, model, material);
+        },
+        () => {
+          if (disposed) return;
+          material.dispose();
+          onError?.();
+          onInfo?.(null);
+        },
+      );
 
     function show(target: HTMLDivElement, model: Object3D, ownMaterial: MeshStandardMaterial) {
       model.updateMatrixWorld(true);

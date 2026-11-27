@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type WheelEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ImageContent } from '../../../shared/files';
 import { commands } from '../commands';
-import { Button, IconButton, Tooltip } from '../ui';
+import { Button, IconButton, Loading, Tooltip } from '../ui';
 import styles from './ImagePreview.module.css';
 
 const MIN_ZOOM = 0.05;
@@ -26,6 +26,7 @@ export function ImagePreview({ path, version, onInfo }: ImagePreviewProps) {
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
   const [fitScale, setFitScale] = useState(1);
+  const [failed, setFailed] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -114,6 +115,7 @@ export function ImagePreview({ path, version, onInfo }: ImagePreviewProps) {
           <Maximize size={13} aria-hidden />
         </IconButton>
       </div>
+      {(image === null || (image.kind === 'image' && !natural && !failed)) && <Loading />}
       <div ref={frameRef} className={styles.frame} onWheel={handleWheel}>
         {image?.kind === 'image' && (
           <img
@@ -126,13 +128,15 @@ export function ImagePreview({ path, version, onInfo }: ImagePreviewProps) {
                 ? { width: natural.width * scale, height: natural.height * scale }
                 : { visibility: 'hidden' }
             }
-            onLoad={(event) =>
+            onError={() => setFailed(true)}
+            onLoad={(event) => {
+              setFailed(false);
               setNatural({
                 // An SVG without a size reports 0; it then gets a usable default.
                 width: event.currentTarget.naturalWidth || 300,
                 height: event.currentTarget.naturalHeight || 150,
-              })
-            }
+              });
+            }}
           />
         )}
       </div>

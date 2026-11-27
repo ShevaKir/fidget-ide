@@ -13,3 +13,4 @@ export { TabToolbar } from './TabToolbar';
 export { ToolButton, ToolCapsule } from './ToolButton';
 export { Tooltip, TooltipProvider } from './Tooltip';
 export { Switch } from './Switch';
+export { Loading } from './Loading';

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DocumentReply, DocumentRequest } from '../document/protocol';
+import { Loading } from '../ui';
 import styles from './OfficePreview.module.css';
 
 type State = 'loading' | 'shown' | 'broken' | 'tooLarge';
@@ -52,6 +53,7 @@ export function DocumentPreview({ path, version }: { path: string; version: numb
 
   return (
     <div className={styles.framed}>
+      {state === 'loading' && <Loading />}
       {(state === 'broken' || state === 'tooLarge') && (
         <p className={styles.notice}>{t(`files.office.${state}`)}</p>
       )}
