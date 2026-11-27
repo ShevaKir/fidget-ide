@@ -57,6 +57,7 @@ const api: FidgetApi = {
   generateCommitMessage: () => ipcRenderer.invoke(IpcChannel.GenerateCommitMessage),
   getRepository: () => ipcRenderer.invoke(IpcChannel.GetRepository),
   getGitHistory: (skip) => ipcRenderer.invoke(IpcChannel.GetGitHistory, skip),
+  getLanguageStats: () => ipcRenderer.invoke(IpcChannel.GetLanguageStats),
   gitPush: () => ipcRenderer.invoke(IpcChannel.GitPush),
   gitPull: () => ipcRenderer.invoke(IpcChannel.GitPull),
   gitFetch: () => ipcRenderer.invoke(IpcChannel.GitFetch),

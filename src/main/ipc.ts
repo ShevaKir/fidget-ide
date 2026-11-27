@@ -56,6 +56,7 @@ import {
 } from './projects/changes';
 import { generateCommitMessage } from './projects/commit-message';
 import { suggestGitignore } from './projects/gitignore';
+import { requestLanguageStats } from './projects/languages';
 import {
   fetch,
   history,
@@ -321,6 +322,7 @@ export function registerIpc(): void {
     return generateCommitMessage(folder);
   });
   handle(IpcChannel.GetRepository, (event) => repositoryState(requireProject(event)));
+  handle(IpcChannel.GetLanguageStats, (event) => requestLanguageStats(requireProject(event)));
   handle(IpcChannel.GetGitHistory, (event, skip: unknown) =>
     history(requireProject(event), z.number().int().min(0).max(10_000_000).parse(skip)),
   );

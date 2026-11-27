@@ -92,3 +92,18 @@ export type FileVersions =
   | { kind: 'text'; head: string | null; current: string | null }
   | { kind: 'binary' }
   | { kind: 'tooLarge' };
+
+/** Bytes of code per language, as GitHub counts them (0.2.8, D-125). */
+export interface LanguageStat {
+  name: string;
+  /** GitHub linguist's color for the language. */
+  color: string;
+  bytes: number;
+  files: number;
+}
+
+export interface LanguageStats {
+  /** Largest first. */
+  languages: LanguageStat[];
+  totalBytes: number;
+}

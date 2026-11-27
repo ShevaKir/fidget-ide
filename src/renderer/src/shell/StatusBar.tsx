@@ -7,6 +7,7 @@ import type { ClaudeInstall } from '../../../shared/ipc';
 import { commands } from '../commands';
 import { useGit } from '../store/git';
 import { useAgentState, useMinuteClock } from '../store/agent';
+import { LanguageBar } from './LanguageBar';
 import styles from './StatusBar.module.css';
 
 /** Says nothing about limits until one gets close to running out (D-086). */
@@ -66,6 +67,7 @@ export function StatusBar({ inProject = false }: StatusBarProps) {
   return (
     <footer className={styles.bar}>
       {inProject && <BranchStatus />}
+      {inProject && <LanguageBar />}
       <span className={styles.spacer} />
       {import.meta.env.DEV && inProject && (
         <button

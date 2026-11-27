@@ -6,6 +6,7 @@ import { connectAgentState } from '../store/agent';
 import { useProject } from '../store/project';
 import { connectChanges } from '../store/changes';
 import { connectGit } from '../store/git';
+import { connectLanguages } from '../store/languages';
 import { connectTree } from '../store/tree';
 import { useSessions } from '../store/session';
 import { AppShell } from './AppShell';
@@ -39,6 +40,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     const disconnectTree = connectTree();
     const disconnectChanges = connectChanges();
     const disconnectGit = connectGit();
+    const disconnectLanguages = connectLanguages();
     const disconnectAgent = window.fidget.onAgentEvent(useSessions.getState().receive);
     function handleKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey && event.key === 'Tab') {
@@ -58,6 +60,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
       disconnectTree();
       disconnectChanges();
       disconnectGit();
+      disconnectLanguages();
       disconnectPlacement();
       disconnectAgent();
       window.removeEventListener('keydown', handleKeyDown);

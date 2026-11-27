@@ -17,6 +17,7 @@ import type {
   FilesChangedEvent,
   GitStatus,
   ImageContent,
+  LanguageStats,
   LineChange,
   ScadRender,
   TreeEntry,
@@ -58,6 +59,7 @@ export const IpcChannel = {
   GenerateCommitMessage: 'changes:commit-message',
   GetRepository: 'git:repository',
   GetGitHistory: 'git:history',
+  GetLanguageStats: 'files:language-stats',
   GitPush: 'git:push',
   GitPull: 'git:pull',
   GitFetch: 'git:fetch',
@@ -244,6 +246,8 @@ export interface FidgetApi {
   getRepository(): Promise<RepositoryState>;
   /** A page of commits from HEAD for the history tab (D-123). */
   getGitHistory(skip: number): Promise<CommitSummary[]>;
+  /** Bytes per language for the status bar; counted in the background (0.2.8). */
+  getLanguageStats(): Promise<LanguageStats>;
   /** Push, pull and fetch use the user's git credentials; errors carry git's own words. */
   gitPush(): Promise<void>;
   gitPull(): Promise<void>;

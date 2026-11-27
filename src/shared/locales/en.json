@@ -570,5 +570,12 @@
       "title": "History",
       "more": "Show more"
     }
+  },
+  "languages": {
+    "title": "Languages",
+    "open": "Languages: {summary}. Show all",
+    "language": "Language",
+    "share": "Share",
+    "files": "Files"
   }
 }
