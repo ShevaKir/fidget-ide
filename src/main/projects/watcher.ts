@@ -14,6 +14,8 @@ interface ProjectWatcher {
   watched: Set<string>;
   pending: Set<string>;
   timer?: ReturnType<typeof setTimeout>;
+  /** `.git` files are watched; false outside a repository until `git init`. */
+  gitWatched: boolean;
 }
 
 /**
@@ -34,9 +36,38 @@ function schedule(contents: WebContents, state: ProjectWatcher, relative: string
   state.timer = setTimeout(() => flush(contents, state), DEBOUNCE_MS);
 }
 
+/**
+ * A commit or `git add` in a terminal changes these, not the files in the tree: the index
+ * and branch refs on commit and checkout, `FETCH_HEAD` on fetch and pull.
+ */
+function addGitFiles(state: ProjectWatcher): void {
+  void gitDir(state.root).then((dir) => {
+    if (!dir || state.gitWatched) return;
+    state.gitWatched = true;
+    state.watcher.add([
+      path.join(dir, 'index'),
+      path.join(dir, 'HEAD'),
+      path.join(dir, 'refs', 'heads'),
+      path.join(dir, 'FETCH_HEAD'),
+    ]);
+  });
+}
+
+/** After `git init` from the Git window. */
+export function watchGit(contents: WebContents): void {
+  const state = watchers.get(contents);
+  if (state && !state.gitWatched) addGitFiles(state);
+}
+
 function start(contents: WebContents, root: string): ProjectWatcher {
   const watcher = watch([], { depth: 0, ignoreInitial: true, followSymlinks: false });
-  const state: ProjectWatcher = { root, watcher, watched: new Set(), pending: new Set() };
+  const state: ProjectWatcher = {
+    root,
+    watcher,
+    watched: new Set(),
+    pending: new Set(),
+    gitWatched: false,
+  };
 
   watcher.on('all', (event, file) => {
     const absolute = path.resolve(file);
@@ -47,6 +78,8 @@ function start(contents: WebContents, root: string): ProjectWatcher {
       return;
     }
     const relative = toRelative(root, absolute);
+    // `git init` in a terminal: the new repository's files are watched from now on.
+    if (!state.gitWatched && relative === '.git') addGitFiles(state);
     if (event === 'change') schedule(contents, state, relative);
     else schedule(contents, state, toRelative(root, path.dirname(absolute)));
   });
@@ -54,10 +87,7 @@ function start(contents: WebContents, root: string): ProjectWatcher {
     // A folder that disappeared or ran out of watch handles: the tree still works on refresh.
   });
 
-  // A commit or `git add` in a terminal changes these, not the files in the tree.
-  void gitDir(root).then((dir) => {
-    if (dir) watcher.add([path.join(dir, 'index'), path.join(dir, 'HEAD')]);
-  });
+  addGitFiles(state);
 
   contents.once('destroyed', () => {
     clearTimeout(state.timer);

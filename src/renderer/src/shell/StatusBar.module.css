@@ -44,3 +44,21 @@
 .warning:hover {
   border-color: var(--status-waiting);
 }
+
+.branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 40%;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.branch:hover {
+  color: var(--text-primary);
+}

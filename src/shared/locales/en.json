@@ -319,7 +319,9 @@
     },
     "limitWarningHint": "Open Agent overview",
     "claudeFound": "Claude Code {version} ✓",
-    "claudeUnknownVersion": "Claude Code ✓"
+    "claudeUnknownVersion": "Claude Code ✓",
+    "noGit": "No git",
+    "openGit": "Open the Git window"
   },
   "launcher": {
     "openFolder": "Open folder",
@@ -498,7 +500,7 @@
     "scopeAll": "Working copy",
     "tab": "Changes: {name}",
     "none": "No changes.",
-    "noGit": "This folder is not under git. Changes without git come later.",
+    "noGit": "This folder is not under git, so there is nothing to compare with.",
     "staged": "in index",
     "binary": "binary",
     "lines": "{count, plural, one {Line {start}} other {Lines {start}–{end}}}",
@@ -531,6 +533,42 @@
     "stageFile": "Stage {name}",
     "unstageFile": "Unstage {name}",
     "stageAll": "Stage all",
-    "unstageAll": "Unstage all"
+    "unstageAll": "Unstage all",
+    "setUpGit": "Set up git"
+  },
+  "git": {
+    "detached": "Detached HEAD",
+    "pull": "{count, plural, =0 {Pull} other {Pull #}}",
+    "push": "{count, plural, =0 {Push} other {Push #}}",
+    "fetch": "Check the remote for new commits",
+    "noRemote": "The repository has no remote. Add one with git remote add, then push.",
+    "notPublished": "The branch is not on the remote yet. Push publishes it to {remote}.",
+    "running": {
+      "push": "Pushing…",
+      "pull": "Pulling…",
+      "fetch": "Checking the remote…"
+    },
+    "noCommits": "No commits yet.",
+    "justNow": "just now",
+    "missing": "Git is not installed. Install it, then reopen the project.",
+    "init": {
+      "lead": "This folder is not under git. A repository lets you review the agent's edits, revert them and commit.",
+      "branch": "Default branch",
+      "gitignore": ".gitignore",
+      "gitignoreEmpty": "Empty: no .gitignore. The agent can write one for this project.",
+      "writeGitignore": "Write .gitignore with the agent",
+      "writingGitignore": "The agent is writing .gitignore…",
+      "firstCommit": "Make the first commit",
+      "firstCommitMessage": "Initial commit",
+      "submit": "Initialize repository"
+    },
+    "outgoing": "Not pushed",
+    "incoming": "New on the remote",
+    "history": {
+      "open": "Full history",
+      "tab": "Git history",
+      "title": "History",
+      "more": "Show more"
+    }
   }
 }

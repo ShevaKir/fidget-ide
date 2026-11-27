@@ -55,6 +55,16 @@ import {
   commitStaged,
 } from './projects/changes';
 import { generateCommitMessage } from './projects/commit-message';
+import { suggestGitignore } from './projects/gitignore';
+import {
+  fetch,
+  history,
+  initDefaults,
+  initRepository,
+  pull,
+  push,
+  repositoryState,
+} from './projects/repo';
 import { listProjectFiles } from './projects/files';
 import { gitStatus, lineChanges } from './projects/git';
 import {
@@ -69,7 +79,7 @@ import {
   trashEntry,
 } from './projects/tree';
 import { findOpenscad, renderScad } from './projects/openscad';
-import { setWatched } from './projects/watcher';
+import { setWatched, watchGit } from './projects/watcher';
 import { removeRecent } from './projects/recents';
 import { settings } from './settings';
 import {
@@ -100,6 +110,11 @@ const sessionConfigSchema = z.object({
 const filePathSchema = z.string().min(1).max(4096);
 const fileTextSchema = z.string().max(1_000_000);
 const memoryTextSchema = z.string().trim().min(1).max(10_000);
+const initOptionsSchema = z.object({
+  branch: z.string().trim().min(1).max(250),
+  gitignore: z.string().max(100_000),
+  firstCommitMessage: z.string().max(10_000).nullable(),
+});
 const hunkSchema = z.object({
   header: z.string().max(1000),
   lines: z.array(z.string().max(100_000)).max(100_000),
@@ -304,6 +319,26 @@ export function registerIpc(): void {
     // Like a session, the agent runs only in a trusted folder.
     if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
     return generateCommitMessage(folder);
+  });
+  handle(IpcChannel.GetRepository, (event) => repositoryState(requireProject(event)));
+  handle(IpcChannel.GetGitHistory, (event, skip: unknown) =>
+    history(requireProject(event), z.number().int().min(0).max(10_000_000).parse(skip)),
+  );
+  handle(IpcChannel.GitPush, (event) => push(requireProject(event)));
+  handle(IpcChannel.GitPull, (event) => pull(requireProject(event)));
+  handle(IpcChannel.GitFetch, (event) => fetch(requireProject(event)));
+  handle(IpcChannel.GetInitDefaults, (event) => initDefaults(requireProject(event)));
+  handle(IpcChannel.InitRepository, async (event, options: unknown) => {
+    const root = requireProject(event);
+    await initRepository(root, initOptionsSchema.parse(options));
+    // The new `.git` is watched from now on, so a commit in a terminal shows up too.
+    watchGit(event.sender);
+  });
+  handle(IpcChannel.SuggestGitignore, (event) => {
+    const folder = requireProject(event);
+    // Like a session, the agent runs only in a trusted folder.
+    if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
+    return suggestGitignore(folder);
   });
   handle(IpcChannel.CommitStaged, (event, message: unknown) =>
     commitStaged(requireProject(event), z.string().max(100_000).parse(message)),

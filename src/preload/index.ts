@@ -55,6 +55,14 @@ const api: FidgetApi = {
   unstageFiles: (paths) => ipcRenderer.invoke(IpcChannel.UnstageFiles, paths),
   commitStaged: (message) => ipcRenderer.invoke(IpcChannel.CommitStaged, message),
   generateCommitMessage: () => ipcRenderer.invoke(IpcChannel.GenerateCommitMessage),
+  getRepository: () => ipcRenderer.invoke(IpcChannel.GetRepository),
+  getGitHistory: (skip) => ipcRenderer.invoke(IpcChannel.GetGitHistory, skip),
+  gitPush: () => ipcRenderer.invoke(IpcChannel.GitPush),
+  gitPull: () => ipcRenderer.invoke(IpcChannel.GitPull),
+  gitFetch: () => ipcRenderer.invoke(IpcChannel.GitFetch),
+  getInitDefaults: () => ipcRenderer.invoke(IpcChannel.GetInitDefaults),
+  initRepository: (options) => ipcRenderer.invoke(IpcChannel.InitRepository, options),
+  suggestGitignore: () => ipcRenderer.invoke(IpcChannel.SuggestGitignore),
   sendToAgent: (sessionId, text, images, config) =>
     ipcRenderer.invoke(IpcChannel.SendToAgent, sessionId, text, images, config),
   respondToAgent: (sessionId, requestId, response) =>

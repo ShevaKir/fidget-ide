@@ -21,6 +21,7 @@ import type {
   ScadRender,
   TreeEntry,
 } from './files';
+import type { CommitSummary, InitDefaults, InitOptions, RepositoryState } from './git';
 import type { Language } from './i18n';
 import type { Layout, ToolPlacement } from './layout';
 
@@ -55,6 +56,14 @@ export const IpcChannel = {
   UnstageFiles: 'changes:unstage',
   CommitStaged: 'changes:commit',
   GenerateCommitMessage: 'changes:commit-message',
+  GetRepository: 'git:repository',
+  GetGitHistory: 'git:history',
+  GitPush: 'git:push',
+  GitPull: 'git:pull',
+  GitFetch: 'git:fetch',
+  GetInitDefaults: 'git:init-defaults',
+  InitRepository: 'git:init',
+  SuggestGitignore: 'git:suggest-gitignore',
   RemoveRecent: 'project:remove-recent',
   OpenFolderDialog: 'project:open-folder-dialog',
   OpenProject: 'project:open',
@@ -231,6 +240,18 @@ export interface FidgetApi {
   commitStaged(message: string): Promise<void>;
   /** A commit message written by the agent, outside any session (D-117). */
   generateCommitMessage(): Promise<string>;
+  /** The Git window (0.2.7): branch, remote and recent commits, or why there are none. */
+  getRepository(): Promise<RepositoryState>;
+  /** A page of commits from HEAD for the history tab (D-123). */
+  getGitHistory(skip: number): Promise<CommitSummary[]>;
+  /** Push, pull and fetch use the user's git credentials; errors carry git's own words. */
+  gitPush(): Promise<void>;
+  gitPull(): Promise<void>;
+  gitFetch(): Promise<void>;
+  getInitDefaults(): Promise<InitDefaults>;
+  initRepository(options: InitOptions): Promise<void>;
+  /** A starter `.gitignore` written by the agent, outside any session (D-121). */
+  suggestGitignore(): Promise<string>;
   sendToAgent(
     sessionId: string,
     text: string,

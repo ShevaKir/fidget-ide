@@ -1,0 +1,223 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.branch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 6px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.branchIcon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.branchName,
+.upstream {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upstream {
+  min-width: 0;
+  color: var(--text-faint);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+}
+
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.note,
+.lead {
+  margin: 0 6px;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.lead {
+  color: var(--text-secondary);
+}
+
+.commits {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 6px 0 2px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: left;
+}
+
+.groupHeader:hover {
+  background: var(--bg-selected);
+}
+
+.groupCount {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+
+.history {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.error {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--status-error-border);
+  border-radius: var(--radius);
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
+  font-size: var(--text-sm);
+}
+
+/* Git's own words, which may span lines, such as a rejected push. */
+.errorText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.dismiss {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 6px;
+}
+
+.form .lead {
+  margin: 0 0 4px;
+}
+
+.label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.input {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.gitignoreBox {
+  position: relative;
+}
+
+.gitignore {
+  min-height: 96px;
+  padding-right: 32px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  resize: vertical;
+}
+
+/* The agent's pen sits in the field's corner, as in the commit message (D-117). */
+.write {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  top: 4px;
+  right: 4px;
+}
+
+.write:hover:enabled {
+  background: var(--bg-selected);
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.submit {
+  align-self: flex-start;
+}
+
+.spin {
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

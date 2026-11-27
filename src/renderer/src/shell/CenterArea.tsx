@@ -1,8 +1,9 @@
-import { Columns2, GitCompare, Pencil, Terminal } from 'lucide-react';
+import { Columns2, GitCompare, History, Pencil, Terminal } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands, FILE_TAB_PREFIX } from '../commands';
 import { FileEditor } from '../editor/FileEditor';
+import { HistoryView } from '../git/HistoryView';
 import { FileIcon } from '../files/FileIcon';
 import { FileChangesView } from '../files/FileChangesView';
 import { FileView } from '../files/FileView';
@@ -38,6 +39,7 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
   if (tab?.kind === 'changes') {
     return <FileChangesView key={tab.id} path={tab.id.slice(CHANGES_TAB_PREFIX.length)} />;
   }
+  if (tab?.kind === 'history') return <HistoryView />;
   if (tab?.kind === 'file') {
     const path = tab.id.slice(FILE_TAB_PREFIX.length);
     return <FileEditor key={tab.id} path={path} />;
@@ -192,12 +194,20 @@ export function CenterArea() {
                     )
                   : tab.kind === 'file'
                     ? fileTabItem(tab, isDirty(drafts[tab.id.slice(FILE_TAB_PREFIX.length)]))
-                    : tabItem(
-                        tab,
-                        sessions[tab.id],
-                        external[tab.id],
-                        t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
-                      ),
+                    : tab.kind === 'history'
+                      ? {
+                          id: tab.id,
+                          label: t('git.history.tab'),
+                          icon: <History size={12} aria-hidden />,
+                          closable: true,
+                          tone: 'neutral',
+                        }
+                      : tabItem(
+                          tab,
+                          sessions[tab.id],
+                          external[tab.id],
+                          t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
+                        ),
             )}
             onSelect={(id) => commands.execute('tab.activate', { id })}
             onClose={(id) => commands.execute('tab.close', { id })}

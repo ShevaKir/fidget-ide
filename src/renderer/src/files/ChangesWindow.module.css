@@ -235,3 +235,11 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.noGit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 6px 0 0;
+}

@@ -5,6 +5,7 @@ import { commands } from '../commands';
 import { connectAgentState } from '../store/agent';
 import { useProject } from '../store/project';
 import { connectChanges } from '../store/changes';
+import { connectGit } from '../store/git';
 import { connectTree } from '../store/tree';
 import { useSessions } from '../store/session';
 import { AppShell } from './AppShell';
@@ -37,6 +38,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     connectAgentState();
     const disconnectTree = connectTree();
     const disconnectChanges = connectChanges();
+    const disconnectGit = connectGit();
     const disconnectAgent = window.fidget.onAgentEvent(useSessions.getState().receive);
     function handleKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey && event.key === 'Tab') {
@@ -55,6 +57,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
       disconnectLayout();
       disconnectTree();
       disconnectChanges();
+      disconnectGit();
       disconnectPlacement();
       disconnectAgent();
       window.removeEventListener('keydown', handleKeyDown);

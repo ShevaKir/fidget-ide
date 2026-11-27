@@ -4,9 +4,9 @@ const centerTab = z.object({
   id: z.string(),
   /**
    * `file` edits an agent file (D-083); `view` shows a project file read-only (D-105);
-   * `changes` reviews the agent's edits of one file (D-113).
+   * `changes` reviews the agent's edits of one file (D-113); `history` is the git log (D-123).
    */
-  kind: z.enum(['welcome', 'session', 'kit', 'file', 'view', 'changes']),
+  kind: z.enum(['welcome', 'session', 'kit', 'file', 'view', 'changes', 'history']),
 });
 
 export const layoutSchema = z.object({

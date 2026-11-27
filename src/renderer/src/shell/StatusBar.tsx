@@ -1,9 +1,11 @@
+import { GitBranch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { limitWarning } from '../../../shared/agent/limits';
 import { languages } from '../../../shared/i18n';
 import type { ClaudeInstall } from '../../../shared/ipc';
 import { commands } from '../commands';
+import { useGit } from '../store/git';
 import { useAgentState, useMinuteClock } from '../store/agent';
 import styles from './StatusBar.module.css';
 
@@ -18,9 +20,30 @@ function LimitWarning() {
       type="button"
       className={styles.warning}
       title={t('statusBar.limitWarningHint')}
-      onClick={() => commands.execute('toolWindow.show', { side: 'right', id: 'inspector' })}
+      onClick={() => commands.execute('toolWindow.show', { id: 'inspector' })}
     >
       {t(`statusBar.limitWarning.${warning.id}`, { percent: warning.percent })}
+    </button>
+  );
+}
+
+/** The branch, or "No git" outside a repository; a click opens the Git window (D-120). */
+function BranchStatus() {
+  const { t } = useTranslation();
+  const state = useGit((store) => store.state);
+  if (!state) return null;
+  const repository = state.kind === 'repository' ? state.repository : null;
+  return (
+    <button
+      type="button"
+      className={styles.branch}
+      title={t('statusBar.openGit')}
+      onClick={() => commands.execute('toolWindow.show', { id: 'git' })}
+    >
+      <GitBranch size={12} aria-hidden />
+      {repository ? (repository.branch ?? t('git.detached')) : t('statusBar.noGit')}
+      {repository && repository.ahead > 0 && <span>↑{repository.ahead}</span>}
+      {repository && repository.behind > 0 && <span>↓{repository.behind}</span>}
     </button>
   );
 }
@@ -42,6 +65,7 @@ export function StatusBar({ inProject = false }: StatusBarProps) {
 
   return (
     <footer className={styles.bar}>
+      {inProject && <BranchStatus />}
       <span className={styles.spacer} />
       {import.meta.env.DEV && inProject && (
         <button

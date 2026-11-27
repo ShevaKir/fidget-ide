@@ -319,7 +319,9 @@
     },
     "limitWarningHint": "Відкрити «Огляд агента»",
     "claudeFound": "Claude Code {version} ✓",
-    "claudeUnknownVersion": "Claude Code ✓"
+    "claudeUnknownVersion": "Claude Code ✓",
+    "noGit": "Без git",
+    "openGit": "Відкрити вікно Git"
   },
   "launcher": {
     "openFolder": "Відкрити папку",
@@ -498,7 +500,7 @@
     "scopeAll": "Уся робоча копія",
     "tab": "Зміни: {name}",
     "none": "Змін немає.",
-    "noGit": "Папка не під git. Зміни без git з’являться пізніше.",
+    "noGit": "Папка не під git, тож зміни нема з чим порівняти.",
     "staged": "в індексі",
     "binary": "бінарний",
     "lines": "{count, plural, one {Рядок {start}} other {Рядки {start}–{end}}}",
@@ -531,6 +533,42 @@
     "stageFile": "Додати {name} до індексу",
     "unstageFile": "Прибрати {name} з індексу",
     "stageAll": "Додати все до індексу",
-    "unstageAll": "Прибрати все з індексу"
+    "unstageAll": "Прибрати все з індексу",
+    "setUpGit": "Підключити git"
+  },
+  "git": {
+    "detached": "Відокремлений HEAD",
+    "pull": "{count, plural, =0 {Pull} other {Pull #}}",
+    "push": "{count, plural, =0 {Push} other {Push #}}",
+    "fetch": "Перевірити нові коміти на віддаленому репозиторії",
+    "noRemote": "У репозиторію немає віддаленого. Додайте його через git remote add, потім push.",
+    "notPublished": "Гілки ще немає на віддаленому. Push опублікує її в {remote}.",
+    "running": {
+      "push": "Push…",
+      "pull": "Pull…",
+      "fetch": "Перевіряю віддалений…"
+    },
+    "noCommits": "Комітів ще немає.",
+    "justNow": "щойно",
+    "missing": "Git не встановлено. Встановіть його й відкрийте проєкт знову.",
+    "init": {
+      "lead": "Папка не під git. З репозиторієм можна переглядати правки агента, відкочувати їх і комітити.",
+      "branch": "Гілка за замовчуванням",
+      "gitignore": ".gitignore",
+      "gitignoreEmpty": "Порожньо: без .gitignore. Агент може скласти його для цього проєкту.",
+      "writeGitignore": "Скласти .gitignore агентом",
+      "writingGitignore": "Агент складає .gitignore…",
+      "firstCommit": "Зробити перший коміт",
+      "firstCommitMessage": "Перший коміт",
+      "submit": "Ініціалізувати репозиторій"
+    },
+    "outgoing": "Не відправлено",
+    "incoming": "Нові на віддаленому",
+    "history": {
+      "open": "Уся історія",
+      "tab": "Історія git",
+      "title": "Історія",
+      "more": "Показати ще"
+    }
   }
 }

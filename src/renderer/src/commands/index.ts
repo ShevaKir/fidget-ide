@@ -6,6 +6,8 @@ import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
 import { useTree, VIEW_TAB_PREFIX } from '../store/tree';
 import { commitPrompt } from '../files/commitPrompt';
+import { sideOf } from '../shell/placement';
+import { useGit } from '../store/git';
 import { CommandRegistry } from './registry';
 
 export const commands = new CommandRegistry();
@@ -34,11 +36,13 @@ commands.register({
   run: ({ side, id }) => layout().toggleTool(side, id),
 });
 
+/** Opens a tool window on whichever side the user put it (D-116). */
 commands.register({
   id: 'toolWindow.show',
-  params: z.object({ side, id: z.string() }),
-  run: ({ side, id }) => {
-    if (!layout().openTools[side].includes(id)) layout().toggleTool(side, id);
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => {
+    const side = sideOf(layout().toolPlacement, id);
+    if (side && !layout().openTools[side].includes(id)) layout().toggleTool(side, id);
   },
 });
 
@@ -406,4 +410,31 @@ commands.register({
   run: ({ id, text }) => {
     if (useSessions.getState().ask(id, text)) layout().openTab({ id, kind: 'session' });
   },
+});
+
+const git = () => useGit.getState();
+
+commands.register({ id: 'git.push', params: z.undefined(), run: () => git().push() });
+commands.register({ id: 'git.pull', params: z.undefined(), run: () => git().pull() });
+commands.register({ id: 'git.fetch', params: z.undefined(), run: () => git().fetch() });
+
+/** The agent writes a starter `.gitignore` into the init form, outside any session (D-121). */
+commands.register({
+  id: 'git.writeGitignore',
+  params: z.undefined(),
+  run: () => git().writeGitignore(),
+});
+
+/** `git init` with the form's branch, `.gitignore` and first commit (D-120). */
+commands.register({
+  id: 'git.init',
+  params: z.object({ firstCommitMessage: z.string().min(1) }),
+  run: ({ firstCommitMessage }) => git().init(firstCommitMessage),
+});
+
+/** The whole git log as a tab in the center (D-123). */
+commands.register({
+  id: 'git.openHistory',
+  params: z.undefined(),
+  run: () => layout().openTab({ id: 'git-history', kind: 'history' }),
 });

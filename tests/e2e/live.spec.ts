@@ -444,3 +444,29 @@ test('writes a commit message from the staged diff', async () => {
   forgetLiveProject(folder);
   harness.cleanup();
 });
+
+test('the agent writes a starter .gitignore and leaves no session behind', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-no-git');
+  writeFileSync(path.join(folder, 'package.json'), '{ "name": "demo", "version": "1.0.0" }\n');
+  mkdirSync(path.join(folder, 'node_modules'));
+  writeFileSync(path.join(folder, 'node_modules', 'dep.js'), '\n');
+  writeFileSync(path.join(folder, 'index.js'), 'console.log(1);\n');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+
+  await page.getByRole('contentinfo').getByRole('button', { name: 'No git' }).click();
+  await page.getByRole('button', { name: 'Write .gitignore with the agent' }).click();
+  const field = page.getByRole('textbox', { name: '.gitignore' });
+  await expect(field).not.toHaveValue('', { timeout: 60_000 });
+  const text = await field.inputValue();
+  expect(text).not.toContain('```');
+  expect(text).toMatch(/node_modules/);
+  // A one-shot question: the CLI keeps no session for this folder.
+  const encoded = folder.replace(/[^a-zA-Z0-9]/g, '-');
+  expect(existsSync(path.join(homedir(), '.claude/projects', encoded))).toBe(false);
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});

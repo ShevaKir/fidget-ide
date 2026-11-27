@@ -228,7 +228,14 @@ export function ChangesWindow() {
         </p>
       )}
       <div className={styles.scroll}>
-        {files === null && <p className={styles.note}>{t('changes.noGit')}</p>}
+        {files === null && (
+          <div className={styles.noGit}>
+            <p className={styles.note}>{t('changes.noGit')}</p>
+            <Button size="sm" onClick={() => commands.execute('toolWindow.show', { id: 'git' })}>
+              {t('changes.setUpGit')}
+            </Button>
+          </div>
+        )}
         {files && shown.length === 0 && <p className={styles.note}>{t('changes.none')}</p>}
         {staged.length > 0 && <Group side="staged" files={staged} activeTab={activeTab} />}
         {pending.length > 0 && <Group side="pending" files={pending} activeTab={activeTab} />}

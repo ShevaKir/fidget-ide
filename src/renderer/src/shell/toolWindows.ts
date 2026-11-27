@@ -11,6 +11,7 @@ import {
 import type { ComponentType } from 'react';
 import { ChangesWindow } from '../files/ChangesWindow';
 import { FilesWindow } from '../files/FilesWindow';
+import { GitWindow } from '../git/GitWindow';
 import { InspectorWindow } from '../inspector/InspectorWindow';
 import { useOverviewIndicator } from '../inspector/useOverviewSession';
 import { SessionsWindow } from '../session/SessionsWindow';
@@ -79,6 +80,12 @@ registerToolWindow({
   component: InspectorWindow,
   useIndicator: useOverviewIndicator,
 });
-registerToolWindow({ id: 'git', side: 'right', icon: GitBranch, version: '0.2' });
+registerToolWindow({
+  id: 'git',
+  side: 'right',
+  icon: GitBranch,
+  version: '0.2',
+  component: GitWindow,
+});
 registerToolWindow({ id: 'artifacts', side: 'right', icon: Package, version: '0.4' });
 registerToolWindow({ id: 'terminal', side: 'right', icon: SquareTerminal, version: '0.3' });
