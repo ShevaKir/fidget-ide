@@ -8,6 +8,7 @@ import { useTree, VIEW_TAB_PREFIX } from '../store/tree';
 import { commitPrompt } from '../files/commitPrompt';
 import { sideOf } from '../shell/placement';
 import { useGit } from '../store/git';
+import { TERMINAL_TAB_PREFIX, useTerminals } from '../store/terminals';
 import { CommandRegistry } from './registry';
 
 export const commands = new CommandRegistry();
@@ -63,6 +64,11 @@ commands.register({
   id: 'tab.close',
   params: z.object({ id: z.string() }),
   run: ({ id }) => {
+    // A terminal asks first if a program still runs in it, then its process ends (D-126).
+    if (id.startsWith(TERMINAL_TAB_PREFIX)) {
+      void useTerminals.getState().askClose(id);
+      return;
+    }
     layout().closeTab(id);
     if (id.startsWith(FILE_TAB_PREFIX))
       useFiles.getState().forget(id.slice(FILE_TAB_PREFIX.length));
@@ -437,4 +443,21 @@ commands.register({
   id: 'git.openHistory',
   params: z.undefined(),
   run: () => layout().openTab({ id: 'git-history', kind: 'history' }),
+});
+
+/** A shell in the project folder, in a new center tab (D-126). Also Ctrl+` from the menu. */
+commands.register({
+  id: 'terminal.new',
+  params: z.undefined(),
+  run: () => useTerminals.getState().open(),
+});
+
+/**
+ * Stops Fidget's own process of the session and resumes it in a terminal tab: two processes
+ * on one history spoil it (D-104, D-126).
+ */
+commands.register({
+  id: 'session.continueInTerminal',
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => useTerminals.getState().open(id),
 });

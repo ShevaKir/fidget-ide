@@ -5,7 +5,6 @@ import {
   GitCompare,
   MessageSquare,
   Package,
-  SquareTerminal,
   type LucideIcon,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -88,4 +87,3 @@ registerToolWindow({
   component: GitWindow,
 });
 registerToolWindow({ id: 'artifacts', side: 'right', icon: Package, version: '0.4' });
-registerToolWindow({ id: 'terminal', side: 'right', icon: SquareTerminal, version: '0.3' });

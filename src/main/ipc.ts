@@ -81,6 +81,14 @@ import {
 } from './projects/tree';
 import { findOpenscad, renderScad } from './projects/openscad';
 import { setWatched, watchGit } from './projects/watcher';
+import {
+  closeTerminal,
+  openTerminal,
+  resizeTerminal,
+  resumeCommand,
+  terminalBusy,
+  writeTerminal,
+} from './terminal/terminals';
 import { removeRecent } from './projects/recents';
 import { settings } from './settings';
 import {
@@ -111,6 +119,11 @@ const sessionConfigSchema = z.object({
 const filePathSchema = z.string().min(1).max(4096);
 const fileTextSchema = z.string().max(1_000_000);
 const memoryTextSchema = z.string().trim().min(1).max(10_000);
+const terminalIdSchema = z.uuid();
+const terminalSizeSchema = z.object({
+  cols: z.number().int().min(1).max(1000),
+  rows: z.number().int().min(1).max(1000),
+});
 const initOptionsSchema = z.object({
   branch: z.string().trim().min(1).max(250),
   gitignore: z.string().max(100_000),
@@ -322,6 +335,35 @@ export function registerIpc(): void {
     return generateCommitMessage(folder);
   });
   handle(IpcChannel.GetRepository, (event) => repositoryState(requireProject(event)));
+  handle(IpcChannel.OpenTerminal, async (event, size: unknown, resumeSessionId: unknown) => {
+    const folder = requireProject(event);
+    // A shell runs anything, as a session does: only in a trusted folder.
+    if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
+    const { cols, rows } = terminalSizeSchema.parse(size);
+    let command: string | undefined;
+    if (resumeSessionId !== undefined) {
+      const sessionId = sessionIdSchema.parse(resumeSessionId);
+      const install = await claudeProvider.detect();
+      if (!install) throw new Error('Claude Code is not installed');
+      // Two processes on one history spoil it (D-104): Fidget's own stops first.
+      closeSession(event.sender, sessionId);
+      command = resumeCommand(install.path, sessionId);
+    }
+    return openTerminal(event.sender, { cwd: folder, cols, rows, ...(command ? { command } : {}) });
+  });
+  listen(IpcChannel.WriteTerminal, (event, id: unknown, data: unknown) => {
+    writeTerminal(event.sender, terminalIdSchema.parse(id), z.string().max(1_000_000).parse(data));
+  });
+  listen(IpcChannel.ResizeTerminal, (event, id: unknown, size: unknown) => {
+    const { cols, rows } = terminalSizeSchema.parse(size);
+    resizeTerminal(event.sender, terminalIdSchema.parse(id), cols, rows);
+  });
+  listen(IpcChannel.CloseTerminal, (event, id: unknown) => {
+    closeTerminal(event.sender, terminalIdSchema.parse(id));
+  });
+  handle(IpcChannel.IsTerminalBusy, (event, id: unknown) =>
+    terminalBusy(event.sender, terminalIdSchema.parse(id)),
+  );
   handle(IpcChannel.GetLanguageStats, (event) => requestLanguageStats(requireProject(event)));
   handle(IpcChannel.GetGitHistory, (event, skip: unknown) =>
     history(requireProject(event), z.number().int().min(0).max(10_000_000).parse(skip)),

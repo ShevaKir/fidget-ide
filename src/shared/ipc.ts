@@ -24,6 +24,7 @@ import type {
 } from './files';
 import type { CommitSummary, InitDefaults, InitOptions, RepositoryState } from './git';
 import type { Language } from './i18n';
+import type { TerminalEvent, TerminalSize } from './terminal';
 import type { Layout, ToolPlacement } from './layout';
 
 export const IpcChannel = {
@@ -60,6 +61,13 @@ export const IpcChannel = {
   GetRepository: 'git:repository',
   GetGitHistory: 'git:history',
   GetLanguageStats: 'files:language-stats',
+  OpenTerminal: 'terminal:open',
+  WriteTerminal: 'terminal:write',
+  ResizeTerminal: 'terminal:resize',
+  CloseTerminal: 'terminal:close',
+  IsTerminalBusy: 'terminal:busy',
+  TerminalEvent: 'terminal:event',
+  MenuCommand: 'menu:command',
   GitPush: 'git:push',
   GitPull: 'git:pull',
   GitFetch: 'git:fetch',
@@ -100,6 +108,10 @@ export const IpcChannel = {
   SetToolPlacement: 'settings:set-tool-placement',
   ToolPlacementChanged: 'settings:tool-placement-changed',
 } as const;
+
+/** Commands the application menu may run in a project window. */
+export const menuCommands = ['terminal.new'] as const;
+export type MenuCommand = (typeof menuCommands)[number];
 
 export interface ProjectInfo {
   path: string;
@@ -248,6 +260,19 @@ export interface FidgetApi {
   getGitHistory(skip: number): Promise<CommitSummary[]>;
   /** Bytes per language for the status bar; counted in the background (0.2.8). */
   getLanguageStats(): Promise<LanguageStats>;
+  /**
+   * A shell in the project folder (0.3.1, D-126); returns the terminal's id. With a session
+   * id, Fidget's own process of that session stops and the shell runs `claude --resume`.
+   */
+  openTerminal(size: TerminalSize, resumeSessionId?: string): Promise<string>;
+  writeTerminal(id: string, data: string): void;
+  resizeTerminal(id: string, size: TerminalSize): void;
+  closeTerminal(id: string): void;
+  /** Something other than the shell runs in it, so closing would stop it. */
+  isTerminalBusy(id: string): Promise<boolean>;
+  onTerminalEvent(listener: (event: TerminalEvent) => void): () => void;
+  /** A menu item with a shortcut, such as "New terminal", asks for a command. */
+  onMenuCommand(listener: (command: MenuCommand) => void): () => void;
   /** Push, pull and fetch use the user's git credentials; errors carry git's own words. */
   gitPush(): Promise<void>;
   gitPull(): Promise<void>;

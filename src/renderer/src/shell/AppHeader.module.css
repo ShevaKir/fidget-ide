@@ -6,6 +6,12 @@
   padding: 8px 16px;
 }
 
+/* New terminal and new session sit together. */
+.create {
+  display: flex;
+  gap: 8px;
+}
+
 .logo {
   color: var(--accent);
 }

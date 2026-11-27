@@ -44,3 +44,24 @@
 .empty p {
   margin: 0;
 }
+
+.error {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0 8px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--status-error-border);
+  border-radius: var(--radius);
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
+  font-size: var(--text-sm);
+}
+
+.dismiss {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+}

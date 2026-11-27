@@ -470,3 +470,41 @@ test('the agent writes a starter .gitignore and leaves no session behind', async
   forgetLiveProject(folder);
   harness.cleanup();
 });
+
+test('continues a real session in a terminal tab and blocks sending here', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-terminal');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill('What is six times seven? Reply with digits only.');
+  await prompt.press('Enter');
+  await expect(page.getByRole('log').getByText('42').last()).toBeVisible({ timeout: 90_000 });
+
+  // Available once the turn ends: the CLI has saved what the terminal resumes.
+  const continueButton = page.getByRole('button', { name: 'Continue in terminal' });
+  await expect(continueButton).toBeEnabled({ timeout: 30_000 });
+  await continueButton.click();
+  const screen = page.locator('iframe[title="Terminal"]').contentFrame().locator('.xterm-rows');
+  await expect(screen).toContainText('--resume');
+  // A new folder: the interactive CLI may ask to trust it first, with "No, exit" selected.
+  const trust = screen.getByText('Yes, I trust this folder');
+  await expect(trust.or(screen.getByText('/effort'))).toBeVisible({ timeout: 30_000 });
+  if (await trust.isVisible()) {
+    await page.locator('iframe[title="Terminal"]').contentFrame().locator('.xterm').click();
+    // The prompt shows a moment before it reads keys.
+    await page.waitForTimeout(1000);
+    await page.keyboard.press('ArrowDown');
+    await expect(screen).toContainText('❯ Yes, I trust this folder');
+    await page.keyboard.press('Enter');
+  }
+  // The CLI in the terminal registers the session; this tab now refuses to send (D-104).
+  await page.getByRole('tab').first().click();
+  await expect(page.getByText('This session is open in a terminal')).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});

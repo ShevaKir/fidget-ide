@@ -82,7 +82,6 @@
     "new": "Нова сесія",
     "noTabs": "Немає відкритих сесій.",
     "continueInTerminal": "Продовжити в терміналі",
-    "commandCopied": "Команду скопійовано",
     "historyCount": "Історія · {count}",
     "rename": "Перейменувати сесію",
     "nameLabel": "Назва сесії",
@@ -129,7 +128,8 @@
     },
     "startedOver": "Почато заново після",
     "previous": "попередньої сесії",
-    "quotedTitle": "«{title}»"
+    "quotedTitle": "«{title}»",
+    "continueAfterTurn": "Стане доступно, коли агент закінчить хід"
   },
   "inspector": {
     "context": "Контекст",
@@ -339,7 +339,8 @@
   "menu": {
     "file": "Файл",
     "openFolder": "Відкрити папку…",
-    "closeWindow": "Закрити вікно"
+    "closeWindow": "Закрити вікно",
+    "newTerminal": "Новий термінал"
   },
   "editor": {
     "save": "Зберегти",
@@ -577,5 +578,13 @@
     "language": "Мова",
     "share": "Частка",
     "files": "Файли"
+  },
+  "terminal": {
+    "title": "Термінал",
+    "closeTitle": "Закрити термінал?",
+    "closeBody": "У ньому ще працює {program}, його буде зупинено.",
+    "closeConfirm": "Закрити й зупинити",
+    "new": "Новий термінал",
+    "newHint": "Shell у папці проєкту (Ctrl+`)"
   }
 }

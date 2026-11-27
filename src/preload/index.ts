@@ -2,7 +2,14 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { Language } from '../shared/i18n';
 import type { FilesChangedEvent } from '../shared/files';
 import type { ToolPlacement } from '../shared/layout';
-import { IpcChannel, type AgentState, type FidgetApi, type SessionEvent } from '../shared/ipc';
+import type { TerminalEvent } from '../shared/terminal';
+import {
+  IpcChannel,
+  type AgentState,
+  type FidgetApi,
+  type MenuCommand,
+  type SessionEvent,
+} from '../shared/ipc';
 
 const api: FidgetApi = {
   getContext: () => ipcRenderer.invoke(IpcChannel.GetContext),
@@ -58,6 +65,22 @@ const api: FidgetApi = {
   getRepository: () => ipcRenderer.invoke(IpcChannel.GetRepository),
   getGitHistory: (skip) => ipcRenderer.invoke(IpcChannel.GetGitHistory, skip),
   getLanguageStats: () => ipcRenderer.invoke(IpcChannel.GetLanguageStats),
+  openTerminal: (size, resumeSessionId) =>
+    ipcRenderer.invoke(IpcChannel.OpenTerminal, size, resumeSessionId),
+  writeTerminal: (id, data) => ipcRenderer.send(IpcChannel.WriteTerminal, id, data),
+  resizeTerminal: (id, size) => ipcRenderer.send(IpcChannel.ResizeTerminal, id, size),
+  closeTerminal: (id) => ipcRenderer.send(IpcChannel.CloseTerminal, id),
+  isTerminalBusy: (id) => ipcRenderer.invoke(IpcChannel.IsTerminalBusy, id),
+  onTerminalEvent: (listener) => {
+    const handler = (_event: unknown, change: TerminalEvent) => listener(change);
+    ipcRenderer.on(IpcChannel.TerminalEvent, handler);
+    return () => ipcRenderer.off(IpcChannel.TerminalEvent, handler);
+  },
+  onMenuCommand: (listener) => {
+    const handler = (_event: unknown, command: MenuCommand) => listener(command);
+    ipcRenderer.on(IpcChannel.MenuCommand, handler);
+    return () => ipcRenderer.off(IpcChannel.MenuCommand, handler);
+  },
   gitPush: () => ipcRenderer.invoke(IpcChannel.GitPush),
   gitPull: () => ipcRenderer.invoke(IpcChannel.GitPull),
   gitFetch: () => ipcRenderer.invoke(IpcChannel.GitFetch),

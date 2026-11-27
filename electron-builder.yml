@@ -5,6 +5,9 @@ directories:
 files:
   - out/**
   - package.json
+# node-pty loads its native module and runs spawn-helper from a real folder, not the asar.
+asarUnpack:
+  - node_modules/node-pty/**
 mac:
   category: public.app-category.developer-tools
   # Unsigned local build; signing is stage 1.0.4.

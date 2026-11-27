@@ -575,24 +575,6 @@ test.describe('several sessions', () => {
     await expect(tabs(page).filter({ hasText: 'new name' })).toBeVisible();
     await app.close();
   });
-
-  test('copies the resume command', async () => {
-    const folder = harness.folder('a');
-    const app = await launch(harness);
-    const page = await openTrusted(app, await app.firstWindow(), folder);
-    await send(page, 'ping');
-    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
-
-    await page.getByRole('button', { name: 'Continue in terminal' }).click();
-    await expect(page.getByRole('button', { name: 'Command copied' })).toBeVisible();
-
-    const spawn = claudeLog(harness).find((entry) => entry['event'] === 'spawn');
-    const args = spawn?.['args'] as string[];
-    const id = args[args.indexOf('--session-id') + 1];
-    const copied = await app.evaluate(({ clipboard }) => clipboard.readText());
-    expect(copied).toBe(`cd ${JSON.stringify(folder)} && claude --resume ${id}`);
-    await app.close();
-  });
 });
 
 test.describe('history', () => {

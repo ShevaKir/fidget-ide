@@ -82,7 +82,6 @@
     "new": "New session",
     "noTabs": "No open sessions.",
     "continueInTerminal": "Continue in terminal",
-    "commandCopied": "Command copied",
     "historyCount": "History · {count}",
     "rename": "Rename session",
     "nameLabel": "Session name",
@@ -129,7 +128,8 @@
     },
     "startedOver": "Started over after",
     "previous": "the previous session",
-    "quotedTitle": "“{title}”"
+    "quotedTitle": "“{title}”",
+    "continueAfterTurn": "Available once the agent finishes its turn"
   },
   "inspector": {
     "context": "Context",
@@ -339,7 +339,8 @@
   "menu": {
     "file": "File",
     "openFolder": "Open Folder…",
-    "closeWindow": "Close Window"
+    "closeWindow": "Close Window",
+    "newTerminal": "New Terminal"
   },
   "editor": {
     "save": "Save",
@@ -577,5 +578,13 @@
     "language": "Language",
     "share": "Share",
     "files": "Files"
+  },
+  "terminal": {
+    "title": "Terminal",
+    "closeTitle": "Close the terminal?",
+    "closeBody": "{program} is still running in it and will be stopped.",
+    "closeConfirm": "Close and stop",
+    "new": "New terminal",
+    "newHint": "A shell in the project folder (Ctrl+`)"
   }
 }

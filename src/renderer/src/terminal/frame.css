@@ -1,0 +1,17 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg-app);
+  overflow: hidden;
+}
+
+#terminal {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 8px 0 0 12px;
+}
+
+.xterm .xterm-viewport {
+  background: var(--bg-app) !important;
+}

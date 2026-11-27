@@ -1,9 +1,11 @@
-import { Columns2, GitCompare, History, Pencil, Terminal } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Columns2, GitCompare, History, Pencil, SquareTerminal, Terminal } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands, FILE_TAB_PREFIX } from '../commands';
 import { FileEditor } from '../editor/FileEditor';
 import { HistoryView } from '../git/HistoryView';
+import { TerminalView } from '../terminal/TerminalView';
+import { TERMINAL_TAB_PREFIX, useTerminals, type TerminalInfo } from '../store/terminals';
 import { FileIcon } from '../files/FileIcon';
 import { FileChangesView } from '../files/FileChangesView';
 import { FileView } from '../files/FileView';
@@ -17,8 +19,6 @@ import { useSessions, type Session } from '../store/session';
 import type { ChangedFile } from '../../../shared/files';
 import { Button, Tabs, type TabItem } from '../ui';
 import styles from './CenterArea.module.css';
-
-const COPIED_NOTICE_MS = 2000;
 
 const UiKit = import.meta.env.DEV
   ? lazy(() => import('../dev/UiKit').then((module) => ({ default: module.UiKit })))
@@ -40,6 +40,8 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
     return <FileChangesView key={tab.id} path={tab.id.slice(CHANGES_TAB_PREFIX.length)} />;
   }
   if (tab?.kind === 'history') return <HistoryView />;
+  // Terminals are drawn apart from the active tab: they stay mounted while hidden.
+  if (tab?.kind === 'terminal') return null;
   if (tab?.kind === 'file') {
     const path = tab.id.slice(FILE_TAB_PREFIX.length);
     return <FileEditor key={tab.id} path={path} />;
@@ -65,6 +67,23 @@ function fileTabItem(tab: CenterTab, dirty: boolean): TabItem {
     title: path,
     closable: true,
     tone: 'memory',
+  };
+}
+
+/** A shell; the tab names the program that runs in it now. */
+function terminalTabItem(
+  tab: CenterTab,
+  terminals: Record<string, TerminalInfo>,
+  fallback: string,
+): TabItem {
+  const info = terminals[tab.id.slice(TERMINAL_TAB_PREFIX.length)];
+  return {
+    id: tab.id,
+    label: info?.title || fallback,
+    ariaLabel: `${fallback}: ${info?.title || fallback}`,
+    icon: <SquareTerminal size={12} aria-hidden />,
+    closable: true,
+    tone: 'neutral',
   };
 }
 
@@ -134,24 +153,19 @@ function tabItem(
   };
 }
 
-function ContinueInTerminal({ sessionId }: { sessionId: string }) {
+/** Hands the session to `claude --resume` in a terminal tab (D-126). */
+function ContinueInTerminal({ sessionId, disabled }: { sessionId: string; disabled: boolean }) {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
   return (
     <Button
       variant="ghost"
       size="sm"
-      onClick={() => void window.fidget.copyResumeCommand(sessionId).then(() => setCopied(true))}
+      disabled={disabled}
+      title={disabled ? t('session.continueAfterTurn') : undefined}
+      onClick={() => commands.execute('session.continueInTerminal', { id: sessionId })}
     >
       <Terminal size={12} aria-hidden />
-      {copied ? t('session.commandCopied') : t('session.continueInTerminal')}
+      {t('session.continueInTerminal')}
     </Button>
   );
 }
@@ -166,12 +180,16 @@ export function CenterArea() {
   const previewTabId = useLayout((state) => state.previewTabId);
   const changedFiles = useChanges((state) => state.files);
   const diffShown = useTree((state) => state.diffShown);
+  const terminals = useTerminals((state) => state.terminals);
+  const terminalError = useTerminals((state) => state.error);
   const active = tabs.find((tab) => tab.id === activeTabId);
   // Resuming in a terminal next to the one already running would start a second process.
   const showContinue =
     active?.kind === 'session' &&
     (sessions[active.id]?.items.length ?? 0) > 0 &&
     !external[active.id];
+  // Moving mid-turn would stop the agent, maybe before the CLI saved anything to resume.
+  const turnActive = active ? (sessions[active.id]?.turnActive ?? false) : false;
 
   return (
     <main className={styles.center}>
@@ -194,30 +212,53 @@ export function CenterArea() {
                     )
                   : tab.kind === 'file'
                     ? fileTabItem(tab, isDirty(drafts[tab.id.slice(FILE_TAB_PREFIX.length)]))
-                    : tab.kind === 'history'
-                      ? {
-                          id: tab.id,
-                          label: t('git.history.tab'),
-                          icon: <History size={12} aria-hidden />,
-                          closable: true,
-                          tone: 'neutral',
-                        }
-                      : tabItem(
-                          tab,
-                          sessions[tab.id],
-                          external[tab.id],
-                          t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
-                        ),
+                    : tab.kind === 'terminal'
+                      ? terminalTabItem(tab, terminals, t('terminal.title'))
+                      : tab.kind === 'history'
+                        ? {
+                            id: tab.id,
+                            label: t('git.history.tab'),
+                            icon: <History size={12} aria-hidden />,
+                            closable: true,
+                            tone: 'neutral',
+                          }
+                        : tabItem(
+                            tab,
+                            sessions[tab.id],
+                            external[tab.id],
+                            t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
+                          ),
             )}
             onSelect={(id) => commands.execute('tab.activate', { id })}
             onClose={(id) => commands.execute('tab.close', { id })}
             onPin={(id) => commands.execute('tab.pin', { id })}
           />
-          {showContinue && <ContinueInTerminal sessionId={active.id} />}
+          {showContinue && <ContinueInTerminal sessionId={active.id} disabled={turnActive} />}
         </div>
+      )}
+      {terminalError && (
+        <p className={styles.error} role="alert">
+          {terminalError}
+          <button
+            type="button"
+            className={styles.dismiss}
+            onClick={() => useTerminals.getState().clearError()}
+          >
+            {t('common.close')}
+          </button>
+        </p>
       )}
       <div className={styles.content}>
         <TabContent tab={active} />
+        {tabs
+          .filter((tab) => tab.kind === 'terminal')
+          .map((tab) => (
+            <TerminalView
+              key={tab.id}
+              id={tab.id.slice(TERMINAL_TAB_PREFIX.length)}
+              active={tab.id === activeTabId}
+            />
+          ))}
       </div>
     </main>
   );

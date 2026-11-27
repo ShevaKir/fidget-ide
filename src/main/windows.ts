@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseLayout } from '../shared/layout';
 import type { ProjectInfo } from '../shared/ipc';
 import { stopSessionsOf } from './agent/sessions';
+import { closeTerminalsOf } from './terminal/terminals';
 import { touchRecent } from './projects/recents';
 import { settings } from './settings';
 
@@ -85,7 +86,10 @@ export async function openProject(folder: string): Promise<void> {
     });
     projectWindows.set(resolved, window);
     const { webContents } = window;
-    webContents.once('destroyed', () => stopSessionsOf(webContents));
+    webContents.once('destroyed', () => {
+      stopSessionsOf(webContents);
+      closeTerminalsOf(webContents);
+    });
     window.on('closed', () => {
       projectWindows.delete(resolved);
       if (!quitting && allWindows().length === 0) openLauncher();
