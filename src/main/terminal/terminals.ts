@@ -5,6 +5,7 @@ import * as pty from 'node-pty';
 import treeKill from 'tree-kill';
 import { IpcChannel } from '../../shared/ipc';
 import type { TerminalEvent } from '../../shared/terminal';
+import { settings } from '../settings';
 
 /**
  * Terminals in center tabs (0.3.1, D-126): the user's shell in the project folder, one
@@ -51,13 +52,29 @@ interface Terminal {
 
 const terminals = new Map<string, Terminal>();
 
-/** The user's shell; tests may set their own outside the packaged app. */
-function userShell(): { file: string; args: string[] } {
-  const override = process.env['FIDGET_SHELL'];
-  if (override && !app.isPackaged) return { file: override, args: [] };
+/** The shell when the setting is empty. */
+function defaultShell(): { file: string; args: string[] } {
   if (process.platform === 'win32') return { file: 'powershell.exe', args: ['-NoLogo'] };
   // A login shell reads the same profile as the user's own terminal app.
   return { file: process.env['SHELL'] || '/bin/sh', args: ['-l'] };
+}
+
+export function defaultShellLabel(): string {
+  const { file, args } = defaultShell();
+  return [file, ...args].join(' ');
+}
+
+/**
+ * The shell from the settings, or the user's own; tests may set theirs outside the packaged app.
+ * A chosen program is one name or path, so paths with spaces work; Unix shells start as login
+ * shells, as the default one does.
+ */
+function userShell(): { file: string; args: string[] } {
+  const override = process.env['FIDGET_SHELL'];
+  if (override && !app.isPackaged) return { file: override, args: [] };
+  const chosen = settings.getAppSettings().terminalShell;
+  if (!chosen) return defaultShell();
+  return { file: chosen, args: process.platform === 'win32' ? [] : ['-l'] };
 }
 
 function send(contents: WebContents, event: TerminalEvent): void {
@@ -110,7 +127,8 @@ export function openTerminal(contents: WebContents, options: OpenOptions): strin
     child,
     shell,
     pending: '',
-    title: shell,
+    // Empty, so the first poll always names the program, even when it is the shell itself.
+    title: '',
     titlePoll: setInterval(() => {
       const title = titleOf(terminal);
       if (title === terminal.title) return;

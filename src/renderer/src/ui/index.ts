@@ -11,6 +11,6 @@ export { StatusDot, type Status } from './StatusDot';
 export { Tabs, type TabItem, type TabTone } from './Tabs';
 export { TabToolbar } from './TabToolbar';
 export { ToolButton, ToolCapsule } from './ToolButton';
-export { Tooltip, TooltipProvider } from './Tooltip';
+export { HintsProvider, Tooltip } from './Tooltip';
 export { Switch } from './Switch';
 export { Loading } from './Loading';

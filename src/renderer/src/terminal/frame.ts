@@ -65,7 +65,10 @@ window.addEventListener('message', (event: MessageEvent<TerminalRequest>) => {
   const message = event.data;
   if (message?.type === 'data') terminal.write(message.data);
   else if (message?.type === 'focus') terminal.focus();
-  else if (message?.type === 'exit') {
+  else if (message?.type === 'font' && message.size !== terminal.options.fontSize) {
+    terminal.options.fontSize = message.size;
+    refit();
+  } else if (message?.type === 'exit') {
     terminal.write(`\r\n\x1b[2m[${message.code}]\x1b[0m\r\n`);
   }
 });

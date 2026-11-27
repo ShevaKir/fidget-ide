@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DEFAULT_TERMINAL_FONT_SIZE } from '../../../shared/app-settings';
 import type { TerminalReply, TerminalRequest } from '../../../shared/terminal';
+import { useAppSettings } from '../store/appSettings';
 import { attachTerminal } from '../store/terminals';
 import styles from './TerminalView.module.css';
 
@@ -13,6 +15,9 @@ export function TerminalView({ id, active }: { id: string; active: boolean }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const queue = useRef<TerminalRequest[]>([]);
+  const fontSize = useAppSettings(
+    (state) => state.value?.terminalFontSize ?? DEFAULT_TERMINAL_FONT_SIZE,
+  );
 
   useEffect(() => {
     const post = (request: TerminalRequest) => {
@@ -45,6 +50,12 @@ export function TerminalView({ id, active }: { id: string; active: boolean }) {
       detach();
     };
   }, [id]);
+
+  useEffect(() => {
+    const request: TerminalRequest = { type: 'font', size: fontSize };
+    if (ready.current) frameRef.current?.contentWindow?.postMessage(request, '*');
+    else queue.current.push(request);
+  }, [fontSize]);
 
   // The shown tab takes the keyboard, so typing goes straight to the shell.
   useEffect(() => {

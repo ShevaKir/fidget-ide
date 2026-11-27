@@ -2,7 +2,6 @@ import { GitBranch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { limitWarning } from '../../../shared/agent/limits';
-import { languages } from '../../../shared/i18n';
 import type { ClaudeInstall } from '../../../shared/ipc';
 import { commands } from '../commands';
 import { useGit } from '../store/git';
@@ -55,14 +54,12 @@ interface StatusBarProps {
 }
 
 export function StatusBar({ inProject = false }: StatusBarProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [claude, setClaude] = useState<ClaudeInstall | null | undefined>(undefined);
 
   useEffect(() => {
     void window.fidget.getClaude().then(setClaude);
   }, []);
-
-  const language = i18n.language;
 
   return (
     <footer className={styles.bar}>
@@ -87,19 +84,6 @@ export function StatusBar({ inProject = false }: StatusBarProps) {
             : t('statusBar.claudeUnknownVersion')}
         </span>
       )}
-      <span role="group" aria-label={t('common.language')} className={styles.languages}>
-        {languages.map((item) => (
-          <button
-            key={item}
-            type="button"
-            className={styles.link}
-            aria-pressed={language === item}
-            onClick={() => commands.execute('language.set', { language: item })}
-          >
-            {item.toUpperCase()}
-          </button>
-        ))}
-      </span>
     </footer>
   );
 }

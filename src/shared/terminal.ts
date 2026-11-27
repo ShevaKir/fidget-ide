@@ -13,7 +13,11 @@ export interface TerminalSize {
 
 /** Messages between a terminal tab and its frame, where xterm.js runs. */
 export type TerminalRequest =
-  { type: 'data'; data: string } | { type: 'exit'; code: number } | { type: 'focus' };
+  | { type: 'data'; data: string }
+  | { type: 'exit'; code: number }
+  | { type: 'focus' }
+  /** From the settings; open terminals follow at once. */
+  | { type: 'font'; size: number };
 
 export type TerminalReply =
   | ({ type: 'ready' } & TerminalSize)

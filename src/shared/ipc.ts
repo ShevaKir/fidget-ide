@@ -8,6 +8,7 @@ import type {
   RequestResponse,
 } from './agent/events';
 import type { DailySpend } from './agent/spend';
+import type { AppSettings } from './app-settings';
 import type { Transcript } from './agent/transcript';
 import type {
   BinaryContent,
@@ -110,6 +111,10 @@ export const IpcChannel = {
   ToolPlacementChanged: 'settings:tool-placement-changed',
   /** Main asks a project window to show a session: a notification or the tray was clicked. */
   FocusSession: 'session:focus',
+  GetAppSettings: 'settings:get-app',
+  SetAppSettings: 'settings:set-app',
+  AppSettingsChanged: 'settings:app-changed',
+  GetDefaultShell: 'settings:get-default-shell',
 } as const;
 
 /** Commands the application menu may run in a project window. */
@@ -316,4 +321,10 @@ export interface FidgetApi {
   setToolPlacement(placement: ToolPlacement): void;
   onToolPlacementChanged(listener: (placement: ToolPlacement) => void): () => void;
   onFocusSession(listener: (sessionId: string) => void): () => void;
+  getAppSettings(): Promise<AppSettings>;
+  /** Saves and applies at once; every window gets the new values. */
+  setAppSettings(value: AppSettings): Promise<void>;
+  onAppSettingsChanged(listener: (value: AppSettings) => void): () => void;
+  /** The shell a terminal starts when the setting is empty, such as `/bin/zsh -l`. */
+  getDefaultShell(): Promise<string>;
 }

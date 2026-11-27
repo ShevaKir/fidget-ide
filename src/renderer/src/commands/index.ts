@@ -230,6 +230,12 @@ commands.register({
 });
 
 commands.register({
+  id: 'settings.open',
+  params: z.undefined(),
+  run: () => layout().openTab({ id: SETTINGS_TAB_ID, kind: 'settings' }),
+});
+
+commands.register({
   id: 'language.set',
   params: z.object({ language: z.enum(languages) }),
   run: ({ language }) => void window.fidget.setLanguage(language),
@@ -239,6 +245,9 @@ commands.register({
 
 const projectPath = z.object({ path: z.string() });
 const tree = () => useTree.getState();
+
+/** One settings tab per window. */
+export const SETTINGS_TAB_ID = 'settings';
 
 /** A plain `@path`, the same text the prompt's own completion inserts. */
 export function fileMention(path: string): string {

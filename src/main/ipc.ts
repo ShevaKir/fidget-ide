@@ -43,6 +43,7 @@ import {
   writeAgentFile,
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
+import { appSettingsSchema } from '../shared/app-settings';
 import { applyMenu } from './menu';
 import { attention } from './notifications/attention';
 import {
@@ -89,6 +90,7 @@ import {
   resumeCommand,
   terminalBusy,
   writeTerminal,
+  defaultShellLabel,
 } from './terminal/terminals';
 import { removeRecent } from './projects/recents';
 import { settings } from './settings';
@@ -457,6 +459,17 @@ export function registerIpc(): void {
       if (window.webContents !== event.sender) {
         window.webContents.send(IpcChannel.ToolPlacementChanged, placement);
       }
+    }
+  });
+  handle(IpcChannel.GetAppSettings, () => settings.getAppSettings());
+  handle(IpcChannel.GetDefaultShell, () => defaultShellLabel());
+  handle(IpcChannel.SetAppSettings, (_event, value: unknown) => {
+    const next = appSettingsSchema.parse(value);
+    settings.setAppSettings(next);
+    attention.settingsChanged();
+    for (const window of allWindows()) {
+      window.webContents.setZoomFactor(next.zoom);
+      window.webContents.send(IpcChannel.AppSettingsChanged, next);
     }
   });
   handle(IpcChannel.SetLanguage, async (_event, value: unknown) => {

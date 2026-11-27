@@ -1,4 +1,10 @@
 import Store from 'electron-store';
+import {
+  appSettingsSchema,
+  defaultAppSettings,
+  parseOr,
+  type AppSettings,
+} from '../shared/app-settings';
 import type { Language } from '../shared/i18n';
 import type { AgentState } from '../shared/ipc';
 import { parseNotificationSettings, type NotificationSettings } from '../shared/notifications';
@@ -19,6 +25,10 @@ interface Settings {
   /** One for the whole app: windows stay where the user put them in every project. */
   toolPlacement?: ToolPlacement;
   notifications?: NotificationSettings;
+  zoom?: unknown;
+  hintDelay?: unknown;
+  terminalFontSize?: unknown;
+  terminalShell?: unknown;
 }
 
 // Project keys are file paths, which may contain dots.
@@ -39,7 +49,32 @@ export const settings = {
   setToolPlacement: (placement: ToolPlacement) => store.set('toolPlacement', placement),
   getNotifications: (): NotificationSettings =>
     parseNotificationSettings(store.get('notifications')),
-  setNotifications: (value: NotificationSettings) => store.set('notifications', value),
+  /** Each value falls back to its default on its own, so one broken field resets only itself. */
+  getAppSettings: (): AppSettings => {
+    const shape = appSettingsSchema.shape;
+    return {
+      zoom: parseOr(shape.zoom, store.get('zoom'), defaultAppSettings.zoom),
+      hintDelay: parseOr(shape.hintDelay, store.get('hintDelay'), defaultAppSettings.hintDelay),
+      notifications: parseNotificationSettings(store.get('notifications')),
+      terminalFontSize: parseOr(
+        shape.terminalFontSize,
+        store.get('terminalFontSize'),
+        defaultAppSettings.terminalFontSize,
+      ),
+      terminalShell: parseOr(
+        shape.terminalShell,
+        store.get('terminalShell'),
+        defaultAppSettings.terminalShell,
+      ),
+    };
+  },
+  setAppSettings: (value: AppSettings) => {
+    store.set('zoom', value.zoom);
+    store.set('hintDelay', value.hintDelay);
+    store.set('notifications', value.notifications);
+    store.set('terminalFontSize', value.terminalFontSize);
+    store.set('terminalShell', value.terminalShell);
+  },
   getRecents: () => store.get('recents'),
   setRecents: (recents: RecentEntry[]) => store.set('recents', recents),
   getAgentState: (): AgentState | undefined => {

@@ -12,11 +12,6 @@
   flex: 1;
 }
 
-.languages {
-  display: flex;
-  gap: 6px;
-}
-
 .link {
   padding: 0;
   border: none;
@@ -25,10 +20,6 @@
 }
 
 .link:hover {
-  color: var(--text-primary);
-}
-
-.link[aria-pressed='true'] {
   color: var(--text-primary);
 }
 

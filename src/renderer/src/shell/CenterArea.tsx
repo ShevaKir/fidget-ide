@@ -1,9 +1,17 @@
-import { Columns2, GitCompare, History, Pencil, SquareTerminal } from 'lucide-react';
+import {
+  Columns2,
+  GitCompare,
+  History,
+  Pencil,
+  SlidersHorizontal,
+  SquareTerminal,
+} from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands, FILE_TAB_PREFIX } from '../commands';
 import { FileEditor } from '../editor/FileEditor';
 import { HistoryView } from '../git/HistoryView';
+import { SettingsView } from '../settings/SettingsView';
 import { TerminalView } from '../terminal/TerminalView';
 import { TERMINAL_TAB_PREFIX, useTerminals, type TerminalInfo } from '../store/terminals';
 import { FileIcon } from '../files/FileIcon';
@@ -40,6 +48,7 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
     return <FileChangesView key={tab.id} path={tab.id.slice(CHANGES_TAB_PREFIX.length)} />;
   }
   if (tab?.kind === 'history') return <HistoryView />;
+  if (tab?.kind === 'settings') return <SettingsView />;
   // Terminals are drawn apart from the active tab: they stay mounted while hidden.
   if (tab?.kind === 'terminal') return null;
   if (tab?.kind === 'file') {
@@ -198,12 +207,20 @@ export function CenterArea() {
                             closable: true,
                             tone: 'neutral',
                           }
-                        : tabItem(
-                            tab,
-                            sessions[tab.id],
-                            external[tab.id],
-                            t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
-                          ),
+                        : tab.kind === 'settings'
+                          ? {
+                              id: tab.id,
+                              label: t('settings.title'),
+                              icon: <SlidersHorizontal size={12} aria-hidden />,
+                              closable: true,
+                              tone: 'neutral',
+                            }
+                          : tabItem(
+                              tab,
+                              sessions[tab.id],
+                              external[tab.id],
+                              t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
+                            ),
             )}
             onSelect={(id) => commands.execute('tab.activate', { id })}
             onClose={(id) => commands.execute('tab.close', { id })}

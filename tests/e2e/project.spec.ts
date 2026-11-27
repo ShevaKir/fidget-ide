@@ -135,7 +135,11 @@ test('switches language everywhere and keeps it after a restart', async () => {
     page.evaluate(() => window.fidget.openFolderDialog()),
   ]);
 
-  await page.getByRole('button', { name: 'UK' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page
+    .getByRole('radiogroup', { name: 'Language' })
+    .getByRole('radio', { name: 'Українська' })
+    .click();
   await expect(tool(page, 'Файли')).toBeVisible();
   await expect(other.getByText('Довіряєш цій папці?')).toBeVisible();
   await app.close();

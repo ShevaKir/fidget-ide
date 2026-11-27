@@ -5,9 +5,19 @@ const centerTab = z.object({
   /**
    * `file` edits an agent file (D-083); `view` shows a project file read-only (D-105);
    * `changes` reviews the agent's edits of one file (D-113); `history` is the git log (D-123);
-   * `terminal` is a shell, never restored after a restart (D-126).
+   * `terminal` is a shell, never restored after a restart (D-126); `settings` is the app's settings (D-133).
    */
-  kind: z.enum(['welcome', 'session', 'kit', 'file', 'view', 'changes', 'history', 'terminal']),
+  kind: z.enum([
+    'welcome',
+    'session',
+    'kit',
+    'file',
+    'view',
+    'changes',
+    'history',
+    'terminal',
+    'settings',
+  ]),
 });
 
 export const layoutSchema = z.object({

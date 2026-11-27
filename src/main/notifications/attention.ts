@@ -144,6 +144,11 @@ export const attention = {
     updateBadge();
   },
 
+  /** The tray badge follows its switch at once. */
+  settingsChanged(): void {
+    updateBadge();
+  },
+
   sessionStarted(owner: WebContents, sessionId: string): void {
     owners.set(sessionId, owner);
   },

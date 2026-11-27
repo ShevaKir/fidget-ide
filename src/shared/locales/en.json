@@ -304,7 +304,7 @@
       "kit": "UI kit"
     },
     "settings": "Settings",
-    "settingsGroup": "Claude Code settings",
+    "settingsGroup": "Fidget IDE settings",
     "openAlongside": "{key}+click to open alongside",
     "moveTool": {
       "up": "Move up",
@@ -338,6 +338,33 @@
     "body": "Claude Code will run the hooks, MCP servers and settings stored in this folder. Open it only if you trust the people who made it.",
     "accept": "Trust and open",
     "decline": "Don’t open"
+  },
+  "settings": {
+    "title": "Settings",
+    "general": "General",
+    "zoom": "Interface scale",
+    "languageName": {
+      "en": "English",
+      "uk": "Українська"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "permission": "A session waits for permission or an answer",
+      "finished": "The agent finished",
+      "error": "A session stopped with an error",
+      "sound": "Sound",
+      "trayBadge": "Number of waiting requests on the app icon",
+      "onlyUnfocused": "Only when the window is not in focus"
+    },
+    "hints": "Hints",
+    "hintsOff": "Off",
+    "seconds": "{count} s",
+    "terminal": {
+      "title": "Terminal",
+      "fontSize": "Font size",
+      "shell": "Shell",
+      "shellHint": "For new terminals. Empty: your own shell."
+    }
   },
   "notification": {
     "permission": "Waiting for permission: {tool}",

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { AppSettings } from '../shared/app-settings';
 import type { Language } from '../shared/i18n';
 import type { FilesChangedEvent } from '../shared/files';
 import type { ToolPlacement } from '../shared/layout';
@@ -129,6 +130,14 @@ const api: FidgetApi = {
     const handler = (_event: unknown, sessionId: string) => listener(sessionId);
     ipcRenderer.on(IpcChannel.FocusSession, handler);
     return () => ipcRenderer.off(IpcChannel.FocusSession, handler);
+  },
+  getAppSettings: () => ipcRenderer.invoke(IpcChannel.GetAppSettings),
+  getDefaultShell: () => ipcRenderer.invoke(IpcChannel.GetDefaultShell),
+  setAppSettings: (value) => ipcRenderer.invoke(IpcChannel.SetAppSettings, value),
+  onAppSettingsChanged: (listener) => {
+    const handler = (_event: unknown, value: AppSettings) => listener(value);
+    ipcRenderer.on(IpcChannel.AppSettingsChanged, handler);
+    return () => ipcRenderer.off(IpcChannel.AppSettingsChanged, handler);
   },
 };
 

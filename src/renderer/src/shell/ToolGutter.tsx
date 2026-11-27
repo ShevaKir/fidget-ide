@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { commands } from '../commands';
+import { commands, SETTINGS_TAB_ID } from '../commands';
 import { useLayout, type ToolSide } from '../store/layout';
 import { ContextMenu, ContextMenuItem, ToolButton, ToolCapsule, Tooltip } from '../ui';
 import styles from './ToolGutter.module.css';
@@ -93,6 +93,7 @@ function GutterButton({
 export function ToolGutter({ side }: { side: ToolSide }) {
   const { t } = useTranslation();
   const placed = useLayout((state) => state.toolPlacement[side]);
+  const settingsActive = useLayout((state) => state.activeTabId === SETTINGS_TAB_ID);
   const windows = placed.map(toolWindowById).filter((window) => window !== undefined);
   // Where a dragged window would land, shown as a line between buttons.
   const [dropAt, setDropAt] = useState<number | null>(null);
@@ -153,7 +154,12 @@ export function ToolGutter({ side }: { side: ToolSide }) {
       {side === 'left' && (
         <div className={styles.settings}>
           <ToolCapsule label={t('shell.settingsGroup')}>
-            <ToolButton icon={SlidersHorizontal} label={t('shell.settings')} disabled />
+            <ToolButton
+              icon={SlidersHorizontal}
+              label={t('shell.settings')}
+              pressed={settingsActive}
+              onClick={() => commands.execute('settings.open')}
+            />
           </ToolCapsule>
         </div>
       )}
