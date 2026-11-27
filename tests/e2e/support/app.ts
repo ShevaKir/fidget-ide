@@ -53,7 +53,7 @@ export async function launch(
   harness: Harness,
   { claudePath = fakeClaude, env = {} }: LaunchOptions = {},
 ): Promise<ElectronApplication> {
-  return electron.launch({
+  const app = await electron.launch({
     args: ['.', `--user-data-dir=${harness.userData}`],
     env: {
       ...(process.env as Record<string, string>),
@@ -64,6 +64,13 @@ export async function launch(
       ...env,
     },
   });
+  // The real mouse over a test window moves its hover away from where the test points,
+  // and hints and hovers then fail at random. Playwright's input does not go through the OS.
+  await app.evaluate(({ app: electronApp, BrowserWindow }) => {
+    for (const window of BrowserWindow.getAllWindows()) window.setIgnoreMouseEvents(true);
+    electronApp.on('browser-window-created', (_event, window) => window.setIgnoreMouseEvents(true));
+  });
+  return app;
 }
 
 /** Answers the native folder dialog, which tests cannot click. */
