@@ -1,6 +1,7 @@
 import Store from 'electron-store';
 import type { Language } from '../shared/i18n';
 import type { AgentState } from '../shared/ipc';
+import { parseNotificationSettings, type NotificationSettings } from '../shared/notifications';
 import { parseToolPlacement, type Layout, type ToolPlacement } from '../shared/layout';
 import type { RecentEntry } from './projects/recents';
 
@@ -17,6 +18,7 @@ interface Settings {
   agent?: AgentState;
   /** One for the whole app: windows stay where the user put them in every project. */
   toolPlacement?: ToolPlacement;
+  notifications?: NotificationSettings;
 }
 
 // Project keys are file paths, which may contain dots.
@@ -35,13 +37,16 @@ export const settings = {
   setLanguage: (language: Language) => store.set('language', language),
   getToolPlacement: (): ToolPlacement | null => parseToolPlacement(store.get('toolPlacement')),
   setToolPlacement: (placement: ToolPlacement) => store.set('toolPlacement', placement),
+  getNotifications: (): NotificationSettings =>
+    parseNotificationSettings(store.get('notifications')),
+  setNotifications: (value: NotificationSettings) => store.set('notifications', value),
   getRecents: () => store.get('recents'),
   setRecents: (recents: RecentEntry[]) => store.set('recents', recents),
   getAgentState: (): AgentState | undefined => {
     const saved = store.get('agent');
     // Written by an older version without some fields: start over.
     return saved && Array.isArray(saved.limits) && Array.isArray(saved.globalInstructions)
-      ? saved
+      ? { ...saved, spend: saved.spend ?? null }
       : undefined;
   },
   saveAgentState: (state: AgentState) => store.set('agent', state),

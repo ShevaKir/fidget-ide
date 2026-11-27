@@ -4,6 +4,12 @@
   font-size: var(--text-sm);
 }
 
+.spend {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 .list {
   container-type: inline-size;
   display: grid;

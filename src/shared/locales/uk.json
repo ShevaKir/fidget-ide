@@ -174,6 +174,8 @@
     "limitsEmpty": "З’являться після першого повідомлення агенту.",
     "limitsUpdated": "оновлено {when}",
     "limitsJustNow": "оновлено щойно",
+    "spendToday": "Сьогодні ≈ {cost}",
+    "spendHint": "Оцінка за цінами API для всіх сесій за сьогодні. Підписка не списує гроші за кожен запит.",
     "limitResets": "скидання {time}",
     "limitLabel": "{name}: {percent}%",
     "limitWindow": {
@@ -336,6 +338,15 @@
     "body": "Claude Code виконуватиме hooks, MCP-сервери та налаштування з цієї папки. Відкривай її, лише якщо довіряєш тим, хто її створив.",
     "accept": "Довіряти й відкрити",
     "decline": "Не відкривати"
+  },
+  "notification": {
+    "permission": "Чекає на дозвіл: {tool}",
+    "question": "Агент ставить питання",
+    "finished": "Агент закінчив",
+    "error": "Сесія зупинилася з помилкою",
+    "errorWithText": "Помилка: {text}",
+    "trayWaiting": "{count, plural, one {# чекає на тебе} few {# чекають на тебе} many {# чекають на тебе} other {# чекають на тебе}}",
+    "trayShow": "Показати Fidget IDE"
   },
   "menu": {
     "file": "Файл",

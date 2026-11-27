@@ -7,6 +7,7 @@ export const useAgentState = create<AgentState>(() => ({
   limits: [],
   limitsUpdatedAt: null,
   globalInstructions: [],
+  spend: null,
 }));
 
 let connected = false;

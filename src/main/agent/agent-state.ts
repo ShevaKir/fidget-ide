@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron';
 import type { InstructionFile, RateLimitWindow } from '../../shared/agent/events';
 import { mergeLimits } from '../../shared/agent/limits';
+import { addSpend } from '../../shared/agent/spend';
 import { IpcChannel, type AgentState } from '../../shared/ipc';
 import { settings } from '../settings';
 
@@ -13,6 +14,7 @@ let state: AgentState = settings.getAgentState() ?? {
   limits: [],
   limitsUpdatedAt: null,
   globalInstructions: [],
+  spend: null,
 };
 
 function publish(next: AgentState): void {
@@ -29,6 +31,11 @@ export const agentState = {
   updateLimits(windows: RateLimitWindow[], now = new Date()): void {
     const limits = mergeLimits(state.limits, windows);
     publish({ ...state, limits, limitsUpdatedAt: now.toISOString() });
+  },
+
+  addSpend(deltaUsd: number, now = new Date()): void {
+    if (deltaUsd <= 0) return;
+    publish({ ...state, spend: addSpend(state.spend, deltaUsd, now) });
   },
 
   /** Every report lists all loaded files, so the global ones are replaced as a whole. */

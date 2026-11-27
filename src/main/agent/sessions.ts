@@ -17,7 +17,9 @@ import {
   type SessionConfig,
   type SessionSummary,
 } from '../../shared/ipc';
+import { SessionCosts } from '../../shared/agent/spend';
 import { shortenHome } from '../env/shorten-home';
+import { attention } from '../notifications/attention';
 import { settings } from '../settings';
 import { agentState } from './agent-state';
 import { findProjectFolder, listSessions, loadTranscript } from './claude/history';
@@ -68,6 +70,14 @@ function editableKind(contents: WebContents, file: string): AgentFileKind {
 }
 /** A session whose process ended is resumed rather than created again. */
 const started = new Set<string>();
+const costs = new SessionCosts();
+
+/** A resumed session reports its old total too; that was spent on another day or already counted. */
+function historyCost(cwd: string, sessionId: string): number {
+  const folder = findProjectFolder(cwd, historyRoot());
+  if (!folder) return 0;
+  return listSessions(folder).find((session) => session.id === sessionId)?.costUsd ?? 0;
+}
 
 function historyRoot(): string | undefined {
   return app.isPackaged ? undefined : process.env['FIDGET_CLAUDE_PROJECTS'];
@@ -82,10 +92,13 @@ async function startSession(
   const install = await claudeProvider.detect();
   if (!install) throw new Error('Claude Code is not installed');
 
+  const resume = config.resume || started.has(sessionId);
+  costs.start(sessionId, resume ? historyCost(cwd, sessionId) : 0);
+  attention.sessionStarted(contents, sessionId);
   const handle = claudeProvider.startSession(install.path, {
     cwd,
     sessionId,
-    resume: config.resume || started.has(sessionId),
+    resume,
     mode: config.mode,
     model: config.model,
     onEvent: (event) => {
@@ -94,6 +107,10 @@ async function startSession(
         return;
       }
       if (event.type === 'instructions_changed') agentState.updateInstructions(event.files);
+      if (event.type === 'session_cost') {
+        agentState.addSpend(costs.report(sessionId, event.costUsd));
+      }
+      attention.onEvent(sessionId, event);
       rememberEditable(contents, event);
       if (!contents.isDestroyed()) {
         contents.send(IpcChannel.AgentEvent, { sessionId, event });
@@ -142,7 +159,10 @@ export function respondToRequest(
   requestId: string,
   response: RequestResponse,
 ): void {
-  owned(contents, sessionId)?.respond(requestId, response);
+  const handle = owned(contents, sessionId);
+  if (!handle) return;
+  handle.respond(requestId, response);
+  attention.responded(sessionId, requestId);
 }
 
 /** Before the first message there is no process yet; the choice goes in with that message. */
@@ -219,8 +239,10 @@ export function remember(contents: WebContents, sessionId: string, text: string)
 }
 
 export function closeSession(contents: WebContents, sessionId: string): void {
-  owned(contents, sessionId)?.stop();
+  const handle = owned(contents, sessionId);
+  handle?.stop();
   running.delete(sessionId);
+  if (handle) attention.sessionClosed(sessionId);
 }
 
 /** Removes a session from Claude Code's own history, so `claude --resume` loses it too. */
@@ -237,6 +259,7 @@ export function stopSessionsOf(contents: WebContents): void {
     if (session.owner === contents) {
       session.handle.stop();
       running.delete(id);
+      attention.sessionClosed(id);
     }
   }
 }

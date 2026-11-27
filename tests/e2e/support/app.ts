@@ -61,6 +61,8 @@ export async function launch(
       FAKE_CLAUDE_LOG: harness.claudeLog,
       // Keeps the user's running `claude` processes out of the tests.
       FIDGET_CLAUDE_SESSIONS: path.join(harness.root, 'claude-sessions'),
+      // Notifications are recorded for tests to read instead of popping up on the desktop.
+      FIDGET_NOTIFICATIONS: 'record',
       ...env,
     },
   });

@@ -1,18 +1,24 @@
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { currentLimit, LIMIT_WARNING_PERCENT } from '../../../shared/agent/limits';
+import { spendToday } from '../../../shared/agent/spend';
 import { useAgentState, useMinuteClock } from '../store/agent';
 import { SectionLabel } from '../ui';
-import { formatAgo, formatResetTime } from './format';
+import { formatAgo, formatCost, formatResetTime } from './format';
 import styles from './LimitsSection.module.css';
 
 /** Subscription limits: agent-wide, so shown with or without a session (D-086). */
 export function LimitsSection({ className }: { className?: string }) {
   const { t, i18n } = useTranslation();
   const now = useMinuteClock();
-  const { limits, updatedAt } = useAgentState(
-    useShallow((state) => ({ limits: state.limits, updatedAt: state.limitsUpdatedAt })),
+  const { limits, updatedAt, spend } = useAgentState(
+    useShallow((state) => ({
+      limits: state.limits,
+      updatedAt: state.limitsUpdatedAt,
+      spend: state.spend,
+    })),
   );
+  const today = spendToday(spend, new Date(now));
   const locale = i18n.language;
   const ago = updatedAt ? formatAgo(updatedAt, now, locale) : null;
   const updated = updatedAt
@@ -55,6 +61,11 @@ export function LimitsSection({ className }: { className?: string }) {
             );
           })}
         </ul>
+      )}
+      {today > 0 && (
+        <p className={styles.spend} title={t('inspector.spendHint')}>
+          {t('inspector.spendToday', { cost: formatCost(today, i18n.language) })}
+        </p>
       )}
     </section>
   );

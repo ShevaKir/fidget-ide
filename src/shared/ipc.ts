@@ -7,6 +7,7 @@ import type {
   RateLimitWindow,
   RequestResponse,
 } from './agent/events';
+import type { DailySpend } from './agent/spend';
 import type { Transcript } from './agent/transcript';
 import type {
   BinaryContent,
@@ -107,6 +108,8 @@ export const IpcChannel = {
   LanguageChanged: 'settings:language-changed',
   SetToolPlacement: 'settings:set-tool-placement',
   ToolPlacementChanged: 'settings:tool-placement-changed',
+  /** Main asks a project window to show a session: a notification or the tray was clicked. */
+  FocusSession: 'session:focus',
 } as const;
 
 /** Commands the application menu may run in a project window. */
@@ -183,6 +186,8 @@ export interface AgentState {
   /** When the CLI last reported limits, ISO time. */
   limitsUpdatedAt: string | null;
   globalInstructions: InstructionFile[];
+  /** Today's estimated spending across all sessions. */
+  spend: DailySpend | null;
 }
 
 export interface ClaudeInstall {
@@ -310,4 +315,5 @@ export interface FidgetApi {
   /** Saves where tool windows sit; other project windows follow. */
   setToolPlacement(placement: ToolPlacement): void;
   onToolPlacementChanged(listener: (placement: ToolPlacement) => void): () => void;
+  onFocusSession(listener: (sessionId: string) => void): () => void;
 }

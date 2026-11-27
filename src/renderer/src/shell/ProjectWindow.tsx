@@ -44,6 +44,10 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     const disconnectLanguages = connectLanguages();
     const disconnectTerminals = connectTerminals();
     const disconnectAgent = window.fidget.onAgentEvent(useSessions.getState().receive);
+    // A click on a notification or the tray icon.
+    const disconnectFocus = window.fidget.onFocusSession((id) =>
+      commands.execute('session.openPast', { id }),
+    );
     function handleKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey && event.key === 'Tab') {
         event.preventDefault();
@@ -66,6 +70,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
       disconnectTerminals();
       disconnectPlacement();
       disconnectAgent();
+      disconnectFocus();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [project]);

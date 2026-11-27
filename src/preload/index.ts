@@ -125,6 +125,11 @@ const api: FidgetApi = {
     ipcRenderer.on(IpcChannel.ToolPlacementChanged, handler);
     return () => ipcRenderer.off(IpcChannel.ToolPlacementChanged, handler);
   },
+  onFocusSession: (listener) => {
+    const handler = (_event: unknown, sessionId: string) => listener(sessionId);
+    ipcRenderer.on(IpcChannel.FocusSession, handler);
+    return () => ipcRenderer.off(IpcChannel.FocusSession, handler);
+  },
 };
 
 contextBridge.exposeInMainWorld('fidget', api);

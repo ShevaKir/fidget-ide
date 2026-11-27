@@ -4,6 +4,7 @@ import { stopAllSessions } from './agent/sessions';
 import { loadShellEnv } from './env/load-shell-env';
 import { currentLanguage, registerIpc } from './ipc';
 import { applyMenu } from './menu';
+import { attention } from './notifications/attention';
 import { allWindows, hardenDefaultSession, NEW_WINDOW_ARGUMENT, openLauncher } from './windows';
 
 log.initialize();
@@ -15,6 +16,7 @@ async function start(): Promise<void> {
   hardenDefaultSession();
   registerIpc();
   await applyMenu(currentLanguage());
+  await attention.start(currentLanguage());
   openLauncher();
 
   app.on('before-quit', stopAllSessions);

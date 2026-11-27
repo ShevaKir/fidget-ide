@@ -44,6 +44,7 @@ import {
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
 import { applyMenu } from './menu';
+import { attention } from './notifications/attention';
 import {
   fileVersions,
   listChanges,
@@ -462,6 +463,7 @@ export function registerIpc(): void {
     const language = z.enum(languages).parse(value);
     settings.setLanguage(language);
     await applyMenu(language);
+    await attention.setLanguage(language);
     for (const window of allWindows()) {
       window.webContents.send(IpcChannel.LanguageChanged, language);
     }
