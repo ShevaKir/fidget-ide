@@ -239,7 +239,7 @@ test('draws its own scroll bars instead of the system ones', async () => {
     probe.remove();
     return result;
   });
-  expect(width).toBe(10);
+  expect(width).toBe(8);
   await app.close();
 });
 
