@@ -218,8 +218,9 @@
     },
     "openRule": "Open rule",
     "openSettings": "Open file",
-    "routine": "Without asking: {count} · {rules, plural, one {# rule} other {# rules}}",
-    "routineList": "Allowed without asking",
+    "routine": "Without asking: {count}",
+    "rulesToggle": "Rules · {count}",
+    "openDecisions": "Open all decisions in a tab",
     "mcp": {
       "reconnect": "Reconnect",
       "disable": "Disable for the project",
@@ -365,6 +366,10 @@
     "body": "Claude Code will run the hooks, MCP servers and settings stored in this folder. Open it only if you trust the people who made it.",
     "accept": "Trust and open",
     "decline": "Don’t open"
+  },
+  "decisions": {
+    "tab": "Permissions",
+    "title": "Permission decisions"
   },
   "settings": {
     "title": "Settings",

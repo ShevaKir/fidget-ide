@@ -5,7 +5,8 @@ const centerTab = z.object({
   /**
    * `file` edits an agent file (D-083); `view` shows a project file read-only (D-105);
    * `changes` reviews the agent's edits of one file (D-113); `history` is the git log (D-123);
-   * `terminal` is a shell, never restored after a restart (D-126); `settings` is the app's settings (D-133).
+   * `terminal` is a shell, never restored after a restart (D-126); `settings` is the app's settings (D-133);
+   * `decisions` lists one session's permission decisions (D-140).
    */
   kind: z.enum([
     'welcome',
@@ -17,6 +18,7 @@ const centerTab = z.object({
     'history',
     'terminal',
     'settings',
+    'decisions',
   ]),
 });
 

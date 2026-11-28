@@ -1,0 +1,87 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  overflow: auto;
+  padding: 16px 20px;
+}
+
+.title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.session {
+  margin: 2px 0 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.mark {
+  flex: none;
+  color: var(--status-done);
+}
+
+.group[data-allowed='false'] .mark,
+.group[data-allowed='false'] .target {
+  color: var(--status-error-text);
+}
+
+.tool {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.reason {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.calls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+}
+
+.call {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Full text here: the overview cuts commands to one line. */
+.target {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

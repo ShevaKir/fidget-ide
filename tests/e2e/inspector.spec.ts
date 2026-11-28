@@ -332,18 +332,42 @@ test.describe('problems, permissions and tools', () => {
     await send(page, 'go');
     const permissions = inspector(page).getByRole('region', { name: 'Permissions' });
     await expect(permissions.getByRole('list', { name: 'Decisions' })).toBeHidden();
-    const routine = permissions.getByRole('button', { name: /^Without asking/ });
-    await expect(routine).toHaveText('Without asking: 1 · 2 rules');
-    await routine.click();
-    await expect(permissions.getByRole('list', { name: 'Allowed without asking' })).toContainText(
-      'Bash ls',
+    await expect(permissions.getByRole('button', { name: /^Without asking/ })).toHaveText(
+      'Without asking: 1',
     );
+    // The rules stay in the overview, behind their own counter.
+    await permissions.getByRole('button', { name: 'Rules · 2' }).click();
     await expect(permissions.getByRole('list', { name: 'Permission rules' })).toContainText(
       'denyBash(rm:*)',
     );
 
     await problems(page).getByRole('button', { name: 'Open rule' }).click();
     await expect(page.getByRole('textbox', { name: 'Text of settings.json' })).toBeVisible();
+    await app.close();
+  });
+
+  test('lists every decision of the session in a tab', async () => {
+    const { app, page } = await open('problems');
+    await send(page, 'go');
+    const permissions = inspector(page).getByRole('region', { name: 'Permissions' });
+    await permissions.getByRole('button', { name: /^Without asking/ }).click();
+
+    const tab = page.getByRole('tab', { name: 'Permissions' });
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    const view = page.getByRole('main');
+    await expect(view.getByRole('heading', { name: 'Permission decisions' })).toBeVisible();
+    // Allowed by a rule and blocked by one: each group lists its calls in full.
+    const allowed = view.getByRole('region', { name: 'Bash' }).filter({ hasText: 'ls' });
+    await expect(allowed.getByRole('listitem')).toHaveCount(1);
+    await expect(allowed.getByRole('listitem')).toContainText('rule Bash(ls:*)');
+    await expect(
+      view.getByRole('region', { name: 'Bash' }).filter({ hasText: 'rm a.txt' }),
+    ).toContainText('rule Bash(rm:*)');
+
+    // One tab per session: a second click goes back to it.
+    await page.getByRole('tab').first().click();
+    await permissions.getByRole('button', { name: /^Without asking/ }).click();
+    await expect(page.getByRole('tab', { name: 'Permissions' })).toHaveCount(1);
     await app.close();
   });
 

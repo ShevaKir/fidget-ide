@@ -34,7 +34,7 @@ async function start() {
     .click();
   await expect(stream(page).getByText('finished after approval')).toBeVisible();
   await permissions(page)
-    .getByRole('button', { name: /^Without asking/ })
+    .getByRole('button', { name: /^Rules · / })
     .click();
   return { app, page, folder };
 }

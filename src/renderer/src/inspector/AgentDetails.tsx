@@ -27,8 +27,8 @@ import { scopeForSource } from '../../../shared/agent/rule-scopes';
 import { emptyTranscript } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { shortDescription } from '../session/agents';
-import { summarizeTool } from '../session/toolSummary';
 import { useSessions } from '../store/session';
+import { decisionTarget, reasonText } from './decisionText';
 import { formatTokens } from './format';
 import { Button, IconButton, Input, SectionLabel, Segmented, Switch } from '../ui';
 import styles from './AgentDetails.module.css';
@@ -38,16 +38,12 @@ const NOTABLE_GROUPS = 6;
 const SKILL_TOOL = 'Skill';
 const SUBAGENT_TOOLS = new Set(['Agent', 'Task']);
 
-type Translate = (key: string, values?: Record<string, unknown>) => string;
-
 interface SectionProps {
   sessionId: string;
   className?: string;
 }
 
-function target(tool: string, input: unknown): string {
-  return summarizeTool(tool, input).target;
-}
+const target = decisionTarget;
 
 /** `plugin:context7:context7` reads as `context7`. */
 function shortName(name: string): string {
@@ -98,15 +94,6 @@ function groupHooks(problems: Problem[]): { problem: Problem; count: number }[] 
     }
   }
   return groups;
-}
-
-function reasonText(t: Translate, decision: PermissionDecision, rule: PermissionRule | null) {
-  if (decision.reason === 'user') {
-    return t(decision.allowed ? 'inspector.reason.userAllowed' : 'inspector.reason.userDenied');
-  }
-  if (rule) return t('inspector.reason.ruleNamed', { rule: rule.rule });
-  if (decision.reason === 'rule' && decision.allowed) return t('inspector.reason.ruleOrSafe');
-  return t(`inspector.reason.${decision.reason}`);
 }
 
 interface ProblemLineProps {
@@ -255,20 +242,21 @@ function DecisionRow({ decision, rule }: DecisionRowProps) {
   );
 }
 
+/** A repeated decision is one line; its calls grow fast, so they are listed in a tab. */
 function DecisionGroup({
   group,
   rules,
+  sessionId,
 }: {
   group: PermissionDecision[];
   rules: PermissionRule[] | null;
+  sessionId: string;
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   const latest = group.at(-1);
   if (!latest) return null;
   if (group.length === 1) return <DecisionRow decision={latest} rule={ruleFor(rules, latest)} />;
   const Mark = latest.allowed ? Check : X;
-  const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <li className={styles.decision} data-allowed={latest.allowed}>
       <Mark size={12} aria-hidden className={styles.mark} />
@@ -276,8 +264,8 @@ function DecisionGroup({
         <button
           type="button"
           className={styles.groupToggle}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          title={t('inspector.openDecisions')}
+          onClick={() => commands.execute('permissions.decisions', { sessionId })}
         >
           <span className={styles.tool}>{latest.tool}</span>
           <span className={styles.muted}>
@@ -286,20 +274,8 @@ function DecisionGroup({
               count: group.length,
             })}
           </span>
-          <Chevron size={12} aria-hidden />
+          <ChevronRight size={12} aria-hidden />
         </button>
-        {open && (
-          <ul className={styles.targets}>
-            {group
-              .slice()
-              .reverse()
-              .map((decision) => (
-                <li key={decision.toolUseId} className={styles.call}>
-                  {target(decision.tool, decision.input)}
-                </li>
-              ))}
-          </ul>
-        )}
       </span>
     </li>
   );
@@ -455,7 +431,7 @@ function RuleList({ rules, sessionId }: { rules: PermissionRule[]; sessionId: st
 
 export function PermissionsSection({ sessionId, className }: SectionProps) {
   const { t } = useTranslation();
-  const [routineOpen, setRoutineOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const { decisions, rules, mode } = useSessions(
     useShallow((state) => {
@@ -465,7 +441,7 @@ export function PermissionsSection({ sessionId, className }: SectionProps) {
   );
   const notable = groupDecisions(decisions.filter(isNotable)).slice(0, NOTABLE_GROUPS);
   const routine = decisions.filter((decision) => !isNotable(decision) && !isProblem(decision));
-  const Chevron = routineOpen ? ChevronDown : ChevronRight;
+  const Chevron = rulesOpen ? ChevronDown : ChevronRight;
 
   return (
     <section aria-label={t('inspector.permissions')} className={className}>
@@ -474,47 +450,48 @@ export function PermissionsSection({ sessionId, className }: SectionProps) {
       {notable.length > 0 && (
         <ul className={styles.rows} aria-label={t('inspector.decisions')}>
           {notable.map((group) => (
-            <DecisionGroup key={group[0]?.toolUseId} group={group} rules={rules} />
+            <DecisionGroup
+              key={group[0]?.toolUseId}
+              group={group}
+              rules={rules}
+              sessionId={sessionId}
+            />
           ))}
         </ul>
       )}
-      {(routine.length > 0 || rules !== null) && (
+      {routine.length > 0 && (
         <button
           type="button"
           className={styles.link}
-          aria-expanded={routineOpen}
-          onClick={() => setRoutineOpen(!routineOpen)}
+          title={t('inspector.openDecisions')}
+          onClick={() => commands.execute('permissions.decisions', { sessionId })}
         >
-          {t('inspector.routine', { count: routine.length, rules: rules?.length ?? 0 })}
+          {t('inspector.routine', { count: routine.length })}
+          <ChevronRight size={12} aria-hidden />
+        </button>
+      )}
+      {rules !== null && (
+        <button
+          type="button"
+          className={styles.link}
+          aria-expanded={rulesOpen}
+          onClick={() => setRulesOpen(!rulesOpen)}
+        >
+          {t('inspector.rulesToggle', { count: rules.length })}
           <Chevron size={12} aria-hidden />
         </button>
       )}
-      {routineOpen && (
+      {rulesOpen && rules !== null && (
         <>
-          {routine.length > 0 && (
-            <ul className={styles.rows} aria-label={t('inspector.routineList')}>
-              {routine
-                .slice()
-                .reverse()
-                .map((decision) => (
-                  <DecisionRow
-                    key={decision.toolUseId}
-                    decision={decision}
-                    rule={ruleFor(rules, decision)}
-                  />
-                ))}
-            </ul>
+          <RuleList rules={rules} sessionId={sessionId} />
+          {adding ? (
+            <AddRuleForm sessionId={sessionId} onDone={() => setAdding(false)} />
+          ) : (
+            <button type="button" className={styles.link} onClick={() => setAdding(true)}>
+              <Plus size={12} aria-hidden />
+              {t('inspector.addRule')}
+            </button>
           )}
-          {rules !== null && <RuleList rules={rules} sessionId={sessionId} />}
-          {rules !== null &&
-            (adding ? (
-              <AddRuleForm sessionId={sessionId} onDone={() => setAdding(false)} />
-            ) : (
-              <button type="button" className={styles.link} onClick={() => setAdding(true)}>
-                <Plus size={12} aria-hidden />
-                {t('inspector.addRule')}
-              </button>
-            ))}
         </>
       )}
     </section>

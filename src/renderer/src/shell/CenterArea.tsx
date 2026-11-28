@@ -3,14 +3,16 @@ import {
   GitCompare,
   History,
   Pencil,
+  ShieldCheck,
   SlidersHorizontal,
   SquareTerminal,
 } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { commands, FILE_TAB_PREFIX } from '../commands';
+import { commands, DECISIONS_TAB_PREFIX, FILE_TAB_PREFIX } from '../commands';
 import { FileEditor } from '../editor/FileEditor';
 import { HistoryView } from '../git/HistoryView';
+import { DecisionsView } from '../inspector/DecisionsView';
 import { SettingsView } from '../settings/SettingsView';
 import { TerminalView } from '../terminal/TerminalView';
 import { TERMINAL_TAB_PREFIX, useTerminals, type TerminalInfo } from '../store/terminals';
@@ -49,6 +51,9 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
   }
   if (tab?.kind === 'history') return <HistoryView />;
   if (tab?.kind === 'settings') return <SettingsView />;
+  if (tab?.kind === 'decisions') {
+    return <DecisionsView key={tab.id} sessionId={tab.id.slice(DECISIONS_TAB_PREFIX.length)} />;
+  }
   // Terminals are drawn apart from the active tab: they stay mounted while hidden.
   if (tab?.kind === 'terminal') return null;
   if (tab?.kind === 'file') {
@@ -76,6 +81,18 @@ function fileTabItem(tab: CenterTab, dirty: boolean): TabItem {
     title: path,
     closable: true,
     tone: 'memory',
+  };
+}
+
+/** Permission decisions of a session; the tooltip says which one. */
+function decisionsTabItem(tab: CenterTab, session: Session | undefined, label: string): TabItem {
+  return {
+    id: tab.id,
+    label,
+    icon: <ShieldCheck size={12} aria-hidden />,
+    ...(session?.title ? { title: session.title } : {}),
+    closable: true,
+    tone: 'neutral',
   };
 }
 
@@ -215,12 +232,18 @@ export function CenterArea() {
                               closable: true,
                               tone: 'neutral',
                             }
-                          : tabItem(
-                              tab,
-                              sessions[tab.id],
-                              external[tab.id],
-                              t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
-                            ),
+                          : tab.kind === 'decisions'
+                            ? decisionsTabItem(
+                                tab,
+                                sessions[tab.id.slice(DECISIONS_TAB_PREFIX.length)],
+                                t('decisions.tab'),
+                              )
+                            : tabItem(
+                                tab,
+                                sessions[tab.id],
+                                external[tab.id],
+                                t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
+                              ),
             )}
             onSelect={(id) => commands.execute('tab.activate', { id })}
             onClose={(id) => commands.execute('tab.close', { id })}

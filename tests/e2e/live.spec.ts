@@ -524,7 +524,7 @@ test('a rule added in the overview reaches the running CLI without a restart', a
   await prompt.press('Enter');
   await expect(log.getByText('ready', { exact: true })).toBeVisible({ timeout: 60_000 });
 
-  await permissions.getByRole('button', { name: /^Without asking/ }).click();
+  await permissions.getByRole('button', { name: /^Rules · / }).click();
   await permissions.getByRole('button', { name: 'Add rule' }).click();
   const form = permissions.getByRole('form', { name: 'Add rule' });
   await form.getByRole('textbox', { name: 'Rule' }).fill('Bash(mkdir:*)');

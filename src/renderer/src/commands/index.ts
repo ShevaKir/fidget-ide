@@ -255,6 +255,13 @@ commands.register({
 });
 
 commands.register({
+  id: 'permissions.decisions',
+  params: z.object({ sessionId: z.string() }),
+  run: ({ sessionId }) =>
+    layout().openTab({ id: `${DECISIONS_TAB_PREFIX}${sessionId}`, kind: 'decisions' }),
+});
+
+commands.register({
   id: 'language.set',
   params: z.object({ language: z.enum(languages) }),
   run: ({ language }) => void window.fidget.setLanguage(language),
@@ -267,6 +274,8 @@ const tree = () => useTree.getState();
 
 /** One settings tab per window. */
 export const SETTINGS_TAB_ID = 'settings';
+/** One tab per session with every permission decision it made. */
+export const DECISIONS_TAB_PREFIX = 'decisions:';
 
 /** A plain `@path`, the same text the prompt's own completion inserts. */
 export function fileMention(path: string): string {
