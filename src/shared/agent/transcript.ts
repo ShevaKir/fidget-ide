@@ -446,6 +446,9 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
         : { ...next, status: settledStatus(next) };
     }
 
+    case 'user_message':
+      return addUserMessage(state, event.id, event.text);
+
     case 'turn_finished': {
       if (event.outcome === 'error') return addError(state, event.message ?? '');
       const finished = {

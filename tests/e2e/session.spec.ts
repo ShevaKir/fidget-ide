@@ -844,6 +844,35 @@ test.describe('prompt', () => {
     await app.close();
   });
 
+  test('sends a queued task into the running turn', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'send-now' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    const queue = page.getByRole('list', { name: 'Next in queue:' });
+
+    await send(page, 'build it');
+    await send(page, 'later');
+    await send(page, 'also run the tests');
+    const chip = queue.getByRole('listitem').filter({ hasText: 'also run the tests' });
+    await chip.getByRole('button', { name: 'Send now' }).click();
+
+    // Sent, not yet read: no actions left on it, the rest of the queue stays.
+    await expect(chip.getByRole('button')).toHaveCount(0);
+    await expect(queue.getByRole('listitem').filter({ hasText: 'later' })).toBeVisible();
+
+    await expect(stream(page).getByText('agent read: also run the tests')).toBeVisible();
+    await expect(chip).toBeHidden();
+    // The turn ended, so the rest of the queue goes on as usual.
+    await expect(queue).toBeHidden();
+    const users = stream(page).locator('[data-kind="user"]');
+    await expect(users).toHaveText(['build it', 'also run the tests', 'later']);
+
+    const sent = claudeLog(harness)
+      .filter((entry) => entry['event'] === 'message')
+      .map((entry) => entry['message'] as unknown as Record<string, unknown>);
+    expect(sent[1]).toMatchObject({ priority: 'next', uuid: expect.any(String) });
+    await app.close();
+  });
+
   test('the new session dialog starts with the chosen options', async () => {
     const app = await launch(harness);
     const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));

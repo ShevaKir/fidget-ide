@@ -90,6 +90,7 @@ export const IpcChannel = {
   GetAgentCapabilities: 'agent:get-capabilities',
   SendToAgent: 'agent:send',
   InterruptAgent: 'agent:interrupt',
+  SendNowToAgent: 'agent:send-now',
   ListSessions: 'agent:list-sessions',
   ListExternalSessions: 'agent:list-external-sessions',
   LoadSession: 'agent:load-session',
@@ -317,6 +318,8 @@ export interface FidgetApi {
   setAgentMode(sessionId: string, mode: PermissionMode): void;
   setAgentModel(sessionId: string, model: string | null): void;
   interruptAgent(sessionId: string): void;
+  /** Into the running turn: the agent reads it after its current step. */
+  sendNowToAgent(sessionId: string, messageId: string, text: string): Promise<void>;
   /** Only instruction and memory files that a session of this window reported. */
   readAgentFile(path: string): Promise<AgentFile>;
   writeAgentFile(path: string, text: string): Promise<void>;

@@ -28,6 +28,7 @@ function newSessionFor(id: string) {
     draft: '',
     draftImages: [],
     queue: [],
+    sentNow: [],
     resume: false,
   };
 }
@@ -80,6 +81,7 @@ describe('sessions', () => {
           draft: '',
           draftImages: [],
           queue: [],
+          sentNow: [],
           resume: true,
         },
       },
@@ -107,6 +109,76 @@ describe('sessions', () => {
     expect(useSessions.getState().sessions[id]?.queue).toEqual(['third']);
     const sent = vi.mocked(window.fidget.sendToAgent).mock.calls.map((call) => call[1]);
     expect(sent).toEqual(['first', 'second']);
+  });
+
+  describe('send now', () => {
+    function queued(...texts: string[]) {
+      const { create, setDraft, submit } = useSessions.getState();
+      const id = create();
+      for (const text of texts) {
+        setDraft(id, text);
+        submit(id);
+      }
+      return id;
+    }
+    const sendNowCalls = () => vi.mocked(window.fidget.sendNowToAgent).mock.calls;
+    const session = (id: string) => useSessions.getState().sessions[id];
+
+    beforeEach(() => {
+      vi.mocked(window.fidget).sendNowToAgent = vi.fn(async () => undefined);
+    });
+
+    it('hands a queued prompt to the running turn and shows it when the agent gets it', () => {
+      const id = queued('first', 'second', 'third');
+      useSessions.getState().sendQueuedNow(id, 1);
+
+      expect(session(id)?.queue).toEqual(['second']);
+      const [call] = sendNowCalls();
+      expect(call?.[0]).toBe(id);
+      expect(call?.[2]).toBe('third');
+      const messageId = call?.[1] ?? '';
+      expect(session(id)?.sentNow).toEqual([{ id: messageId, text: 'third' }]);
+
+      useSessions
+        .getState()
+        .receive({ sessionId: id, event: { type: 'user_message', id: messageId, text: 'third' } });
+      expect(session(id)?.sentNow).toEqual([]);
+      expect(session(id)?.items.at(-1)).toMatchObject({ kind: 'user', id: messageId });
+    });
+
+    it('lets a message the turn did not read start the next turn before the queue', () => {
+      const id = queued('first', 'second', 'third');
+      const { sendQueuedNow, receive } = useSessions.getState();
+      sendQueuedNow(id, 1);
+      const messageId = sendNowCalls()[0]?.[1] ?? '';
+
+      receive({ sessionId: id, event: { type: 'turn_finished', outcome: 'success' } });
+      expect(window.fidget.sendToAgent).toHaveBeenCalledTimes(1);
+
+      receive({ sessionId: id, event: { type: 'user_message', id: messageId, text: 'third' } });
+      expect(session(id)?.turnActive).toBe(true);
+      receive({ sessionId: id, event: { type: 'turn_finished', outcome: 'success' } });
+      const sent = vi.mocked(window.fidget.sendToAgent).mock.calls.map((call) => call[1]);
+      expect(sent).toEqual(['first', 'second']);
+    });
+
+    it('puts undelivered messages back in the queue when the process dies', () => {
+      const id = queued('first', 'second', 'third');
+      useSessions.getState().sendQueuedNow(id, 1);
+      useSessions.getState().receive({ sessionId: id, event: { type: 'error', message: 'gone' } });
+      expect(session(id)?.queue).toEqual(['third', 'second']);
+      expect(session(id)?.sentNow).toEqual([]);
+    });
+
+    it('sends at once when no turn is running', () => {
+      const id = queued('first', 'second');
+      const { receive, sendQueuedNow } = useSessions.getState();
+      receive({ sessionId: id, event: { type: 'turn_finished', outcome: 'error', message: 'x' } });
+      sendQueuedNow(id, 0);
+      expect(sendNowCalls()).toHaveLength(0);
+      const sent = vi.mocked(window.fidget.sendToAgent).mock.calls.map((call) => call[1]);
+      expect(sent).toEqual(['first', 'second']);
+    });
   });
 
   it('holds the queue after a failed turn', () => {

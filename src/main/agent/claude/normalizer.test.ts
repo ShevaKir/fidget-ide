@@ -168,6 +168,45 @@ describe('ClaudeNormalizer on recorded sessions', () => {
     expect(counts).toEqual([1, 0]);
   });
 
+  describe('a message sent during a turn', () => {
+    /** Plays the recording the way the provider does: input messages with priority are sent now. */
+    function play(fixture: string) {
+      const url = new URL(`../../../../tests/fixtures/claude/${fixture}.jsonl`, import.meta.url);
+      const normalizer = new ClaudeNormalizer();
+      return readFileSync(url, 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line) as { dir: string; msg: Record<string, unknown> })
+        .flatMap(({ dir, msg }) => {
+          if (dir === 'out') return normalizer.normalize(msg);
+          const content = (msg['message'] as { content: string }).content;
+          if (msg['priority']) normalizer.expectReplay(String(msg['uuid']), content);
+          return [];
+        });
+    }
+    const order = (events: AgentEvent[]) =>
+      events.flatMap((event) =>
+        ['user_message', 'tool_result', 'turn_finished'].includes(event.type) ? [event.type] : [],
+      );
+
+    it('joins the turn after the current tool call', () => {
+      const events = play('send-now-in-turn');
+      expect(order(events)).toEqual(['tool_result', 'user_message', 'turn_finished']);
+      expect(events).toContainEqual({
+        type: 'user_message',
+        id: '11111111-2222-4333-8444-555555555555',
+        text: 'Also, in your final answer, include the word PINEAPPLE.',
+      });
+    });
+
+    it('starts the next turn when the current one had no step left', () => {
+      const events = play('send-now-after-turn');
+      expect(order(events)).toEqual(['turn_finished', 'user_message', 'turn_finished']);
+      const transcript = events.reduce(applyAgentEvent, emptyTranscript);
+      expect(transcript.items.filter((item) => item.kind === 'user')).toHaveLength(1);
+    });
+  });
+
   it('skips subagent output in the main stream', () => {
     const normalizer = new ClaudeNormalizer();
     const message = {

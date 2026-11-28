@@ -22,6 +22,7 @@ import {
   deleteMemoryFile,
   deleteSession,
   interruptSession,
+  sendNowToSession,
   loadSession,
   mcpAction,
   readAgentFile,
@@ -419,6 +420,16 @@ export function registerIpc(): void {
         sessionConfigSchema.parse(config),
       );
     },
+  );
+  handle(
+    IpcChannel.SendNowToAgent,
+    (event, sessionId: unknown, messageId: unknown, text: unknown) =>
+      sendNowToSession(
+        event.sender,
+        sessionIdSchema.parse(sessionId),
+        z.string().uuid().parse(messageId),
+        z.string().min(1).parse(text),
+      ),
   );
   listen(IpcChannel.InterruptAgent, (event, sessionId: unknown) => {
     interruptSession(event.sender, sessionIdSchema.parse(sessionId));

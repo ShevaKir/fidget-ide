@@ -385,6 +385,22 @@ if (process.argv.includes('--system-prompt')) {
       return;
     }
 
+    if (mode === 'send-now' && message.type === 'user' && message.priority) {
+      // Like CLI 2.1.332: the message joins the turn after the running tool, and comes back as a replay.
+      setTimeout(() => {
+        emit({
+          type: 'user',
+          message: {
+            content: [{ type: 'tool_result', tool_use_id: `tool-${turn}`, content: 'ok' }],
+          },
+        });
+        emit({ type: 'user', isReplay: true, uuid: message.uuid, message: message.message });
+        assistantText(`msg_read_${turn}`, `agent read: ${message.message.content}`);
+        emit({ type: 'result', is_error: false, subtype: 'success' });
+      }, 800);
+      return;
+    }
+
     turn += 1;
     grow();
     if (message.message.content === '/compact') {
@@ -464,6 +480,14 @@ if (process.argv.includes('--system-prompt')) {
       const toolInput = { command: 'sleep 60' };
       const content = [{ type: 'tool_use', id: `tool-${turn}`, name: 'Bash', input: toolInput }];
       emit({ type: 'assistant', message: { id: `msg_work_${turn}`, content } });
+      return;
+    }
+    if (mode === 'send-now') {
+      // The tool runs until a message is sent into the turn.
+      const content = [
+        { type: 'tool_use', id: `tool-${turn}`, name: 'Bash', input: { command: 'make' } },
+      ];
+      emit({ type: 'assistant', message: { id: `msg_send_now_${turn}`, content } });
       return;
     }
     if (mode === 'model-switch') {

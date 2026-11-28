@@ -114,6 +114,8 @@ const api: FidgetApi = {
     return () => ipcRenderer.off(IpcChannel.AgentStateChanged, handler);
   },
   interruptAgent: (sessionId) => ipcRenderer.send(IpcChannel.InterruptAgent, sessionId),
+  sendNowToAgent: (sessionId, messageId, text) =>
+    ipcRenderer.invoke(IpcChannel.SendNowToAgent, sessionId, messageId, text),
   readAgentFile: (path) => ipcRenderer.invoke(IpcChannel.ReadAgentFile, path),
   writeAgentFile: (path, text) => ipcRenderer.invoke(IpcChannel.WriteAgentFile, path, text),
   deleteMemory: (path) => ipcRenderer.invoke(IpcChannel.DeleteMemory, path),

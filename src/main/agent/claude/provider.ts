@@ -59,6 +59,8 @@ const BASE_ARGS = [
   'stdio',
   // Hook runs for Agent overview (0.2.3).
   '--include-hook-events',
+  // Tells when a message sent during a turn reached the agent.
+  '--replay-user-messages',
 ];
 
 function buildArgs({ sessionId, resume, mode, model }: SessionOptions): string[] {
@@ -414,6 +416,19 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
     send(text, images) {
       const message = { role: 'user', content: toMessageContent(text, images) };
       write({ type: 'user', message, parent_tool_use_id: null, session_id: '' });
+    },
+    sendNow(id, text) {
+      normalizer.expectReplay(id, text);
+      const message = { role: 'user', content: toMessageContent(text, []) };
+      // "next" waits for the current step; "now" would cancel the turn.
+      write({
+        type: 'user',
+        message,
+        parent_tool_use_id: null,
+        session_id: '',
+        uuid: id,
+        priority: 'next',
+      });
     },
     interrupt() {
       normalizer.markInterruptRequested();

@@ -26,6 +26,8 @@ export interface Session extends Transcript {
   draftImages: ImageAttachment[];
   /** Prompts waiting for the current turn to end. */
   queue: string[];
+  /** Sent into the running turn; each leaves when the CLI reports the agent got it. */
+  sentNow: { id: string; text: string }[];
   /** Opened from history, so the first message resumes it. */
   resume: boolean;
 }
@@ -63,6 +65,8 @@ interface SessionsState {
   submit(id: string): void;
   editQueued(id: string, index: number): void;
   removeQueued(id: string, index: number): void;
+  /** Hands a queued prompt to the running turn instead of waiting for it to end. */
+  sendQueuedNow(id: string, index: number): void;
   send(id: string, text: string, images?: ImageAttachment[]): void;
   /**
    * A message from outside the prompt, such as the Changes window: sent now, or queued
@@ -90,6 +94,7 @@ function newSession(id: string, transcript: Transcript = emptyTranscript): Sessi
     draft: '',
     draftImages: [],
     queue: [],
+    sentNow: [],
     resume: false,
   };
 }
@@ -255,6 +260,32 @@ export const useSessions = create<SessionsState>((set, get) => {
         queue: session.queue.filter((_, item) => item !== index),
       })),
 
+    sendQueuedNow: (id, index) => {
+      const session = get().sessions[id];
+      const text = session?.queue[index];
+      if (!session || text === undefined) return;
+      const rest = session.queue.filter((_, item) => item !== index);
+      if (!session.turnActive) {
+        update(id, (current) => ({ ...current, queue: rest }));
+        get().send(id, text);
+        return;
+      }
+      const messageId = crypto.randomUUID();
+      update(id, (current) => ({
+        ...current,
+        queue: rest,
+        sentNow: [...current.sentNow, { id: messageId, text }],
+      }));
+      window.fidget.sendNowToAgent(id, messageId, text).catch(() => {
+        // The process is gone: the prompt goes back to the front of the queue.
+        update(id, (current) => ({
+          ...current,
+          queue: [text, ...current.queue],
+          sentNow: current.sentNow.filter((item) => item.id !== messageId),
+        }));
+      });
+    },
+
     send: (id, text, images = []) => {
       const urls = images.map((image) => `data:${image.mediaType};base64,${image.data}`);
       update(id, (session) => ({
@@ -327,15 +358,39 @@ export const useSessions = create<SessionsState>((set, get) => {
         if (event.commands.length > 0) set({ knownCommands: event.commands });
       }
       update(sessionId, (session) => ({ ...session, ...applyAgentEvent(session, event) }));
+      if (event.type === 'user_message') {
+        update(sessionId, (current) => ({
+          ...current,
+          sentNow: current.sentNow.filter((item) => item.id !== event.id),
+        }));
+      }
+      // A dead process never delivers them: they go back to the queue to be sent again.
+      if (event.type === 'error') {
+        update(sessionId, (current) =>
+          current.sentNow.length === 0
+            ? current
+            : {
+                ...current,
+                queue: [...current.sentNow.map((item) => item.text), ...current.queue],
+                sentNow: [],
+              },
+        );
+      }
       if (event.type === 'agents_changed') {
         const agents = get().sessions[sessionId]?.agents;
         if (agents && agents.length > 0) set({ knownAgents: agents });
       }
 
       // A failed turn holds the queue, so tasks do not run on top of a broken state.
+      // A message sent during the turn that ended before reading it starts the next turn itself.
       const session = get().sessions[sessionId];
       const next = session?.queue[0];
-      if (event.type === 'turn_finished' && session?.status !== 'error' && next !== undefined) {
+      if (
+        event.type === 'turn_finished' &&
+        session?.status !== 'error' &&
+        session?.sentNow.length === 0 &&
+        next !== undefined
+      ) {
         update(sessionId, (current) => ({ ...current, queue: current.queue.slice(1) }));
         get().send(sessionId, next);
       }

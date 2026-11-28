@@ -48,6 +48,8 @@ export type AgentEvent =
   | { type: 'memory_changed'; entries: MemoryEntry[] }
   /** The agent wrote an entry during this session. */
   | { type: 'memory_saved'; entry: MemoryEntry }
+  /** A message sent during a turn reached the agent: inside that turn, or as the start of the next. */
+  | { type: 'user_message'; id: string; text: string }
   | { type: 'turn_finished'; outcome: 'success' | 'interrupted' | 'error'; message?: string }
   | { type: 'error'; message: string };
 

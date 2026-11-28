@@ -545,6 +545,38 @@ test('a rule added in the overview reaches the running CLI without a restart', a
   harness.cleanup();
 });
 
+test('a queued message sent now reaches the running turn', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-send-now');
+  const app = await launchLive(harness, ['--allowedTools', 'Bash(sleep:*)']);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  const log = page.getByRole('log');
+  const queue = page.getByRole('list', { name: 'Next in queue:' });
+
+  await prompt.fill(
+    'Run the shell command `sleep 8` with the Bash tool, then reply with exactly: DONE-A',
+  );
+  await prompt.press('Enter');
+  await expect(log.getByText('sleep 8').first()).toBeVisible({ timeout: 60_000 });
+
+  await prompt.fill('Also, in your final answer, include the word PINEAPPLE.');
+  await prompt.press('Enter');
+  await queue.getByRole('button', { name: 'Send now' }).click();
+
+  // The CLI hands it to the agent after the sleep, in the same turn, and replays it.
+  await expect(log.getByText('PINEAPPLE', { exact: false }).last()).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(queue).toBeHidden();
+  await expect(log.locator('[data-kind="user"]')).toHaveText([/sleep 8/, /PINEAPPLE/]);
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden({ timeout: 30_000 });
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
 test('the settings show how the real CLI is installed and the newest version', async () => {
   const harness = createHarness();
   const folder = harness.folder('live-update');

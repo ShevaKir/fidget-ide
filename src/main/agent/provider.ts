@@ -21,6 +21,11 @@ export interface SessionOptions {
 
 export interface SessionHandle {
   send(text: string, images: ImageAttachment[]): void;
+  /**
+   * Hands a message to the running turn: the agent reads it after its current step, or right
+   * after the turn if no step is left. A `user_message` event reports when it got there.
+   */
+  sendNow(id: string, text: string): void;
   /** Cancels the current turn and keeps the session alive. */
   interrupt(): void;
   respond(requestId: string, response: RequestResponse): void;

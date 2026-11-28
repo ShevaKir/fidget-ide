@@ -34,6 +34,8 @@ interface RunningSession {
 }
 
 const running = new Map<string, RunningSession>();
+/** Processes still starting for their first message; a message sent now waits for them. */
+const starting = new Map<string, Promise<SessionHandle>>();
 /**
  * Files a window may open in the editor: only those its sessions reported.
  * The renderer names a path, so anything else is refused.
@@ -145,9 +147,30 @@ export async function sendToSession(
   if (!running.has(sessionId) && (await isExternal(cwd, sessionId))) {
     throw new Error('This session is running outside Fidget IDE');
   }
-  const handle =
-    owned(contents, sessionId) ?? (await startSession(contents, cwd, sessionId, config));
+  let handle = owned(contents, sessionId);
+  if (!handle) {
+    const start = startSession(contents, cwd, sessionId, config);
+    starting.set(sessionId, start);
+    try {
+      handle = await start;
+    } finally {
+      starting.delete(sessionId);
+    }
+  }
   handle.send(text, images);
+}
+
+/** Only into a running turn: its process is up or still starting for the turn's message. */
+export async function sendNowToSession(
+  contents: WebContents,
+  sessionId: string,
+  messageId: string,
+  text: string,
+): Promise<void> {
+  await starting.get(sessionId);
+  const handle = owned(contents, sessionId);
+  if (!handle) throw new Error('The session is not running');
+  handle.sendNow(messageId, text);
 }
 
 export function interruptSession(contents: WebContents, sessionId: string): void {

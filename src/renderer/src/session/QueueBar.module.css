@@ -29,14 +29,25 @@
   white-space: nowrap;
 }
 
-.remove {
+/* Sent into the running turn: no actions left, waits for the agent to read it. */
+.sent .text {
+  padding-right: 8px;
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.action {
   display: flex;
-  padding: 4px 6px 4px 2px;
+  padding: 4px 3px;
   border: none;
   background: transparent;
   color: var(--text-faint);
 }
 
-.remove:hover {
+.action:last-child {
+  padding-right: 6px;
+}
+
+.action:hover {
   color: var(--text-primary);
 }

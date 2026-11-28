@@ -141,6 +141,13 @@ const userMessage = z.object({
   tool_result_meta: z.array(z.unknown()).optional(),
 });
 
+/** `--replay-user-messages`: the CLI took a message from stdin. Only its id matters. */
+const replayedUser = z.object({
+  type: z.literal('user'),
+  isReplay: z.literal(true),
+  uuid: z.string(),
+});
+
 const compactBoundary = z.object({
   type: z.literal('system'),
   subtype: z.literal('compact_boundary'),
@@ -294,6 +301,8 @@ export class ClaudeNormalizer {
   private startedSessionId: string | null = null;
   private interruptRequested = false;
   private readonly pending = new Map<string, PendingRequest>();
+  /** Messages sent during a turn, by uuid, until their replay shows the CLI took them. */
+  private readonly sentNow = new Map<string, string>();
   private readonly tasks = new Map<string, AgentTask>();
   private lastContextTokens: number | null = null;
   /** Main-session tool calls, to name the tool in a later decision. */
@@ -307,6 +316,10 @@ export class ClaudeNormalizer {
     const request = this.pending.get(requestId);
     this.pending.delete(requestId);
     return request;
+  }
+
+  expectReplay(id: string, text: string): void {
+    this.sentNow.set(id, text);
   }
 
   /** The CLI reports an interrupted turn as a failure; this tells the two apart. */
@@ -539,6 +552,15 @@ export class ClaudeNormalizer {
         return [];
       });
       return [...events, ...blocks];
+    }
+
+    // Every message from stdin comes back; the app already shows the ones it sent between turns.
+    const replay = replayedUser.safeParse(message);
+    if (replay.success) {
+      const text = this.sentNow.get(replay.data.uuid);
+      if (text === undefined) return [];
+      this.sentNow.delete(replay.data.uuid);
+      return [{ type: 'user_message', id: replay.data.uuid, text }];
     }
 
     const user = userMessage.safeParse(message);
