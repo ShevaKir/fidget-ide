@@ -375,6 +375,7 @@
     "title": "Settings",
     "general": "General",
     "zoom": "Interface scale",
+    "scrollbars": "Scroll bar width",
     "languageName": {
       "en": "English",
       "uk": "Українська"

@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   hintDelays,
+  scrollbarSizes,
   terminalFontSizes,
   zoomLevels,
   type HintDelay,
+  type ScrollbarSize,
   type TerminalFontSize,
   type ZoomLevel,
 } from '../../../shared/app-settings';
@@ -108,6 +110,18 @@ export function SettingsView() {
                     : t('settings.seconds', { count: decimal.format(delay / 1000) }),
               }))}
               onChange={(delay) => update({ hintDelay: Number(delay) as HintDelay })}
+            />
+          </li>
+          <li className={styles.row}>
+            <span className={styles.rowLabel}>{t('settings.scrollbars')}</span>
+            <Segmented<string>
+              label={t('settings.scrollbars')}
+              value={String(value.scrollbarSize)}
+              options={scrollbarSizes.map((size) => ({
+                value: String(size),
+                label: String(size),
+              }))}
+              onChange={(size) => update({ scrollbarSize: Number(size) as ScrollbarSize })}
             />
           </li>
           <li className={styles.row}>

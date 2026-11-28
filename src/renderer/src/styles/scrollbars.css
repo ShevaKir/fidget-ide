@@ -4,8 +4,9 @@
  * Same colors as the terminal and the editor.
  */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  /* Set from the app settings; the document preview frame keeps the default. */
+  width: var(--scrollbar-size, 8px);
+  height: var(--scrollbar-size, 8px);
 }
 
 ::-webkit-scrollbar-track,
@@ -14,7 +15,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: var(--scrollbar-inset, 2px) solid transparent;
   border-radius: var(--radius-capsule);
   background: color-mix(in srgb, var(--text-faint) 20%, transparent) padding-box;
 }

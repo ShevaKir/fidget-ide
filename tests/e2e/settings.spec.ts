@@ -12,6 +12,19 @@ const settingsButton = (page: Page) =>
 const tabs = (page: Page) => page.getByRole('tablist', { name: 'Open tabs' }).getByRole('tab');
 const notifications = (page: Page) => page.getByRole('region', { name: 'Notifications' });
 
+/** Width of the scroll bar a scrolling block gets in this window. */
+function scrollbarWidth(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.overflow = 'scroll';
+    probe.style.width = '100px';
+    document.body.append(probe);
+    const width = probe.offsetWidth - probe.clientWidth;
+    probe.remove();
+    return width;
+  });
+}
+
 function zoomOf(app: ElectronApplication) {
   return app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows().map((window) => window.webContents.getZoomFactor()),
@@ -52,6 +65,26 @@ test('the scale applies at once and survives a restart', async () => {
   app = await launch(harness);
   await (await app.firstWindow()).getByText('Recent').waitFor();
   await expect.poll(() => zoomOf(app)).toEqual([1.25]);
+  await app.close();
+});
+
+test('the scroll bar width applies at once and survives a restart', async () => {
+  let app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
+  expect(await scrollbarWidth(page)).toBe(8);
+  await settingsButton(page).click();
+
+  await page
+    .getByRole('radiogroup', { name: 'Scroll bar width' })
+    .getByRole('radio', { name: '12' })
+    .click();
+  await expect.poll(() => scrollbarWidth(page)).toBe(12);
+  await app.close();
+
+  app = await launch(harness);
+  const launcher = await app.firstWindow();
+  await launcher.getByText('Recent').waitFor();
+  await expect.poll(() => scrollbarWidth(launcher)).toBe(12);
   await app.close();
 });
 

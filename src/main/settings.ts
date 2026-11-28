@@ -27,6 +27,7 @@ interface Settings {
   notifications?: NotificationSettings;
   zoom?: unknown;
   hintDelay?: unknown;
+  scrollbarSize?: unknown;
   terminalFontSize?: unknown;
   terminalShell?: unknown;
 }
@@ -55,6 +56,11 @@ export const settings = {
     return {
       zoom: parseOr(shape.zoom, store.get('zoom'), defaultAppSettings.zoom),
       hintDelay: parseOr(shape.hintDelay, store.get('hintDelay'), defaultAppSettings.hintDelay),
+      scrollbarSize: parseOr(
+        shape.scrollbarSize,
+        store.get('scrollbarSize'),
+        defaultAppSettings.scrollbarSize,
+      ),
       notifications: parseNotificationSettings(store.get('notifications')),
       terminalFontSize: parseOr(
         shape.terminalFontSize,
@@ -71,6 +77,7 @@ export const settings = {
   setAppSettings: (value: AppSettings) => {
     store.set('zoom', value.zoom);
     store.set('hintDelay', value.hintDelay);
+    store.set('scrollbarSize', value.scrollbarSize);
     store.set('notifications', value.notifications);
     store.set('terminalFontSize', value.terminalFontSize);
     store.set('terminalShell', value.terminalShell);

@@ -22,6 +22,12 @@ export type HintDelay = (typeof hintDelays)[number];
 export const hintDelaySchema = literals(hintDelays);
 export const DEFAULT_HINT_DELAY: HintDelay = 2000;
 
+/** Width of the app's own scroll bars in px (D-141). */
+export const scrollbarSizes = [4, 6, 8, 12] as const;
+export type ScrollbarSize = (typeof scrollbarSizes)[number];
+export const scrollbarSizeSchema = literals(scrollbarSizes);
+export const DEFAULT_SCROLLBAR_SIZE: ScrollbarSize = 8;
+
 export const terminalFontSizes = [11, 12, 13, 14, 16, 18] as const;
 export type TerminalFontSize = (typeof terminalFontSizes)[number];
 export const terminalFontSizeSchema = literals(terminalFontSizes);
@@ -39,6 +45,7 @@ export function parseOr<T>(schema: z.ZodType<T>, value: unknown, fallback: T): T
 export interface AppSettings {
   zoom: ZoomLevel;
   hintDelay: HintDelay;
+  scrollbarSize: ScrollbarSize;
   notifications: NotificationSettings;
   terminalFontSize: TerminalFontSize;
   terminalShell: string;
@@ -47,6 +54,7 @@ export interface AppSettings {
 export const appSettingsSchema = z.object({
   zoom: zoomSchema,
   hintDelay: hintDelaySchema,
+  scrollbarSize: scrollbarSizeSchema,
   notifications: notificationSettingsSchema,
   terminalFontSize: terminalFontSizeSchema,
   terminalShell: terminalShellSchema,
@@ -55,6 +63,7 @@ export const appSettingsSchema = z.object({
 export const defaultAppSettings: Omit<AppSettings, 'notifications'> = {
   zoom: 1,
   hintDelay: DEFAULT_HINT_DELAY,
+  scrollbarSize: DEFAULT_SCROLLBAR_SIZE,
   terminalFontSize: DEFAULT_TERMINAL_FONT_SIZE,
   terminalShell: '',
 };
