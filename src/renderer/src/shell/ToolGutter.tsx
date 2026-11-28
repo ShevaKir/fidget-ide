@@ -156,7 +156,8 @@ export function ToolGutter({ side }: { side: ToolSide }) {
           <ToolCapsule label={t('shell.settingsGroup')}>
             <ToolButton
               icon={SlidersHorizontal}
-              label={t('shell.settings')}
+              label={t('shell.settingsButton')}
+              aria-label={t('shell.settings')}
               pressed={settingsActive}
               onClick={() => commands.execute('settings.open')}
             />

@@ -325,6 +325,7 @@
       "kit": "UI kit"
     },
     "settings": "Settings",
+    "settingsButton": "Settings",
     "settingsGroup": "Fidget IDE settings",
     "openAlongside": "{key}+click to open alongside",
     "moveTool": {

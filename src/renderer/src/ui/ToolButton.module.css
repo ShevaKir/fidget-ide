@@ -47,6 +47,8 @@
   font-size: var(--text-xs);
   line-height: 1.2;
   text-align: center;
+  /* A long word breaks at the soft hyphen in its translation instead of spilling out. */
+  hyphens: manual;
 }
 
 /* The outline separates the dot from both capsule and accent fills. */

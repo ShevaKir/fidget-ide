@@ -325,6 +325,7 @@
       "kit": "UI-кіт"
     },
     "settings": "Налаштування",
+    "settingsButton": "Налашту\u00adвання",
     "settingsGroup": "Налаштування Fidget IDE",
     "openAlongside": "{key}+клік, щоб відкрити поруч",
     "moveTool": {
