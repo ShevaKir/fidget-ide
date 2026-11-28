@@ -104,7 +104,7 @@ export function ClaudeSection() {
             {t('settings.claude.update')}
           </Button>
         )}
-        <Button variant="ghost" disabled={checking} onClick={() => void recheck()}>
+        <Button disabled={checking} onClick={() => void recheck()}>
           {t('settings.claude.recheck')}
         </Button>
       </div>
