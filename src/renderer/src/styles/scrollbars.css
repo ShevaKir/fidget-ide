@@ -1,0 +1,28 @@
+/*
+ * The app draws its own scroll bars. The system ones depend on macOS settings and on a mouse
+ * being connected: a wide bar with a light track appears out of nowhere in the dark theme.
+ * Same colors as the terminal and the editor.
+ */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-capsule);
+  background: color-mix(in srgb, var(--text-faint) 20%, transparent) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--text-faint) 33%, transparent);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--text-faint) 47%, transparent);
+}

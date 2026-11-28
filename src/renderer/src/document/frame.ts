@@ -1,5 +1,6 @@
 import { renderAsync } from 'docx-preview';
 import '../styles/tokens.css';
+import '../styles/scrollbars.css';
 import './frame.css';
 import type { DocumentReply, DocumentRequest } from './protocol';
 

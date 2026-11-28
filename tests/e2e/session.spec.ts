@@ -226,6 +226,23 @@ test('stays running until background tasks finish', async () => {
   await app.close();
 });
 
+test('draws its own scroll bars instead of the system ones', async () => {
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  // The system bar is 0 px as an overlay or about 15 px with a track, depending on macOS settings.
+  const width = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.overflow = 'scroll';
+    probe.style.width = '100px';
+    document.body.append(probe);
+    const result = probe.offsetWidth - probe.clientWidth;
+    probe.remove();
+    return result;
+  });
+  expect(width).toBe(10);
+  await app.close();
+});
+
 test('keeps a long stream light and does not fight manual scrolling', async () => {
   const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'long' } });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
