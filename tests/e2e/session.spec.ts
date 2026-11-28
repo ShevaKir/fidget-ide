@@ -891,6 +891,25 @@ test.describe('activity line', () => {
     await app.close();
   });
 
+  test('stays in the prompt column in a wide window', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'working' } });
+    await app.evaluate(({ BrowserWindow }) => {
+      for (const window of BrowserWindow.getAllWindows()) window.setSize(1800, 900);
+    });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    await send(page, 'long task');
+    await expect(activity(page)).toContainText('Running sleep 60');
+
+    const line = await activity(page).boundingBox();
+    const dot = await activity(page).locator('span').first().boundingBox();
+    const prompt = await page.getByRole('textbox', { name: 'Message to agent' }).boundingBox();
+    if (!line || !dot || !prompt) throw new Error('activity line or prompt not laid out');
+    // The prompt is centered in a narrower column; the line starts with it, not at the edge.
+    expect(Math.abs(dot.x - prompt.x)).toBeLessThanOrEqual(4);
+    expect(prompt.y - (line.y + line.height)).toBeGreaterThanOrEqual(8);
+    await app.close();
+  });
+
   test('turns amber while waiting for an answer and disappears at the end', async () => {
     const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'permission' } });
     const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
