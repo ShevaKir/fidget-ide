@@ -953,6 +953,13 @@ test.describe('activity line', () => {
     // The line starts where the prompt starts, so it reads as part of the box.
     expect(Math.abs(dot.x - prompt.x)).toBeLessThanOrEqual(4);
     expect(prompt.y - (line.y + line.height)).toBeGreaterThanOrEqual(8);
+    // The stream takes the whole work area, the prompt stays narrow and in the middle (D-145).
+    const main = await page.getByRole('main').boundingBox();
+    if (!main) throw new Error('work area not laid out');
+    expect(prompt.width).toBeLessThanOrEqual(820);
+    const left = prompt.x - main.x;
+    const right = main.x + main.width - (prompt.x + prompt.width);
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
     await app.close();
   });
 
