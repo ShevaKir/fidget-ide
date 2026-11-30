@@ -1,19 +1,15 @@
 import { Minus, Plus, Sparkles } from 'lucide-react';
-import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChangedFile } from '../../../shared/files';
 import { commands } from '../commands';
 import { CHANGES_TAB_PREFIX, useChanges } from '../store/changes';
 import { useLayout } from '../store/layout';
 import { VIEW_TAB_PREFIX } from '../store/tree';
-import { Button, IconButton, SectionLabel, Segmented, Textarea, Tooltip } from '../ui';
+import { Button, IconButton, SectionLabel, Textarea, Tooltip } from '../ui';
 import { Counts } from './FileChangesView';
 import { FileIcon } from './FileIcon';
 import { statusLetter } from './status';
-import { useTouches } from './useTouches';
 import styles from './ChangesWindow.module.css';
-
-type Scope = 'session' | 'all';
 
 type Side = 'staged' | 'pending';
 
@@ -174,22 +170,17 @@ function CommitBox({ files, session }: { files: ChangedFile[]; session: string |
   );
 }
 
-/** Files the agent changed; a click opens the review of one in a tab (0.2.5, D-113). */
+/**
+ * The working copy as git sees it, staged and not; a click opens the review of a file in a
+ * tab (0.2.5, D-113). No filter by session: staging and commits work on the whole index (D-143).
+ */
 export function ChangesWindow() {
   const { t } = useTranslation();
   const files = useChanges((state) => state.files);
   const activeTab = useLayout((state) => state.activeTabId);
   const error = useChanges((state) => state.error);
   const sessionId = useLayout((state) => state.lastSessionTabId);
-  const touches = useTouches();
-  const [scope, setScope] = useState<Scope>('session');
-
-  const sessionFiles = useMemo(
-    () => (files ?? []).filter((file) => touches.files.get(file.path)?.includes(sessionId)),
-    [files, touches, sessionId],
-  );
-  const bySession = scope === 'session' && sessionFiles.length > 0;
-  const shown = bySession ? sessionFiles : (files ?? []);
+  const shown = files ?? [];
   const added = shown.reduce((sum, file) => sum + file.added, 0);
   const removed = shown.reduce((sum, file) => sum + file.removed, 0);
   // A partly staged file is in both lists, as in git itself.
@@ -201,19 +192,6 @@ export function ChangesWindow() {
       <div className={styles.header}>
         <SectionLabel>{t('toolWindow.changes')}</SectionLabel>
         <Counts added={added} removed={removed} />
-        {sessionFiles.length > 0 && (
-          <span className={styles.scope}>
-            <Segmented<Scope>
-              label={t('changes.scope')}
-              value={bySession ? 'session' : 'all'}
-              options={[
-                { value: 'session', label: t('changes.scopeSession') },
-                { value: 'all', label: t('changes.scopeAll') },
-              ]}
-              onChange={setScope}
-            />
-          </span>
-        )}
       </div>
       {error && (
         <p className={styles.error} role="alert">

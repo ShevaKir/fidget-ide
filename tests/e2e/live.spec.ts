@@ -328,7 +328,7 @@ test('reviews, explains and reverts a real edit from the Changes window', async 
     .toBe('edited line\nsecond line\n');
   await expect(stop).toBeHidden({ timeout: 60_000 });
 
-  // The session touched the file: the window shows it without switching to the working copy.
+  // The window lists the working copy as git sees it.
   await page.getByRole('button', { name: 'Changes', exact: true }).click();
   const row = page
     .getByRole('list', { name: 'Not staged', exact: true })

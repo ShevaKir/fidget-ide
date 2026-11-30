@@ -63,16 +63,14 @@ test('shows what the session changed and reverts it with a confirmation', async 
   await openChanges(page);
   await expect(page.getByText('No changes.')).toBeVisible();
 
-  // Changed outside the session: only the working copy shows it.
+  // Changed outside the session: the window shows the whole working copy, as git does (D-143).
   writeFileSync(path.join(folder, 'src', 'main.ts'), 'export const answer = 43;\n');
   await send(page, 'edit notes.md');
   await expect(stream(page).getByText('edited notes.md')).toBeVisible();
   await expect(fileRow(page, 'notes.md')).toContainText('+1');
   await expect(fileRow(page, 'notes.md')).toContainText('−2');
-  await expect(fileRow(page, 'main.ts')).toBeHidden();
-  await page.getByRole('radio', { name: 'Working copy' }).click();
   await expect(fileRow(page, 'main.ts')).toBeVisible();
-  await page.getByRole('radio', { name: 'Session' }).click();
+  await expect(page.getByRole('radio', { name: 'Working copy' })).toHaveCount(0);
 
   // A click opens the review of the file in a temporary tab.
   await fileRow(page, 'notes.md').click();
@@ -254,15 +252,6 @@ test('the file footer keeps the name and the switches whole in a narrow window',
     expect(box?.height ?? Infinity, option).toBeLessThan(32);
   }
 
-  // The scope switch of the Changes window stays within the list's edges.
-  const panel = await changes(page).boundingBox();
-  for (const option of ['Session', 'Working copy']) {
-    const box = await page.getByRole('radio', { name: option, exact: true }).boundingBox();
-    expect((box?.x ?? Infinity) + (box?.width ?? 0), option).toBeLessThanOrEqual(
-      (panel?.x ?? 0) + (panel?.width ?? 0) + 0.5,
-    );
-    expect(box?.height ?? Infinity, option).toBeLessThan(32);
-  }
   // Limits keep each label on one line.
   const limits = page.getByRole('region', { name: 'Limits' });
   const edge = await limits.boundingBox();
@@ -356,7 +345,6 @@ test('asks the session to commit the staged files', async () => {
   writeFileSync(path.join(folder, 'other.txt'), 'x\n');
 
   const agent = page.getByRole('button', { name: 'Commit with agent' });
-  await page.getByRole('radio', { name: 'Working copy' }).click();
   await agent.click();
   await expect(stream(page).getByText('heard: Commit all changes.')).toBeVisible();
 

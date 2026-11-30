@@ -595,9 +595,6 @@
     }
   },
   "changes": {
-    "scope": "Which changes to show",
-    "scopeSession": "Session",
-    "scopeAll": "Working copy",
     "tab": "Changes: {name}",
     "none": "No changes.",
     "noGit": "This folder is not under git, so there is nothing to compare with.",
