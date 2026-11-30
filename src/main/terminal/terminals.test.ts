@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({ app: { isPackaged: false } }));
 vi.mock('node-pty', () => ({ spawn: vi.fn() }));
+// The shell setting lives in electron-store, which needs a real Electron process.
+vi.mock('../settings', () => ({ settings: {} }));
 
 const { resumeCommand } = await import('./terminals');
 
