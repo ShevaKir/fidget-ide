@@ -3,9 +3,9 @@
   flex-direction: column;
   gap: 16px;
   height: 100%;
-  max-width: 640px;
   overflow: auto;
-  padding: 16px 20px;
+  /* Scrolls across the whole tab; the content is a column in the middle, as in a session. */
+  padding: 16px max(20px, calc((100% - 640px) / 2));
 }
 
 .title {
