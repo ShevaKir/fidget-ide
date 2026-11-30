@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { FileVersions } from '../../../shared/files';
 import type { DiffReply, DiffRequest } from '../diff/protocol';
 import { languageOf } from './languages';
 import styles from './OfficePreview.module.css';
@@ -9,21 +10,29 @@ type State = 'loading' | 'shown' | 'same' | 'binary' | 'tooLarge' | 'noGit' | 'b
 /**
  * A file against its last commit in Monaco's diff editor, side by side or in one column
  * (0.2.5). Monaco draws in its own frame, see `src/diff/frame.ts`, and loads only here.
+ * `load` gives other versions, such as a file before and after a commit (0.3.9).
  */
 export function DiffView({
   path,
   version,
   sideBySide,
+  load,
+  same,
 }: {
   path: string;
   version: number;
   sideBySide: boolean;
+  load?: () => Promise<FileVersions | null>;
+  /** Says what "no difference" means for these versions. */
+  same?: string;
 }) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [state, setState] = useState<State>('loading');
   const layout = useRef(sideBySide);
+  // Kept from the first render: a view of other versions is keyed by what it shows.
+  const [loader] = useState(() => load ?? (() => window.fidget.getFileVersions(path)));
 
   useEffect(() => {
     function handle(event: MessageEvent<DiffReply>) {
@@ -39,7 +48,7 @@ export function DiffView({
   useEffect(() => {
     if (!ready) return;
     let stale = false;
-    window.fidget.getFileVersions(path).then(
+    loader().then(
       (versions) => {
         if (stale) return;
         if (versions === null) setState('noGit');
@@ -62,7 +71,7 @@ export function DiffView({
     return () => {
       stale = true;
     };
-  }, [ready, path, version]);
+  }, [ready, path, version, loader]);
 
   useEffect(() => {
     layout.current = sideBySide;
@@ -73,7 +82,9 @@ export function DiffView({
   return (
     <div className={styles.framed}>
       {state !== 'loading' && state !== 'shown' && (
-        <p className={styles.notice}>{t(`files.diff.${state}`)}</p>
+        <p className={styles.notice}>
+          {state === 'same' && same ? same : t(`files.diff.${state}`)}
+        </p>
       )}
       <iframe
         ref={frameRef}

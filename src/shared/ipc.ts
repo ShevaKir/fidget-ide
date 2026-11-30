@@ -26,7 +26,13 @@ import type {
   ScadRender,
   TreeEntry,
 } from './files';
-import type { CommitSummary, InitDefaults, InitOptions, RepositoryState } from './git';
+import type {
+  CommitDetails,
+  CommitSummary,
+  InitDefaults,
+  InitOptions,
+  RepositoryState,
+} from './git';
 import type { Language } from './i18n';
 import type { TerminalEvent, TerminalSize } from './terminal';
 import type { Layout, ToolPlacement } from './layout';
@@ -64,6 +70,11 @@ export const IpcChannel = {
   GenerateCommitMessage: 'changes:commit-message',
   GetRepository: 'git:repository',
   GetGitHistory: 'git:history',
+  GetCommit: 'git:commit',
+  GetCommitFileVersions: 'git:commit-file',
+  ExplainCommit: 'git:explain-commit',
+  ExplainCode: 'changes:explain',
+  CopyCommitHash: 'git:copy-hash',
   GetLanguageStats: 'files:language-stats',
   OpenTerminal: 'terminal:open',
   WriteTerminal: 'terminal:write',
@@ -285,6 +296,15 @@ export interface FidgetApi {
   getRepository(): Promise<RepositoryState>;
   /** A page of commits from HEAD for the history tab (D-123). */
   getGitHistory(skip: number): Promise<CommitSummary[]>;
+  /** A commit's tab (0.3.9): message, author, parents and files against the first parent. */
+  getCommit(hash: string): Promise<CommitDetails>;
+  /** A file before and after a commit; `oldPath` for a renamed one. */
+  getCommitFileVersions(hash: string, path: string, oldPath?: string): Promise<FileVersions>;
+  /** "What did this commit change?": a one-shot answer in Markdown, outside any session (D-142). */
+  explainCommit(hash: string, language: Language): Promise<string>;
+  /** "What does this code do?" on a hunk: a one-shot answer in Markdown (D-142). */
+  explainCode(path: string, hunk: string, language: Language): Promise<string>;
+  copyCommitHash(hash: string): Promise<void>;
   /** Bytes per language for the status bar; counted in the background (0.2.8). */
   getLanguageStats(): Promise<LanguageStats>;
   /**

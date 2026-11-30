@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { languages } from '../../../shared/i18n';
+import { COMMIT_HASH } from '../../../shared/git';
 import { CHANGES_TAB_PREFIX, useChanges } from '../store/changes';
 import { useLayout } from '../store/layout';
 import { useFiles } from '../store/files';
@@ -480,6 +481,21 @@ commands.register({
   id: 'git.openHistory',
   params: z.undefined(),
   run: () => layout().openTab({ id: 'git-history', kind: 'history' }),
+});
+
+export const COMMIT_TAB_PREFIX = 'commit:';
+
+/** A commit from the Git window or the history, in a preview tab like a file (0.3.9). */
+commands.register({
+  id: 'git.openCommit',
+  params: z.object({ hash: z.string().regex(COMMIT_HASH) }),
+  run: ({ hash }) => layout().openPreview({ id: `${COMMIT_TAB_PREFIX}${hash}`, kind: 'commit' }),
+});
+
+commands.register({
+  id: 'git.copyHash',
+  params: z.object({ hash: z.string().regex(COMMIT_HASH) }),
+  run: ({ hash }) => void window.fidget.copyCommitHash(hash),
 });
 
 /** A shell in the project folder, in a new center tab (D-126). Also Ctrl+` from the menu. */

@@ -2,7 +2,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { createHarness, launch, openTrusted, type Harness } from './support/app';
+import { claudeLog, createHarness, launch, openTrusted, type Harness } from './support/app';
 
 let harness: Harness;
 test.beforeEach(() => {
@@ -123,7 +123,7 @@ test('a new file from the agent goes to the trash on revert', async () => {
   await app.close();
 });
 
-test('asks the session what a piece of code does, in the stream', async () => {
+test('explains a piece of code under it, outside any session', async () => {
   const folder = harness.folder('a');
   gitRepo(folder);
   const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'edit-file' } });
@@ -133,10 +133,17 @@ test('asks the session what a piece of code does, in the stream', async () => {
   await send(page, 'edit notes.md');
   await fileRow(page, 'notes.md').click();
   await expect(page.getByRole('button', { name: 'Ask to fix' })).toHaveCount(0);
+  const before = claudeLog(harness).filter((entry) => entry['event'] === 'spawn').length;
   await page.getByRole('button', { name: 'What does this code do?' }).click();
-  await expect(
-    stream(page).getByText('heard: What does this code in @notes.md, line 1, do?'),
-  ).toBeVisible();
+  // A one-shot question (D-142): the answer sits under the hunk, the session hears nothing.
+  const answer = page.getByRole('region', { name: 'Agent’s answer' });
+  await expect(answer).toContainText('Fake answer in English about: File: notes.md');
+  await expect(stream(page).getByText(/What does this code/)).toHaveCount(0);
+  const spawns = claudeLog(harness).filter((entry) => entry['event'] === 'spawn');
+  expect(spawns).toHaveLength(before + 1);
+  expect(spawns.at(-1)?.['args']).toContain('--no-session-persistence');
+  await answer.getByRole('button', { name: 'Close the answer' }).click();
+  await expect(answer).toBeHidden();
   await app.close();
 });
 

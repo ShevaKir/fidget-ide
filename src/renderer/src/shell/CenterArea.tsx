@@ -1,5 +1,6 @@
 import {
   Columns2,
+  GitCommitHorizontal,
   GitCompare,
   History,
   Pencil,
@@ -9,8 +10,9 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { commands, DECISIONS_TAB_PREFIX, FILE_TAB_PREFIX } from '../commands';
+import { commands, COMMIT_TAB_PREFIX, DECISIONS_TAB_PREFIX, FILE_TAB_PREFIX } from '../commands';
 import { FileEditor } from '../editor/FileEditor';
+import { CommitView } from '../git/CommitView';
 import { HistoryView } from '../git/HistoryView';
 import { DecisionsView } from '../inspector/DecisionsView';
 import { SettingsView } from '../settings/SettingsView';
@@ -50,6 +52,9 @@ function TabContent({ tab }: { tab: CenterTab | undefined }) {
     return <FileChangesView key={tab.id} path={tab.id.slice(CHANGES_TAB_PREFIX.length)} />;
   }
   if (tab?.kind === 'history') return <HistoryView />;
+  if (tab?.kind === 'commit') {
+    return <CommitView key={tab.id} hash={tab.id.slice(COMMIT_TAB_PREFIX.length)} />;
+  }
   if (tab?.kind === 'settings') return <SettingsView />;
   if (tab?.kind === 'decisions') {
     return <DecisionsView key={tab.id} sessionId={tab.id.slice(DECISIONS_TAB_PREFIX.length)} />;
@@ -224,26 +229,41 @@ export function CenterArea() {
                             closable: true,
                             tone: 'neutral',
                           }
-                        : tab.kind === 'settings'
+                        : tab.kind === 'commit'
                           ? {
                               id: tab.id,
-                              label: t('settings.title'),
-                              icon: <SlidersHorizontal size={12} aria-hidden />,
+                              label: tab.id.slice(
+                                COMMIT_TAB_PREFIX.length,
+                                COMMIT_TAB_PREFIX.length + 7,
+                              ),
+                              ariaLabel: t('commit.tab', {
+                                hash: tab.id.slice(COMMIT_TAB_PREFIX.length),
+                              }),
+                              icon: <GitCommitHorizontal size={12} aria-hidden />,
                               closable: true,
+                              preview: tab.id === previewTabId,
                               tone: 'neutral',
                             }
-                          : tab.kind === 'decisions'
-                            ? decisionsTabItem(
-                                tab,
-                                sessions[tab.id.slice(DECISIONS_TAB_PREFIX.length)],
-                                t('decisions.tab'),
-                              )
-                            : tabItem(
-                                tab,
-                                sessions[tab.id],
-                                external[tab.id],
-                                t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
-                              ),
+                          : tab.kind === 'settings'
+                            ? {
+                                id: tab.id,
+                                label: t('settings.title'),
+                                icon: <SlidersHorizontal size={12} aria-hidden />,
+                                closable: true,
+                                tone: 'neutral',
+                              }
+                            : tab.kind === 'decisions'
+                              ? decisionsTabItem(
+                                  tab,
+                                  sessions[tab.id.slice(DECISIONS_TAB_PREFIX.length)],
+                                  t('decisions.tab'),
+                                )
+                              : tabItem(
+                                  tab,
+                                  sessions[tab.id],
+                                  external[tab.id],
+                                  t(`shell.tab.${tab.kind === 'kit' ? 'kit' : 'session'}`),
+                                ),
             )}
             onSelect={(id) => commands.execute('tab.activate', { id })}
             onClose={(id) => commands.execute('tab.close', { id })}

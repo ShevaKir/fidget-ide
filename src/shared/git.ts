@@ -54,3 +54,34 @@ export interface InitOptions {
   /** Null skips the first commit. */
   firstCommitMessage: string | null;
 }
+
+/** A file in a commit's tab (0.3.9), as `git diff --numstat` against the first parent sees it. */
+export interface CommitFile {
+  /** From the top of the repository. */
+  path: string;
+  /** The path before a rename. */
+  oldPath?: string;
+  /** Null for a binary file. */
+  added: number | null;
+  removed: number | null;
+}
+
+/** A commit's tab (0.3.9, D-124). */
+export interface CommitDetails {
+  /** The full hash: the tab copies it. */
+  hash: string;
+  subject: string;
+  /** The message after the subject, trimmed; empty when there is none. */
+  body: string;
+  author: string;
+  email: string;
+  /** ISO time of the commit. */
+  date: string;
+  /** Full hashes; none for the first commit, two or more for a merge. */
+  parents: string[];
+  /** Changes against the first parent, or against nothing for the first commit. */
+  files: CommitFile[];
+}
+
+/** A commit hash as the renderer may pass it: short or full. */
+export const COMMIT_HASH = /^[0-9a-f]{4,64}$/i;

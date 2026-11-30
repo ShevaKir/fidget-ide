@@ -12,6 +12,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { z } from 'zod';
 import { permissionModes } from '../shared/agent/events';
+import { COMMIT_HASH } from '../shared/git';
 import { languages, resolveLanguage, type Language } from '../shared/i18n';
 import { imageTypes, IpcChannel, type RecentProject, type WindowContext } from '../shared/ipc';
 import { layoutSchema, toolPlacementSchema } from '../shared/layout';
@@ -54,6 +55,8 @@ import {
 } from './projects/changes';
 import { generateCommitMessage } from './projects/commit-message';
 import { suggestGitignore } from './projects/gitignore';
+import { commitDetails, commitFileVersions } from './projects/commit';
+import { explainCode, explainCommit } from './projects/explain';
 import { requestLanguageStats } from './projects/languages';
 import {
   fetch,
@@ -191,6 +194,17 @@ function requireProject(event: IpcMainEvent | IpcMainInvokeEvent): string {
   if (!folder) throw new Error('This window has no project');
   return folder;
 }
+
+/** Like a session, the agent runs only in a trusted folder. */
+function trustedProject(event: IpcMainInvokeEvent): string {
+  const folder = requireProject(event);
+  if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
+  return folder;
+}
+
+const commitHash = z.string().regex(COMMIT_HASH);
+/** From the top of the repository; git reads it from its objects, never from the disk. */
+const repoPath = z.string().min(1).max(4096);
 
 function getContext(event: IpcMainInvokeEvent): WindowContext {
   const folder = projectPathFor(event.sender);
@@ -385,6 +399,31 @@ export function registerIpc(): void {
   handle(IpcChannel.GetLanguageStats, (event) => requestLanguageStats(requireProject(event)));
   handle(IpcChannel.GetGitHistory, (event, skip: unknown) =>
     history(requireProject(event), z.number().int().min(0).max(10_000_000).parse(skip)),
+  );
+  handle(IpcChannel.GetCommit, (event, hash: unknown) =>
+    commitDetails(requireProject(event), commitHash.parse(hash)),
+  );
+  handle(IpcChannel.GetCommitFileVersions, (event, hash: unknown, file: unknown, old: unknown) =>
+    commitFileVersions(
+      requireProject(event),
+      commitHash.parse(hash),
+      repoPath.parse(file),
+      repoPath.optional().parse(old),
+    ),
+  );
+  handle(IpcChannel.CopyCommitHash, (_event, hash: unknown) => {
+    clipboard.writeText(commitHash.parse(hash));
+  });
+  handle(IpcChannel.ExplainCommit, (event, hash: unknown, language: unknown) =>
+    explainCommit(trustedProject(event), commitHash.parse(hash), z.enum(languages).parse(language)),
+  );
+  handle(IpcChannel.ExplainCode, (event, file: unknown, hunk: unknown, language: unknown) =>
+    explainCode(
+      trustedProject(event),
+      relativePath.parse(file),
+      z.string().max(1_000_000).parse(hunk),
+      z.enum(languages).parse(language),
+    ),
   );
   handle(IpcChannel.GitPush, (event) => push(requireProject(event)));
   handle(IpcChannel.GitPull, (event) => pull(requireProject(event)));

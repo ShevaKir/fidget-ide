@@ -12,9 +12,9 @@ import { resolveInside } from './tree';
  */
 
 /** Git's empty tree: the base for a repository without commits. */
-const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
-const MAX_DIFF_BYTES = 2 * 1024 * 1024;
-const BINARY_SNIFF_BYTES = 8000;
+export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+export const MAX_DIFF_BYTES = 2 * 1024 * 1024;
+export const BINARY_SNIFF_BYTES = 8000;
 
 interface Repo {
   git: SimpleGit;
@@ -64,7 +64,7 @@ export function parseNumstat(output: string): Map<string, { added: number; remov
   return counts;
 }
 
-async function readText(file: string): Promise<string | 'binary' | 'tooLarge' | null> {
+export async function readText(file: string): Promise<string | 'binary' | 'tooLarge' | null> {
   try {
     const info = await stat(file);
     if (info.size > MAX_DIFF_BYTES) return 'tooLarge';

@@ -341,12 +341,15 @@ test('reviews, explains and reverts a real edit from the Changes window', async 
   await expect(page.getByText('+ edited line')).toBeVisible();
   await expect(page.getByText('- first line')).toBeVisible();
 
-  // The question reaches the real session and the agent answers in the stream.
+  // A one-shot question to the real CLI (D-142): the answer comes under the hunk, the
+  // session hears nothing.
   await page.getByRole('button', { name: 'What does this code do?' }).click();
-  await expect(log.getByText(/What does this code in @notes\.md, lines? 1/)).toBeVisible();
-  await expect(stop).toBeVisible({ timeout: 15_000 });
-  await expect(stop).toBeHidden({ timeout: 90_000 });
-  await expect(log.getByText(/edited line/i).last()).toBeVisible();
+  const answer = page.getByRole('region', { name: 'Agent’s answer' });
+  await expect(answer.getByText('The agent is reading…')).toBeHidden({ timeout: 60_000 });
+  await expect(answer.getByRole('alert')).toHaveCount(0);
+  await expect(answer).toContainText(/\w{3,}/);
+  await expect(log.getByText(/What does this code/)).toHaveCount(0);
+  await expect(stop).toBeHidden();
 
   await row.dblclick();
   const frame = page.frameLocator('iframe[title="Changes in notes.md"]');
@@ -362,6 +365,38 @@ test('reviews, explains and reverts a real edit from the Changes window', async 
     .poll(() => readFileSync(path.join(folder, 'notes.md'), 'utf8'))
     .toBe('first line\nsecond line\n');
   await expect(row).toBeHidden();
+
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
+test('the real CLI explains a commit in its tab', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-commit-explain');
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: folder, encoding: 'utf8' });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  writeFileSync(path.join(folder, 'notes.md'), 'first line\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'init');
+  writeFileSync(path.join(folder, 'notes.md'), 'first line\nsecond line\n');
+  git('commit', '-q', '-am', 'Add the second line');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+
+  await page.getByRole('contentinfo').getByRole('button', { name: 'main' }).click();
+  await page.getByRole('button', { name: 'Full history' }).click();
+  await page
+    .getByRole('list', { name: 'History' })
+    .getByRole('button', { name: /^Add the second line/ })
+    .click();
+  await page.getByRole('button', { name: 'What did this commit change?' }).click();
+  const answer = page.getByRole('region', { name: 'Agent’s answer' });
+  await expect(answer.getByText('The agent is reading…')).toBeHidden({ timeout: 60_000 });
+  await expect(answer.getByRole('alert')).toHaveCount(0);
+  await expect(answer).toContainText(/second line/i);
 
   await app.close();
   forgetLiveProject(folder);

@@ -2,28 +2,15 @@ import { CircleHelp, Columns2, FolderOpen, Undo2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DiffHunk } from '../../../shared/files';
-import { commands, fileMention } from '../commands';
+import { commands } from '../commands';
+import { AgentAnswer, useAgentAnswer } from '../explain/AgentAnswer';
+import { answerLanguage } from '../explain/language';
 import { useChanges } from '../store/changes';
-import { useLayout } from '../store/layout';
-import { useSessions } from '../store/session';
 import { Button, Dialog, IconButton, TabToolbar, Tooltip } from '../ui';
-import { useTouches } from './useTouches';
 import styles from './FileChangesView.module.css';
 
 /** Longer diffs are cut; the full diff tab shows the rest. */
 const MAX_LINES = 2000;
-
-/** The session a request about this file goes to: the one that wrote it, else the current. */
-function useTargetSession(path: string): string | null {
-  const touches = useTouches();
-  const sessions = useSessions((state) => state.sessions);
-  const current = useLayout((state) => state.lastSessionTabId);
-  const writer = touches.files
-    .get(path)
-    ?.filter((id) => sessions[id])
-    .at(-1);
-  return writer ?? (sessions[current] ? current : null);
-}
 
 export function Counts({ added, removed }: { added: number; removed: number }) {
   return (
@@ -45,33 +32,34 @@ function Hunk({
   path,
   hunk,
   lines,
-  session,
   tracked,
 }: {
   path: string;
   hunk: DiffHunk;
   lines: string[];
-  session: string | null;
   tracked: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const range = hunkRange(hunk);
-  const explain = () => {
-    if (!session) return;
-    const text = t('changes.prompt.explain', {
-      file: fileMention(path),
-      ...range,
-      diff: hunk.lines.join('\n'),
-    });
-    commands.execute('session.ask', { id: session, text });
-  };
+  // A one-shot question outside any session (D-142): the answer stays under the hunk.
+  const explain = useAgentAnswer(() =>
+    window.fidget.explainCode(
+      path,
+      [hunk.header, ...hunk.lines].join('\n'),
+      answerLanguage(i18n.language),
+    ),
+  );
   return (
     <div className={styles.hunk}>
       <div className={styles.hunkHeader}>
         <span>{t('changes.lines', range)}</span>
         <span className={styles.grow} />
         <Tooltip content={t('changes.explain')}>
-          <IconButton aria-label={t('changes.explain')} disabled={!session} onClick={explain}>
+          <IconButton
+            aria-label={t('changes.explain')}
+            disabled={explain.answer.state === 'asking'}
+            onClick={explain.start}
+          >
             <CircleHelp size={13} aria-hidden />
           </IconButton>
         </Tooltip>
@@ -94,6 +82,7 @@ function Hunk({
           </span>
         ))}
       </pre>
+      <AgentAnswer answer={explain.answer} onClose={explain.clear} />
     </div>
   );
 }
@@ -103,7 +92,6 @@ export function FileChangesView({ path }: { path: string }) {
   const { t } = useTranslation();
   const file = useChanges((state) => state.files?.find((item) => item.path === path));
   const hunks = useChanges((state) => state.hunks[path]);
-  const session = useTargetSession(path);
   const tracked = file?.status !== 'untracked';
   const slash = path.lastIndexOf('/');
 
@@ -159,7 +147,6 @@ export function FileChangesView({ path }: { path: string }) {
               path={path}
               hunk={hunk}
               lines={lines}
-              session={session}
               tracked={tracked}
             />
           ))}

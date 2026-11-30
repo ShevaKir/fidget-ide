@@ -617,9 +617,6 @@
     "revertStagedBody": "The file goes back to what is in the git index. Your git add stays, the rest is lost.",
     "revertNewBody": "Git does not know this file. It goes to the trash, where you can restore it.",
     "revertNewConfirm": "Move to trash",
-    "prompt": {
-      "explain": "What does this code in {file}, {count, plural, one {line {start}} other {lines {start}–{end}}}, do?\n\n```diff\n{diff}\n```"
-    },
     "commit": {
       "message": "Commit message",
       "button": "{count, plural, =0 {Commit} one {Commit # file} other {Commit # files}}",
@@ -685,5 +682,29 @@
     "closeConfirm": "Close and stop",
     "new": "New terminal",
     "newHint": "A shell in the project folder (Ctrl+`)"
+  },
+  "commit": {
+    "tab": "Commit {hash}",
+    "files": "{count, plural, one {# file} other {# files}}",
+    "explain": "What did this commit change?",
+    "author": "Author",
+    "date": "Date",
+    "hash": "Hash",
+    "copyHash": "Copy the full hash",
+    "parents": "Parent",
+    "root": "None: the first commit of the repository",
+    "merge": "A merge of {parents}; files are compared with the first one",
+    "fileList": "Files of the commit",
+    "renamedFrom": "from {path}",
+    "binary": "binary",
+    "noFiles": "The commit changes no files.",
+    "missing": "This commit is not in the repository.",
+    "sameText": "The text of the file did not change in this commit."
+  },
+  "explain": {
+    "answer": "Agent’s answer",
+    "asking": "The agent is reading…",
+    "failed": "The agent could not answer: {message}",
+    "close": "Close the answer"
   }
 }

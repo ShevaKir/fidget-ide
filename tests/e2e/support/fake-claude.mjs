@@ -50,7 +50,11 @@ if (process.argv.includes('--system-prompt')) {
     log({ event: 'oneshot', input });
     const system = process.argv[process.argv.indexOf('--system-prompt') + 1] ?? '';
     let result;
-    if (system.includes('.gitignore')) {
+    if (system.startsWith('You explain')) {
+      // An explaining button (D-142): the first line of its input and the asked language.
+      const language = /Reply in (\w+)/.exec(system)?.[1] ?? '';
+      result = `**Fake answer** in ${language} about: ${input.split('\n')[0]}`;
+    } else if (system.includes('.gitignore')) {
       // A starter .gitignore (D-121): one line per folder it was shown, so a test sees its input.
       const folders = [...input.matchAll(/^(\S+\/)$/gm)].map((match) => match[1]);
       result = ['# fake agent', ...folders].join('\n');
