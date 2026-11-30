@@ -166,7 +166,7 @@ test('the terminal takes its font size and shell from the settings', async () =>
   await app.close();
 });
 
-test('in a wide window the settings are a column in the middle, scrolled at the tab edge', async () => {
+test('in a wide window the settings take the whole width of the tab', async () => {
   const app = await launch(harness);
   await app.evaluate(({ BrowserWindow }) => {
     for (const window of BrowserWindow.getAllWindows()) window.setSize(2200, 900);
@@ -177,14 +177,8 @@ test('in a wide window the settings are a column in the middle, scrolled at the 
   const heading = await page.getByRole('heading', { name: 'Settings' }).boundingBox();
   const content = await page.getByRole('main').boundingBox();
   if (!heading || !content) throw new Error('settings not laid out');
-  // A column in the middle: as much room on its left as on its right, not stuck to the edge.
-  const left = heading.x - content.x;
-  const right = content.x + content.width - (heading.x + heading.width);
-  expect(heading.width).toBeLessThanOrEqual(640.5);
-  expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
-  const scroller = page.getByRole('heading', { name: 'Settings' }).locator('..');
-  const box = await scroller.boundingBox();
-  // The scrolling block spans the whole tab, so its bar sits at the edge.
-  expect(Math.abs((box?.width ?? 0) - content.width)).toBeLessThanOrEqual(2);
+  // No narrow column: only the tab's own padding on each side (D-145).
+  expect(heading.x - content.x).toBeLessThanOrEqual(24);
+  expect(content.x + content.width - (heading.x + heading.width)).toBeLessThanOrEqual(24);
   await app.close();
 });

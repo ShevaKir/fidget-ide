@@ -937,7 +937,7 @@ test.describe('activity line', () => {
     await app.close();
   });
 
-  test('stays in the prompt column in a wide window', async () => {
+  test('lines up with the prompt in a wide window', async () => {
     const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'working' } });
     await app.evaluate(({ BrowserWindow }) => {
       for (const window of BrowserWindow.getAllWindows()) window.setSize(1800, 900);
@@ -950,7 +950,7 @@ test.describe('activity line', () => {
     const dot = await activity(page).locator('span').first().boundingBox();
     const prompt = await page.getByRole('textbox', { name: 'Message to agent' }).boundingBox();
     if (!line || !dot || !prompt) throw new Error('activity line or prompt not laid out');
-    // The prompt is centered in a narrower column; the line starts with it, not at the edge.
+    // The line starts where the prompt starts, so it reads as part of the box.
     expect(Math.abs(dot.x - prompt.x)).toBeLessThanOrEqual(4);
     expect(prompt.y - (line.y + line.height)).toBeGreaterThanOrEqual(8);
     await app.close();
