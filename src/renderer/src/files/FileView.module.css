@@ -161,26 +161,6 @@
   font-size: var(--text-xs);
 }
 
-.changedBy {
-  display: flex;
-  /* A session title can be a whole prompt: it gives way before anything else. */
-  flex: 0 100 auto;
-  min-width: 0;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: var(--radius-capsule);
-  background: var(--status-running-bg);
-  color: var(--status-running-text);
-  font-size: var(--text-xs);
-}
-
-.changedByText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .tools {
   display: flex;
   flex-wrap: wrap;

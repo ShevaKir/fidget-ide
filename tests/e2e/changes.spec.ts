@@ -235,10 +235,9 @@ test('the file footer keeps the name and the switches whole in a narrow window',
   });
   await openChanges(page);
 
-  // The session title is the whole prompt, long enough to crowd the footer.
-  await send(page, `edit notes.md ${'and explain every line of it in detail '.repeat(4)}`);
+  await send(page, 'edit notes.md');
   await fileRow(page, 'notes.md').dblclick();
-  await expect(page.getByText(/^Changed by edit notes\.md/)).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Changes', exact: true })).toBeChecked();
 
   const name = page.getByText('notes.md', { exact: true }).last();
   const clipped = await name.evaluate((element) => {

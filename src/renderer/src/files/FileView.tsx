@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { DiffHunk, FileContent, LineChange } from '../../../shared/files';
 import { commands } from '../commands';
 import { useTree } from '../store/tree';
-import { Button, IconButton, Loading, Segmented, StatusDot, TabToolbar, Tooltip } from '../ui';
+import { Button, IconButton, Loading, Segmented, TabToolbar, Tooltip } from '../ui';
 import { Code } from './CodeView';
 import { DiffView } from './DiffView';
 import { ImagePreview } from './ImagePreview';
@@ -13,7 +13,6 @@ import { formatJson, hasDiff, hasSource, hasSourceSwitch, previewKind } from './
 import { indexStatus, statusOf } from './status';
 import { TablePreview } from './TablePreview';
 import styles from './FileView.module.css';
-import { useSessionMarks, useTouches } from './useTouches';
 type Loaded = FileContent | { kind: 'missing' } | null;
 
 // Heavy panels load only when such a tab opens: pdf.js and three.js are large.
@@ -47,16 +46,16 @@ export function FileView({ path }: { path: string }) {
   const { t, i18n } = useTranslation();
   const kind = previewKind(path);
   const git = useTree((state) => state.git);
-  const touches = useTouches();
   const gitStatus = useMemo(() => statusOf(indexStatus(git), path, 'file'), [git, path]);
   const canDiff = gitStatus !== undefined && hasDiff(path);
-  // A file a session changed opens on its diff; the file itself is one click away (D-105).
-  // The Changes window asks for the diff through the tree store.
-  const [mode, setMode] = useState<Mode>(() =>
-    useTree.getState().diffRequest === path || (canDiff && touches.files.has(path))
-      ? 'diff'
-      : 'preview',
+  // A file with uncommitted edits opens on its diff, whoever made them; the file itself is
+  // one click away (D-105, D-144). The choice waits for the view's own first diff of the
+  // file, then holds: later edits do not switch a view the user is reading. The Changes
+  // window asks for the diff through the tree store.
+  const [chosen, setMode] = useState<Mode | null>(() =>
+    useTree.getState().diffRequest === path ? 'diff' : null,
   );
+  const mode: Mode = chosen ?? 'preview';
 
   useEffect(() => {
     if (useTree.getState().diffRequest === path) useTree.setState({ diffRequest: null });
@@ -73,7 +72,6 @@ export function FileView({ path }: { path: string }) {
   const [hunks, setHunks] = useState<DiffHunk[]>([]);
   const [version, setVersion] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
-  const marks = useSessionMarks();
   const needsText = kind !== 'image' || hasSource(path);
 
   const load = useCallback(() => {
@@ -86,8 +84,15 @@ export function FileView({ path }: { path: string }) {
     );
     if (needsText) {
       window.fidget.getPendingHunks(path).then(
-        (pending) => setHunks(pending ?? []),
-        () => setHunks([]),
+        (pending) => {
+          setHunks(pending ?? []);
+          const edited = (pending?.length ?? 0) > 0 && hasDiff(path);
+          setMode((current) => current ?? (edited ? 'diff' : 'preview'));
+        },
+        () => {
+          setHunks([]);
+          setMode((current) => current ?? 'preview');
+        },
       );
     }
   }, [path, needsText]);
@@ -103,8 +108,6 @@ export function FileView({ path }: { path: string }) {
   }, [path, load]);
 
   const slash = path.lastIndexOf('/');
-  const writer = touches.files.get(path)?.at(-1);
-  const mark = writer ? marks[writer] : undefined;
   const size = (bytes: number) =>
     new Intl.NumberFormat(i18n.language, {
       style: 'unit',
@@ -134,6 +137,7 @@ export function FileView({ path }: { path: string }) {
   ];
 
   function body() {
+    if (chosen === null && needsText) return <Loading />;
     if (shownMode === 'diff') {
       return <DiffView path={path} version={version} sideBySide={diffLayout === 'sideBySide'} />;
     }
@@ -185,7 +189,7 @@ export function FileView({ path }: { path: string }) {
 
   return (
     <div className={styles.view}>
-      {(shownMode === 'diff' || modes.length > 1) && (
+      {(chosen !== null || !needsText) && (shownMode === 'diff' || modes.length > 1) && (
         <TabToolbar label={path.slice(slash + 1)}>
           {shownMode === 'diff' && (
             <Segmented<DiffLayout>
@@ -218,17 +222,6 @@ export function FileView({ path }: { path: string }) {
         </span>
         <span className={styles.readOnly}>{t('files.view.readOnly')}</span>
         {preview && kind === 'image' && info && <span className={styles.info}>{info}</span>}
-        {mark && (
-          <span
-            className={styles.changedBy}
-            title={t('files.view.changedBy', { session: mark.title ?? t('session.new') })}
-          >
-            <StatusDot status={mark.status} />
-            <span className={styles.changedByText}>
-              {t('files.view.changedBy', { session: mark.title ?? t('session.new') })}
-            </span>
-          </span>
-        )}
         <span className={styles.tools}>
           <Tooltip content={t('files.openWithSystem')}>
             <IconButton

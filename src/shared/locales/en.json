@@ -510,7 +510,6 @@
     },
     "view": {
       "readOnly": "read-only",
-      "changedBy": "Changed by {session}",
       "binary": "This is not a text file ({size}).",
       "tooLarge": "The file is too large to show here ({size}).",
       "missing": "The file is gone or cannot be read.",

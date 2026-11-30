@@ -112,7 +112,6 @@ test('the open preview follows the agent and shows the session', async () => {
   await page.getByRole('tab', { name: 'README.md', exact: true }).click();
 
   await expect(document(page)).toContainText('edited by agent');
-  await expect(page.getByText(/^Changed by edit README\.md/)).toBeVisible();
   await app.close();
 });
 
