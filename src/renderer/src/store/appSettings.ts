@@ -7,10 +7,16 @@ import {
 } from '../../../shared/app-settings';
 import { defaultNotificationSettings } from '../../../shared/notifications';
 
+/** The sections of the settings tab, in the order of its menu (D-147). */
+export const settingsSections = ['general', 'notifications', 'terminal', 'environment'] as const;
+export type SettingsSection = (typeof settingsSections)[number];
+
 interface AppSettingsState {
   /** Null until main answers. */
   value: AppSettings | null;
-  /** A section the settings tab scrolls to once, then forgets. */
+  /** The section the settings tab shows; kept while the app runs. */
+  section: SettingsSection;
+  /** A part of the section the tab scrolls to once, then forgets. */
   focusSection: 'claude' | null;
   update(change: Partial<AppSettings>): void;
 }
@@ -18,6 +24,7 @@ interface AppSettingsState {
 /** App-wide settings from main: the same in every window. */
 export const useAppSettings = create<AppSettingsState>((set, get) => ({
   value: null,
+  section: 'general',
   focusSection: null,
   update: (change) => {
     const current = get().value ?? {

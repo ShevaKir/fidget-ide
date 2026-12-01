@@ -1,13 +1,74 @@
+/* The menu of sections on the left, the chosen section on the right (D-147). */
 .view {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
   height: 100%;
+  min-height: 0;
+}
+
+.menu {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  width: 200px;
+  padding: 16px 12px;
   overflow: auto;
-  padding: 16px 20px;
+  border-right: 1px solid var(--border-subtle);
 }
 
 .title {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.menuList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menuItem {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--bg-selected);
+  outline: none;
+}
+
+.menuItem[aria-current='page'] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px 20px;
+  overflow: auto;
+}
+
+.pageTitle {
   margin: 0;
   color: var(--text-primary);
   font-size: var(--text-lg);
@@ -103,4 +164,92 @@
   display: flex;
   gap: 8px;
   margin-top: 4px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tool {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.tool + .tool {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.toolRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 28px;
+}
+
+.toolName {
+  display: flex;
+  flex: 0 0 200px;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+}
+
+.chevronSpace {
+  width: 22px;
+}
+
+.toolFacts {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.toolActions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+/* Under the row, in line with the tool's name. */
+.toolNote {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 26px;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.identityFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.identityFields > input {
+  flex: 1 1 200px;
+}
+
+.error {
+  margin: 0;
+  color: var(--status-error-text);
+  font-size: var(--text-sm);
 }

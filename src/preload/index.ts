@@ -25,6 +25,15 @@ const api: FidgetApi = {
   getClaude: () => ipcRenderer.invoke(IpcChannel.GetClaude),
   getClaudeUpdate: (force) => ipcRenderer.invoke(IpcChannel.GetClaudeUpdate, force === true),
   updateClaude: (size) => ipcRenderer.invoke(IpcChannel.UpdateClaude, size),
+  getEnvironment: () => ipcRenderer.invoke(IpcChannel.GetEnvironment),
+  setGitIdentity: (identity) => ipcRenderer.invoke(IpcChannel.SetGitIdentity, identity),
+  runToolAction: (tool, kind, size) =>
+    ipcRenderer.invoke(IpcChannel.RunToolAction, tool, kind, size),
+  onEnvironmentChanged: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on(IpcChannel.EnvironmentChanged, handler);
+    return () => ipcRenderer.off(IpcChannel.EnvironmentChanged, handler);
+  },
   onClaudeChanged: (listener) => {
     const handler = (_event: unknown, change: ClaudeChange) => listener(change);
     ipcRenderer.on(IpcChannel.ClaudeChanged, handler);

@@ -4,14 +4,15 @@ import { TESTED_CLAUDE_VERSION } from '../../../shared/claude-update';
 import { useAppSettings } from '../store/appSettings';
 import { useClaude } from '../store/claude';
 import { useTerminals } from '../store/terminals';
-import { Button, Dialog, SectionLabel } from '../ui';
+import { Button, Dialog } from '../ui';
 import styles from './SettingsView.module.css';
 
 /**
- * The installed Claude Code and its update (0.3.8, D-138). The status bar only says that an
- * update exists; it starts here, after the exact command is shown.
+ * Claude Code's update under its row in the environment section (0.3.8, D-138, D-147). The
+ * status bar only says that an update exists; it starts here, after the exact command is shown.
+ * The row above shows the version.
  */
-export function ClaudeSection() {
+export function ClaudeDetails() {
   const { t } = useTranslation();
   const install = useClaude((state) => state.install);
   const update = useClaude((state) => state.update);
@@ -20,7 +21,7 @@ export function ClaudeSection() {
   const [confirming, setConfirming] = useState(false);
   /** The version before an update started, to tell whether it changed. */
   const [updatingFrom, setUpdatingFrom] = useState<string | null>(null);
-  const sectionRef = useRef<HTMLElement>(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const focus = useAppSettings((state) => state.focusSection);
 
   useEffect(() => {
@@ -29,15 +30,7 @@ export function ClaudeSection() {
     useAppSettings.setState({ focusSection: null });
   }, [focus]);
 
-  const label = t('settings.claude.title');
-  if (install === null) {
-    return (
-      <section ref={sectionRef} aria-label={label} className={styles.section}>
-        <SectionLabel>{label}</SectionLabel>
-        <p className={styles.note}>{t('statusBar.claudeMissing')}</p>
-      </section>
-    );
-  }
+  if (install === null) return null;
 
   const version = update?.version ?? install?.version ?? null;
   const unchanged = updatingFrom !== null && version === updatingFrom && update?.available === true;
@@ -49,13 +42,8 @@ export function ClaudeSection() {
   }
 
   return (
-    <section ref={sectionRef} aria-label={label} className={styles.section}>
-      <SectionLabel>{label}</SectionLabel>
+    <div ref={sectionRef} className={styles.details}>
       <ul className={styles.rows}>
-        <li className={styles.row}>
-          <span className={styles.rowLabel}>{t('settings.claude.version')}</span>
-          <span className={styles.value}>{version ?? t('settings.claude.unknown')}</span>
-        </li>
         {update?.method && (
           <li className={styles.row}>
             <span className={styles.rowLabel}>{t('settings.claude.method')}</span>
@@ -130,6 +118,6 @@ export function ClaudeSection() {
           </Button>
         </div>
       </Dialog>
-    </section>
+    </div>
   );
 }

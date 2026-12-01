@@ -12,7 +12,9 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { z } from 'zod';
 import { permissionModes } from '../shared/agent/events';
+import { toolIds } from '../shared/environment';
 import { COMMIT_HASH } from '../shared/git';
+import { environmentState, setGitIdentity, toolProgram } from './env/environment';
 import { languages, resolveLanguage, type Language } from '../shared/i18n';
 import { imageTypes, IpcChannel, type RecentProject, type WindowContext } from '../shared/ipc';
 import { layoutSchema, toolPlacementSchema } from '../shared/layout';
@@ -203,6 +205,15 @@ function trustedProject(event: IpcMainInvokeEvent): string {
 }
 
 const commitHash = z.string().regex(COMMIT_HASH);
+const gitIdentitySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  email: z
+    .string()
+    .trim()
+    .min(3)
+    .max(320)
+    .regex(/^[^\s@]+@[^\s@]+$/),
+});
 /** From the top of the repository; git reads it from its objects, never from the disk. */
 const repoPath = z.string().min(1).max(4096);
 
@@ -253,6 +264,29 @@ export function registerIpc(): void {
       rows,
       program: { file: found.path, args: ['update'] },
       onExit: () => void refreshClaudeEverywhere(),
+    });
+  });
+  handle(IpcChannel.GetEnvironment, () => environmentState());
+  handle(IpcChannel.SetGitIdentity, (_event, identity: unknown) =>
+    setGitIdentity(gitIdentitySchema.parse(identity)),
+  );
+  handle(IpcChannel.RunToolAction, async (event, tool: unknown, kind: unknown, size: unknown) => {
+    const folder = requireProject(event);
+    // Installs and sign-ins run programs, as a shell does: only in a trusted folder.
+    if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
+    const { cols, rows } = terminalSizeSchema.parse(size);
+    const id = z.enum(toolIds).parse(tool);
+    const program = await toolProgram(id, z.enum(['install', 'signIn']).parse(kind));
+    const sender = event.sender;
+    return openTerminal(sender, {
+      cwd: folder,
+      cols,
+      rows,
+      program,
+      onExit: () => {
+        if (!sender.isDestroyed()) sender.send(IpcChannel.EnvironmentChanged);
+        if (id === 'claude') void refreshClaudeEverywhere();
+      },
     });
   });
   handle(IpcChannel.GetAgentCapabilities, () => claudeProvider.capabilities());

@@ -7,7 +7,8 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "language": "Language",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "save": "Save"
   },
   "status": {
     "running": "Running",
@@ -373,7 +374,6 @@
   },
   "settings": {
     "title": "Settings",
-    "general": "General",
     "zoom": "Interface scale",
     "scrollbars": "Scroll bar width",
     "languageName": {
@@ -381,7 +381,6 @@
       "uk": "Українська"
     },
     "notifications": {
-      "title": "Notifications",
       "permission": "A session waits for permission or an answer",
       "finished": "The agent finished",
       "error": "A session stopped with an error",
@@ -393,19 +392,15 @@
     "hintsOff": "Off",
     "seconds": "{count} s",
     "terminal": {
-      "title": "Terminal",
       "fontSize": "Font size",
       "shell": "Shell",
       "shellHint": "For new terminals. Empty: your own shell."
     },
     "claude": {
-      "title": "Claude Code",
-      "version": "Installed",
       "method": "Installed with",
       "latest": "Newest version",
       "checking": "Checking…",
       "checkFailed": "Could not check",
-      "unknown": "unknown",
       "methods": {
         "homebrew": "Homebrew",
         "winget": "winget",
@@ -423,6 +418,52 @@
       "confirmTitle": "Update Claude Code?",
       "confirmBody": "This command runs in a new terminal tab, where you can see its output:",
       "runningSessions": "{count, plural, one {# running session keeps} other {# running sessions keep}} the old version until restarted."
+    },
+    "section": {
+      "general": "General",
+      "notifications": "Notifications",
+      "terminal": "Terminal",
+      "environment": "Environment"
+    },
+    "env": {
+      "group": {
+        "required": "Required",
+        "recommended": "Recommended",
+        "optional": "Optional",
+        "system": "System"
+      },
+      "tool": {
+        "git": "Git",
+        "claude": "Claude Code",
+        "gh": "GitHub CLI",
+        "chrome": "Google Chrome",
+        "packageManager": "Package manager"
+      },
+      "missing": "Not found",
+      "found": "Installed",
+      "signedIn": "Signed in",
+      "signedInAs": "Signed in as {account}",
+      "signedOut": "Not signed in",
+      "install": "Install",
+      "signIn": "Sign in",
+      "download": "Open the download page",
+      "details": "Details of {tool}",
+      "needsPackageManager": "Installs through the package manager below: install it first.",
+      "otherInstalls": "{count, plural, one {Found # more install} other {Found # more installs}}. Fidget IDE and the terminal may use different versions.",
+      "inUse": "In use: {path}",
+      "identity": "Git identity",
+      "identityHint": "Name and email for your commits, in the global git config.",
+      "identityMissing": "Commits need a name and an email.",
+      "identitySaved": "Saved.",
+      "name": "Name",
+      "email": "Email",
+      "proxy": "Proxy",
+      "proxyHint": "Found in your environment and passed to Claude Code, git and terminals as is.",
+      "wsl": "Projects inside WSL are not supported yet: open a folder on the Windows side.",
+      "confirmInstall": "Install {tool}?",
+      "confirmSignIn": "Sign in to {tool}?",
+      "confirmBody": "This command runs in a new terminal tab. You can follow it and answer its questions there. The section checks again when it ends.",
+      "admin": "It asks for your administrator password in the terminal."
     }
   },
   "notification": {

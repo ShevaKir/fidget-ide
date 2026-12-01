@@ -9,6 +9,7 @@ import type {
   RuleChange,
 } from './agent/events';
 import type { DailySpend } from './agent/spend';
+import type { EnvironmentState, GitIdentity, ToolActionKind, ToolId } from './environment';
 import type { AppSettings } from './app-settings';
 import type { ClaudeUpdate } from './claude-update';
 import type { Transcript } from './agent/transcript';
@@ -98,6 +99,10 @@ export const IpcChannel = {
   GetClaudeUpdate: 'agent:get-claude-update',
   UpdateClaude: 'agent:update-claude',
   ClaudeChanged: 'agent:claude-changed',
+  GetEnvironment: 'env:get',
+  SetGitIdentity: 'env:git-identity',
+  RunToolAction: 'env:run-tool-action',
+  EnvironmentChanged: 'env:changed',
   GetAgentCapabilities: 'agent:get-capabilities',
   SendToAgent: 'agent:send',
   InterruptAgent: 'agent:interrupt',
@@ -237,6 +242,15 @@ export interface FidgetApi {
   getClaudeUpdate(force?: boolean): Promise<ClaudeUpdate | null>;
   /** Runs `claude update` in a new terminal tab of this window and returns its id. */
   updateClaude(size: TerminalSize): Promise<string>;
+  /** The environment section (0.4.1): tools, versions, sign-ins and what installs them. */
+  getEnvironment(): Promise<EnvironmentState>;
+  setGitIdentity(identity: GitIdentity): Promise<void>;
+  /**
+   * Installs a tool or signs in to it in a terminal tab; returns the terminal's id. Main picks
+   * the command; the window has shown it first. The section rereads itself when it ends.
+   */
+  runToolAction(tool: ToolId, kind: ToolActionKind, size: TerminalSize): Promise<string>;
+  onEnvironmentChanged(listener: () => void): () => void;
   onClaudeChanged(listener: (change: ClaudeChange) => void): () => void;
   getAgentCapabilities(): Promise<AgentCapabilities>;
   listSessions(): Promise<SessionSummary[]>;

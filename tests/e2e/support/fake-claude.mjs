@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Stands in for the `claude` CLI: replays a recorded session for every user message,
 // so end-to-end tests run offline and without a subscription.
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 
@@ -30,6 +30,27 @@ Running: package-manager (${installedVersion()})
 Package manager: ${process.env['FAKE_CLAUDE_INSTALL'] ?? 'homebrew'}
 Auto-update channel: ${process.env['FAKE_CLAUDE_CHANNEL'] ?? 'latest'}
 `);
+  process.exit(0);
+}
+
+if (process.argv[2] === 'auth') {
+  // `auth status` answers JSON like the real CLI (research, «Статус входа»); `auth login`
+  // signs in by leaving a marker file next to the version file.
+  const marker = versionFile && `${versionFile}.login`;
+  const signedIn = () =>
+    process.env['FAKE_CLAUDE_LOGGED_IN'] !== 'no' || (marker && existsSync(marker));
+  if (process.argv[3] === 'login') {
+    if (marker) writeFileSync(marker, 'yes');
+    console.log('Signed in.');
+  } else {
+    console.log(
+      JSON.stringify(
+        signedIn()
+          ? { loggedIn: true, authMethod: 'claude.ai', email: 'test@example.com' }
+          : { loggedIn: false },
+      ),
+    );
+  }
   process.exit(0);
 }
 

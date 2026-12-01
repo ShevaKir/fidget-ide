@@ -11,6 +11,12 @@ const settingsButton = (page: Page) =>
   page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button');
 const tabs = (page: Page) => page.getByRole('tablist', { name: 'Open tabs' }).getByRole('tab');
 const notifications = (page: Page) => page.getByRole('region', { name: 'Notifications' });
+/** A section from the menu of the settings tab (D-147). */
+const openSection = (page: Page, name: string) =>
+  page
+    .getByRole('navigation', { name: 'Settings', exact: true })
+    .getByRole('button', { name })
+    .click();
 
 /** Width of the scroll bar a scrolling block gets in this window. */
 function scrollbarWidth(page: Page) {
@@ -92,6 +98,7 @@ test('a switched off event sends no notification', async () => {
   const app = await launch(harness);
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
   await settingsButton(page).click();
+  await openSection(page, 'Notifications');
   const finished = notifications(page).getByRole('switch', { name: 'The agent finished' });
   await expect(finished).toHaveAttribute('aria-checked', 'true');
   await finished.click();
@@ -142,6 +149,7 @@ test('the terminal takes its font size and shell from the settings', async () =>
   const app = await launch(harness, { env: { PS1: '$ ' } });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
   await settingsButton(page).click();
+  await openSection(page, 'Terminal');
   const shell = page.getByRole('textbox', { name: 'Shell' });
   await expect(shell).toHaveAttribute('placeholder', /.+/);
   await shell.fill('/bin/bash');
@@ -166,19 +174,45 @@ test('the terminal takes its font size and shell from the settings', async () =>
   await app.close();
 });
 
-test('in a wide window the settings take the whole width of the tab', async () => {
+test('the settings tab has a menu of sections and remembers the last one', async () => {
   const app = await launch(harness);
   await app.evaluate(({ BrowserWindow }) => {
     for (const window of BrowserWindow.getAllWindows()) window.setSize(2200, 900);
   });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
   await settingsButton(page).click();
+  const menu = page.getByRole('navigation', { name: 'Settings', exact: true });
+  await expect(menu.getByRole('button')).toHaveText([
+    'General',
+    'Notifications',
+    'Terminal',
+    'Environment',
+  ]);
+  // One section at a time (D-147).
+  await expect(page.getByRole('region', { name: 'General' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Font size' })).toHaveCount(0);
+  await openSection(page, 'Terminal');
+  await expect(menu.getByRole('button', { name: 'Terminal' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('radiogroup', { name: 'Font size' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Language' })).toHaveCount(0);
 
-  const heading = await page.getByRole('heading', { name: 'Settings' }).boundingBox();
+  // The section spans the rest of the work area (D-145).
+  const section = await page.getByRole('region', { name: 'Terminal' }).boundingBox();
   const content = await page.getByRole('main').boundingBox();
-  if (!heading || !content) throw new Error('settings not laid out');
-  // No narrow column: only the tab's own padding on each side (D-145).
-  expect(heading.x - content.x).toBeLessThanOrEqual(24);
-  expect(content.x + content.width - (heading.x + heading.width)).toBeLessThanOrEqual(24);
+  if (!section || !content) throw new Error('settings not laid out');
+  expect(content.x + content.width - (section.x + section.width)).toBeLessThanOrEqual(2);
+
+  // Closed and opened again, the tab shows the same section.
+  await page
+    .getByRole('tab', { name: 'Settings' })
+    .locator('xpath=..')
+    .getByRole('button', { name: 'Close' })
+    .click();
+  await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
+  await settingsButton(page).click();
+  await expect(page.getByRole('region', { name: 'Terminal' })).toBeVisible();
   await app.close();
 });

@@ -71,6 +71,10 @@ export async function launch(
             // The update check never leaves the machine in tests; the fake CLI is current.
             FIDGET_CLAUDE_LATEST: '9.9.9',
             FAKE_CLAUDE_VERSION_FILE: path.join(harness.root, 'claude-version'),
+            // The environment section looks for tools here, not on the machine's PATH, and
+            // finds no Chrome: a test puts in the tools it needs.
+            FIDGET_ENV_PATH: path.join(harness.root, 'tools'),
+            FIDGET_CHROME_PATH: '',
           }
         : {}),
       ...env,

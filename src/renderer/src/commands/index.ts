@@ -5,7 +5,7 @@ import { CHANGES_TAB_PREFIX, useChanges } from '../store/changes';
 import { useLayout } from '../store/layout';
 import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
-import { useAppSettings } from '../store/appSettings';
+import { settingsSections, useAppSettings } from '../store/appSettings';
 import { useTree, VIEW_TAB_PREFIX } from '../store/tree';
 import { commitPrompt } from '../files/commitPrompt';
 import { sideOf } from '../shell/placement';
@@ -247,10 +247,18 @@ commands.register({
 
 commands.register({
   id: 'settings.open',
-  /** A section to scroll to, such as `claude` from the status bar. */
-  params: z.object({ section: z.enum(['claude']) }).optional(),
+  /**
+   * A section of the menu (D-147), or `claude` from the status bar: the environment with
+   * Claude Code in view. Without one the tab shows the section it showed last.
+   */
+  params: z.object({ section: z.enum([...settingsSections, 'claude']) }).optional(),
   run: (params) => {
-    useAppSettings.setState({ focusSection: params?.section ?? null });
+    const section = params?.section;
+    if (section === 'claude') {
+      useAppSettings.setState({ section: 'environment', focusSection: 'claude' });
+    } else if (section) {
+      useAppSettings.setState({ section, focusSection: null });
+    }
     layout().openTab({ id: SETTINGS_TAB_ID, kind: 'settings' });
   },
 });

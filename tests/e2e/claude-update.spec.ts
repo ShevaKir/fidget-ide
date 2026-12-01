@@ -8,7 +8,12 @@ test.beforeEach(() => {
 test.afterEach(() => harness.cleanup());
 
 const statusBar = (page: Page) => page.getByRole('contentinfo');
-const section = (page: Page) => page.getByRole('region', { name: 'Claude Code' });
+/** The Claude Code row of the environment section, its details open (D-147). */
+const section = (page: Page) => page.getByRole('listitem', { name: 'Claude Code' });
+async function openDetails(page: Page) {
+  const toggle = section(page).getByRole('button', { name: 'Details of Claude Code' });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+}
 
 async function open(env: Record<string, string>, folder = 'project') {
   const app = await launch(harness, { env });
@@ -30,7 +35,11 @@ test('the status bar points to the settings, where the update runs', async () =>
 
   await hint.click();
   await expect(section(page)).toBeInViewport();
-  await expect(section(page)).toContainText('Installed9.9.9');
+  // The row shows the version; its details are open, since the status bar led here.
+  await expect(section(page)).toContainText('9.9.9');
+  await expect(
+    section(page).getByRole('button', { name: 'Details of Claude Code' }),
+  ).toHaveAttribute('aria-expanded', 'true');
   await expect(section(page)).toContainText('Homebrew · latest');
   await expect(section(page)).toContainText('Newest version10.0.0');
 
@@ -81,6 +90,11 @@ test('an up-to-date CLI and a failed check stay quiet', async () => {
 
   ({ app, page } = await open({ FIDGET_CLAUDE_LATEST: 'offline' }, 'other'));
   await page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button').click();
+  await page
+    .getByRole('navigation', { name: 'Settings', exact: true })
+    .getByRole('button', { name: 'Environment' })
+    .click();
+  await openDetails(page);
   await expect(section(page)).toContainText('Could not check');
   await expect(statusBar(page).getByRole('button', { name: /is available/ })).toHaveCount(0);
   await app.close();
@@ -89,6 +103,11 @@ test('an up-to-date CLI and a failed check stay quiet', async () => {
 test('a stable Homebrew install shows how to move to latest', async () => {
   const { app, page } = await open({ FAKE_CLAUDE_CHANNEL: 'stable' });
   await page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button').click();
+  await page
+    .getByRole('navigation', { name: 'Settings', exact: true })
+    .getByRole('button', { name: 'Environment' })
+    .click();
+  await openDetails(page);
   await expect(section(page)).toContainText('Homebrew · stable');
   await expect(section(page)).toContainText('brew install --cask claude-code@latest');
   await app.close();

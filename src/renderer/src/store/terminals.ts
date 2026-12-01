@@ -1,3 +1,4 @@
+import type { ToolActionKind, ToolId } from '../../../shared/environment';
 import { create } from 'zustand';
 import type { TerminalEvent } from '../../../shared/terminal';
 import { useLayout } from './layout';
@@ -24,6 +25,8 @@ interface TerminalsState {
   open(resumeSessionId?: string): Promise<void>;
   /** Runs `claude update` in a new tab, where its output stays visible (0.3.8). */
   openClaudeUpdate(): Promise<void>;
+  /** An install or a sign-in from the environment section (0.4.1). */
+  openToolAction(tool: ToolId, kind: ToolActionKind): Promise<void>;
   askClose(tabId: string): Promise<void>;
   confirmClose(): void;
   cancelClose(): void;
@@ -96,6 +99,7 @@ export const useTerminals = create<TerminalsState>((set, get) => ({
 
   open: (resumeSessionId) => showTerminal(window.fidget.openTerminal(FIRST_SIZE, resumeSessionId)),
   openClaudeUpdate: () => showTerminal(window.fidget.updateClaude(FIRST_SIZE)),
+  openToolAction: (tool, kind) => showTerminal(window.fidget.runToolAction(tool, kind, FIRST_SIZE)),
 
   askClose: async (tabId) => {
     const info = get().terminals[idOf(tabId)];
