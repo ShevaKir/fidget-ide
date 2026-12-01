@@ -36,6 +36,7 @@ const api: FidgetApi = {
   stopToolRun: (id) => ipcRenderer.send(IpcChannel.StopToolRun, id),
   continueToolRun: (id) => ipcRenderer.send(IpcChannel.ContinueToolRun, id),
   copyToolRunCode: (id) => ipcRenderer.send(IpcChannel.CopyToolRunCode, id),
+  answerToolRun: (id, code) => ipcRenderer.send(IpcChannel.AnswerToolRun, id, code),
   openToolRunUrl: (id) => ipcRenderer.invoke(IpcChannel.OpenToolRunUrl, id),
   onEnvironmentChanged: (listener) => {
     const handler = () => listener();

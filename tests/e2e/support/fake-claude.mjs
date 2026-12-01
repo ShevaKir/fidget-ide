@@ -34,14 +34,25 @@ Auto-update channel: ${process.env['FAKE_CLAUDE_CHANNEL'] ?? 'latest'}
 }
 
 if (process.argv[2] === 'auth') {
-  // `auth status` answers JSON like the real CLI (research, «Статус входа»); `auth login`
-  // signs in by leaving a marker file next to the version file.
+  // `auth status` answers JSON like the real CLI (research, «Статус входа»). `auth login`
+  // prints its page and asks for the code from it, as the real one does (recorded
+  // 2026-12-01, 2.1.332), then signs in by leaving the code in a marker file.
   const marker = versionFile && `${versionFile}.login`;
   const signedIn = () =>
     process.env['FAKE_CLAUDE_LOGGED_IN'] !== 'no' || (marker && existsSync(marker));
   if (process.argv[3] === 'login') {
-    if (marker) writeFileSync(marker, 'yes');
-    console.log('Signed in.');
+    const page = 'https://claude.ai/oauth/authorize?code=true&state=fake';
+    process.stdout.write(
+      `Opening browser to sign in…\r\nIf the browser didn't open, visit:\r\n` +
+        `\x1b]8;;${page}\x07\x1b[94m${page}\x1b[39m\x1b]8;;\x07\r\n` +
+        'Paste code here if prompted > ',
+    );
+    const input = createInterface({ input: process.stdin });
+    input.once('line', (code) => {
+      if (marker) writeFileSync(marker, code);
+      console.log('Login successful.');
+      process.exit(0);
+    });
   } else {
     console.log(
       JSON.stringify(
@@ -50,8 +61,8 @@ if (process.argv[2] === 'auth') {
           : { loggedIn: false },
       ),
     );
+    process.exit(0);
   }
-  process.exit(0);
 }
 
 if (process.argv[2] === 'update') {

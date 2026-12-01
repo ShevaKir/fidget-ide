@@ -612,18 +612,26 @@ test('a queued message sent now reaches the running turn', async () => {
   harness.cleanup();
 });
 
-test('the settings show how the real CLI is installed and the newest version', async () => {
+test('the environment section reads the real CLI, its sign-in and the newest version', async () => {
   const harness = createHarness();
   const folder = harness.folder('live-update');
   const app = await launchLive(harness);
   const page = await openTrusted(app, await app.firstWindow(), folder);
   await page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button').click();
-  const section = page.getByRole('region', { name: 'Claude Code' });
-  await expect(section).toContainText(/Installed\d+\.\d+\.\d+/, { timeout: 30_000 });
-  await expect(section).toContainText(/Installed with(Homebrew|winget|npm|Native installer)/, {
+  await page
+    .getByRole('navigation', { name: 'Settings', exact: true })
+    .getByRole('button', { name: 'Environment' })
+    .click();
+  // The row of Claude Code holds its version and update details (D-147, D-148).
+  const row = page.getByRole('listitem', { name: 'Claude Code', exact: true });
+  await expect(row).toContainText(/\d+\.\d+\.\d+/, { timeout: 30_000 });
+  // `claude auth status --json` of the logged-in CLI the live tests run on.
+  await expect(row).toContainText('Signed in', { timeout: 30_000 });
+  await expect(row).toContainText(/Installed with(Homebrew|winget|npm|Native installer)/, {
     timeout: 30_000,
   });
-  await expect(section).toContainText(/Newest version\d+\.\d+\.\d+/, { timeout: 30_000 });
+  await expect(row).toContainText(/Newest version\d+\.\d+\.\d+/, { timeout: 30_000 });
+  await expect(page.getByRole('listitem', { name: 'Git', exact: true })).toContainText(/\d+\.\d+/);
   await app.close();
   harness.cleanup();
 });

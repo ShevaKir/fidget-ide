@@ -97,6 +97,9 @@ test('lists the tools by group, with versions, sign-ins and what is missing', as
   await expect(row(page, 'GitHub CLI')).toContainText('2.80.0');
   await expect(row(page, 'GitHub CLI')).toContainText('Not signed in');
   await expect(row(page, 'Google Chrome')).toContainText('Not found');
+  await expect(
+    row(page, 'Google Chrome').getByRole('button', { name: 'Open the instructions' }),
+  ).toBeVisible();
   await expect(row(page, 'Homebrew')).toContainText('4.6.0');
   await app.close();
 });
@@ -206,11 +209,29 @@ test('the first-run setup shows in Launcher, works without a project and can be 
   await expect(row(launcher, 'Git')).toContainText('Not found');
   await expect(row(launcher, 'Claude Code')).toContainText('Not signed in');
 
-  // Sign-ins run with no project open.
+  // A missing tool links to the official page its command comes from (D-150).
+  await expect(row(launcher, 'Git')).toContainText(
+    'Official instructions: git-scm.com/install/mac',
+  );
+  await row(launcher, 'Git').getByRole('button', { name: 'Install' }).click();
+  await expect(launcher.getByRole('dialog')).toContainText('git-scm.com/install/mac');
+  await launcher.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+
+  // Sign-ins run with no project open. Claude Code's page gives a code; it goes in the card.
   await row(launcher, 'Claude Code').getByRole('button', { name: 'Sign in' }).click();
   await expect(launcher.getByRole('dialog')).toContainText('claude auth login');
   await launcher.getByRole('dialog').getByRole('button', { name: 'Sign in' }).click();
-  await expect(card(launcher, 'Signing in to Claude Code').getByRole('status')).toHaveText('Done');
+  const signIn = card(launcher, 'Signing in to Claude Code');
+  await expect(signIn.getByRole('status')).toHaveText('Waiting for you');
+  await expect(signIn.getByRole('button', { name: 'Open the sign-in page' })).toBeVisible();
+  await expect(signIn.getByRole('button', { name: 'Details' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await signIn.getByRole('textbox', { name: 'Code from the page' }).fill('abc#123');
+  await signIn.getByRole('button', { name: 'Send' }).click();
+  await expect(signIn.getByRole('status')).toHaveText('Done');
+  expect(readFileSync(path.join(harness.root, 'claude-version.login'), 'utf8')).toBe('abc#123');
   await expect(row(launcher, 'Claude Code')).toContainText('Signed in as test@example.com');
 
   // Git is still missing: the setup can only be skipped.

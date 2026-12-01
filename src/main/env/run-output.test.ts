@@ -35,6 +35,21 @@ describe('RunOutput', () => {
     expect(output.wait(true)).toBeNull();
   });
 
+  it('reads the page and the code prompt of `claude auth login` (2.1.332, 2026-12-01)', () => {
+    // Recorded from the real CLI in a pty; the page's query is shortened.
+    const output = new RunOutput(true);
+    output.push(
+      "Opening browser to sign in…\r\nIf the browser didn't open, visit:\r\n" +
+        '\x1b]8;;https://claude.ai/oauth/authorize?code=true\x07\x1b[94m' +
+        'https://claude.ai/oauth/authorize?code=true\x1b[39m\x1b]8;;\x07\r\n' +
+        'Paste code here if prompted > ',
+    );
+    expect(output.url).toBe('https://claude.ai/oauth/authorize?code=true');
+    expect(output.lastLine).toBe('Paste code here if prompted >');
+    expect(output.wait(false)).toBe('browser');
+    expect(output.wait(true)).toBe('browser');
+  });
+
   it('keeps a sign-in page only for sign-ins', () => {
     const page = 'Opening https://claude.ai/oauth/authorize?code=true in your browser\n';
     const signIn = new RunOutput(true);

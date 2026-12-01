@@ -34,6 +34,8 @@ export interface ToolStatus {
   signIn: ToolCommand | null;
   /** Why it cannot be installed from here, such as "needs Homebrew". */
   installHint: 'needsPackageManager' | 'manual' | null;
+  /** The official install page the command comes from (D-150); null where there is none. */
+  source: string | null;
 }
 
 export interface GitIdentity {

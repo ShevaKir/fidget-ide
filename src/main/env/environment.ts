@@ -17,6 +17,7 @@ import { findAll } from './lookup';
 import {
   expectedPackageManager,
   installPlan,
+  installSource,
   maskProxy,
   PACKAGE_MANAGER_LABELS,
   signInCommand,
@@ -116,6 +117,7 @@ function base(id: ToolId, manager: PackageManager | null): ToolStatus {
     install: plan.kind === 'command' ? plan.command : null,
     installHint: plan.kind === 'command' ? null : plan.kind,
     signIn: null,
+    source: installSource(id, process.platform),
   };
 }
 

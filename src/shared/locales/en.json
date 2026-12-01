@@ -454,7 +454,7 @@
       "signedOut": "Not signed in",
       "install": "Install",
       "signIn": "Sign in",
-      "download": "Open the download page",
+      "download": "Open the instructions",
       "needsPackageManager": "Installs through the package manager below: install it first.",
       "otherInstalls": "{count, plural, one {Found # more install} other {Found # more installs}}. Fidget IDE and the terminal may use different versions.",
       "inUse": "In use: {path}",
@@ -470,7 +470,8 @@
       "confirmInstall": "Install {tool}?",
       "confirmSignIn": "Sign in to {tool}?",
       "confirmBody": "Fidget IDE runs this command and shows how it goes under the row. If the command asks for something, its terminal opens in the details. The section checks again when it ends.",
-      "admin": "It asks for your administrator password: the details open for it."
+      "admin": "It asks for your administrator password: the details open for it.",
+      "source": "Official instructions:"
     },
     "run": {
       "title": {
@@ -491,12 +492,14 @@
       "copy": "Copy",
       "copied": "Copied",
       "openGitHub": "Open GitHub",
-      "browser": "Finish signing in on the page in your browser. If it shows a code, paste it in the details.",
+      "browser": "Finish signing in on the page in your browser. If the page shows a code, paste it here.",
       "openPage": "Open the sign-in page",
       "wait": {
         "password": "Type your password in the terminal below: it does not show as you type.",
         "input": "The command asks a question: answer it in the terminal below."
-      }
+      },
+      "pageCode": "Code from the page",
+      "send": "Send"
     }
   },
   "notification": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installPlan, maskProxy, signInCommand } from './install-plans';
+import { installPlan, installSource, maskProxy, signInCommand } from './install-plans';
 
 const command = (plan: ReturnType<typeof installPlan>) =>
   plan.kind === 'command' ? plan.command : plan.kind;
@@ -28,8 +28,15 @@ describe('installPlan', () => {
 
   it('uses winget on Windows and the distribution on Linux', () => {
     expect(command(installPlan('gh', 'win32', 'winget'))).toMatchObject({
-      command: 'winget install --id GitHub.cli -e',
+      command: 'winget install --id GitHub.cli --source winget',
     });
+    expect(command(installPlan('git', 'win32', 'winget'))).toMatchObject({
+      command: 'winget install --id Git.Git -e --source winget',
+    });
+    expect(command(installPlan('claude', 'win32', null))).toMatchObject({
+      command: 'irm https://claude.ai/install.ps1 | iex',
+    });
+    expect(command(installPlan('gh', 'linux', 'apt'))).toBe('manual');
     expect(command(installPlan('git', 'linux', 'apt'))).toEqual({
       command: 'sudo apt install -y git',
       admin: true,
@@ -44,6 +51,15 @@ describe('installPlan', () => {
 
   it('never installs Chrome from here', () => {
     expect(command(installPlan('chrome', 'darwin', 'homebrew'))).toBe('manual');
+  });
+});
+
+describe('installSource', () => {
+  it('links every tool to its official install page', () => {
+    expect(installSource('claude', 'darwin')).toBe('https://code.claude.com/docs/en/setup');
+    expect(installSource('git', 'win32')).toBe('https://git-scm.com/install/windows');
+    expect(installSource('gh', 'linux')).toContain('install_linux.md');
+    expect(installSource('packageManager', 'darwin')).toBe('https://brew.sh/');
   });
 });
 

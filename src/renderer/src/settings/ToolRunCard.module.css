@@ -127,3 +127,8 @@
 .terminal[data-open='false'] {
   display: none;
 }
+
+.codeInput {
+  flex: 1 1 240px;
+  font-family: var(--font-mono);
+}

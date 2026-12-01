@@ -142,6 +142,12 @@ export function continueToolRun(contents: WebContents, id: string): void {
   if (run?.state.wait === 'deviceCode') writeTerminal(contents, id, '\r');
 }
 
+/** Only a sign-in that showed its page and waits for the code from it takes one. */
+export function answerToolRun(contents: WebContents, id: string, code: string): void {
+  const run = owned(contents, id);
+  if (run?.state.wait === 'browser') writeTerminal(contents, id, `${code}\r`);
+}
+
 export function copyToolRunCode(contents: WebContents, id: string): void {
   const code = owned(contents, id)?.state.deviceCode;
   if (code) clipboard.writeText(code);

@@ -16,7 +16,9 @@ const PASSWORD = /(password|passphrase|пароль)[^\n]*:\s*$/i;
 const DEVICE_CODE = /one-time code:\s*([A-Z0-9]{4}-[A-Z0-9]{4})/;
 const PRESS_ENTER = /press enter/i;
 const URL = /https:\/\/[^\s"'<>]+/;
-/** An unfinished line that reads as a question: "(Y/n)", "[y/N]", "Paste code here >". */
+/** `claude auth login` after printing its page: "Paste code here if prompted > ". */
+const PASTE_CODE = /paste code/i;
+/** An unfinished line that reads as a question: "(Y/n)", "[y/N]". */
 const QUESTION = /[:?>\])]\s*$/;
 
 export function stripAnsi(text: string): string {
@@ -62,6 +64,8 @@ export class RunOutput {
     const partial = this.partial;
     if (PASSWORD.test(partial)) return 'password';
     if (this.deviceCode && PRESS_ENTER.test(partial)) return 'deviceCode';
+    // The page is the answer; a code from it goes in the card's field, not the terminal.
+    if (this.url && PASTE_CODE.test(partial)) return 'browser';
     if (!idle) return null;
     if (partial && QUESTION.test(partial)) return 'input';
     if (this.url) return 'browser';

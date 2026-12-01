@@ -16,7 +16,6 @@ import { ToolRunCard } from './ToolRunCard';
 import styles from './SettingsView.module.css';
 
 const groups: ToolGroup[] = ['required', 'recommended', 'optional', 'system'];
-const CHROME_DOWNLOAD = 'https://www.google.com/chrome/';
 
 interface Pending {
   tool: ToolStatus;
@@ -89,6 +88,26 @@ function IdentityForm({ identity }: { identity: GitIdentity }) {
   );
 }
 
+/** The official page an install command comes from (D-150). */
+function SourceLink({ url }: { url: string }) {
+  const { t } = useTranslation();
+  return (
+    <span className={styles.hint}>
+      {t('settings.env.source')}{' '}
+      <a
+        href={url}
+        className={styles.link}
+        onClick={(event) => {
+          event.preventDefault();
+          void window.fidget.openExternal(url);
+        }}
+      >
+        {url.replace(/^https:\/\//, '').replace(/\/$/, '')}
+      </a>
+    </span>
+  );
+}
+
 function ToolRow({
   tool,
   onAction,
@@ -140,8 +159,8 @@ function ToolRow({
               {t('settings.env.install')}
             </Button>
           )}
-          {!tool.found && tool.id === 'chrome' && (
-            <Button size="sm" onClick={() => window.fidget.openExternal(CHROME_DOWNLOAD)}>
+          {!tool.found && tool.installHint === 'manual' && tool.source && (
+            <Button size="sm" onClick={() => window.fidget.openExternal(tool.source as string)}>
               {t('settings.env.download')}
             </Button>
           )}
@@ -157,6 +176,11 @@ function ToolRow({
           )}
         </span>
       </div>
+      {!tool.found && tool.source && tool.installHint !== 'manual' && (
+        <p className={styles.toolNote}>
+          <SourceLink url={tool.source} />
+        </p>
+      )}
       {install && <ToolRunCard run={install} name={name} />}
       {signIn && <ToolRunCard run={signIn} name={name} />}
       {!tool.found && tool.installHint === 'needsPackageManager' && (
@@ -280,6 +304,11 @@ export function EnvironmentSection({ setup = false }: { setup?: boolean }) {
       >
         <code className={styles.command}>{pending?.command.command}</code>
         {pending?.command.admin && <p className={styles.note}>{t('settings.env.admin')}</p>}
+        {pending?.kind === 'install' && pending.tool.source && (
+          <p className={styles.note}>
+            <SourceLink url={pending.tool.source} />
+          </p>
+        )}
         <div className={styles.actions}>
           <Button variant="primary" onClick={run}>
             {pending?.kind === 'signIn' ? t('settings.env.signIn') : t('settings.env.install')}

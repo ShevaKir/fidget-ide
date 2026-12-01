@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { runKey, type ToolRun, type ToolRunPhase } from '../../../shared/environment';
 import { TerminalView } from '../terminal/TerminalView';
 import { isActive, useToolRuns } from '../store/toolRuns';
-import { Button, StatusDot, type Status } from '../ui';
+import { Button, Input, StatusDot, type Status } from '../ui';
 import styles from './ToolRunCard.module.css';
 
 const dotOf: Record<ToolRunPhase, Status> = {
@@ -24,6 +24,7 @@ export function ToolRunCard({ run, name }: { run: ToolRun; name: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [code, setCode] = useState('');
   const active = isActive(run);
   const typing = run.wait === 'password' || run.wait === 'input';
   const opened = useRef<string | null>(null);
@@ -71,7 +72,8 @@ export function ToolRunCard({ run, name }: { run: ToolRun; name: string }) {
       </div>
 
       <code className={styles.command}>{run.command}</code>
-      {run.lastLine && <p className={styles.line}>{run.lastLine}</p>}
+      {/* The card says the same as the prompt of a sign-in in plain words. */}
+      {run.lastLine && run.wait !== 'browser' && <p className={styles.line}>{run.lastLine}</p>}
 
       {active && run.deviceCode && (
         <div className={styles.answer}>
@@ -111,6 +113,28 @@ export function ToolRunCard({ run, name }: { run: ToolRun; name: string }) {
               {t('settings.run.openPage')}
             </Button>
           </div>
+          {run.wait === 'browser' && (
+            <form
+              className={styles.answerRow}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!code.trim()) return;
+                window.fidget.answerToolRun(run.id, code.trim());
+                setCode('');
+              }}
+            >
+              <Input
+                className={styles.codeInput}
+                aria-label={t('settings.run.pageCode')}
+                placeholder={t('settings.run.pageCode')}
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+              />
+              <Button size="sm" type="submit" disabled={!code.trim()}>
+                {t('settings.run.send')}
+              </Button>
+            </form>
+          )}
         </div>
       )}
       {typing && <p className={styles.notice}>{t(`settings.run.wait.${run.wait}`)}</p>}

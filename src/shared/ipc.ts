@@ -105,6 +105,7 @@ export const IpcChannel = {
   StopToolRun: 'env:stop-run',
   ContinueToolRun: 'env:continue-run',
   CopyToolRunCode: 'env:copy-run-code',
+  AnswerToolRun: 'env:answer-run',
   OpenToolRunUrl: 'env:open-run-url',
   EnvironmentChanged: 'env:changed',
   GetAgentCapabilities: 'agent:get-capabilities',
@@ -258,6 +259,8 @@ export interface FidgetApi {
   /** Answers `gh`'s "Press Enter to open github.com", so it opens the browser. */
   continueToolRun(id: string): void;
   copyToolRunCode(id: string): void;
+  /** The code a sign-in page showed, typed into the program while it waits for it. */
+  answerToolRun(id: string, code: string): void;
   openToolRunUrl(id: string): Promise<void>;
   onEnvironmentChanged(listener: () => void): () => void;
   onClaudeChanged(listener: (change: ClaudeChange) => void): () => void;

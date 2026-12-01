@@ -2,8 +2,9 @@ import type { ToolCommand, ToolId } from '../../shared/environment';
 
 /**
  * What installs each tool, by platform and package manager (spec 4.23): only official sources,
- * the exact command shown before it runs. Commands follow the tools' own install pages as of
- * 2026-11; check them again when a tool changes how it ships.
+ * the exact command shown before it runs. Commands are checked against the pages in
+ * `installSource` on 2026-12-01 (docs/research/install-sources.md); check them again when a
+ * tool changes how it ships.
  */
 
 export type PackageManager = 'homebrew' | 'winget' | 'apt' | 'dnf' | 'pacman';
@@ -19,6 +20,31 @@ export const PACKAGE_MANAGER_LABELS: Record<PackageManager, string> = {
 const HOMEBREW_INSTALL =
   '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"';
 const CLAUDE_NATIVE_INSTALL = 'curl -fsSL https://claude.ai/install.sh | bash';
+const CLAUDE_NATIVE_INSTALL_WINDOWS = 'irm https://claude.ai/install.ps1 | iex';
+
+/** The official page each command comes from; Launcher and the settings link to it (D-150). */
+export function installSource(tool: ToolId, platform: NodeJS.Platform): string | null {
+  const os = platform === 'darwin' ? 'mac' : platform === 'win32' ? 'windows' : 'linux';
+  switch (tool) {
+    case 'claude':
+      return 'https://code.claude.com/docs/en/setup';
+    case 'git':
+      return `https://git-scm.com/install/${os}`;
+    case 'gh':
+      if (platform === 'win32')
+        return 'https://github.com/cli/cli/blob/trunk/docs/install_windows.md';
+      if (platform === 'linux')
+        return 'https://github.com/cli/cli/blob/trunk/docs/install_linux.md';
+      return 'https://github.com/cli/cli#installation';
+    case 'chrome':
+      return 'https://www.google.com/chrome/';
+    case 'packageManager':
+      // A Linux distribution comes with its package manager.
+      if (platform === 'win32')
+        return 'https://learn.microsoft.com/windows/package-manager/winget/';
+      return platform === 'darwin' ? 'https://brew.sh/' : null;
+  }
+}
 
 const LINUX_INSTALL: Record<'apt' | 'dnf' | 'pacman', (name: string) => string> = {
   apt: (name) => `sudo apt install -y ${name}`,
@@ -68,14 +94,20 @@ export function installPlan(
   }
 
   if (platform === 'win32') {
-    if (manager !== 'winget') return { kind: 'needsPackageManager' };
-    if (tool === 'git') return command(plain('winget install --id Git.Git -e'));
+    if (manager !== 'winget') {
+      return tool === 'claude'
+        ? command(plain(CLAUDE_NATIVE_INSTALL_WINDOWS))
+        : { kind: 'needsPackageManager' };
+    }
+    if (tool === 'git') return command(plain('winget install --id Git.Git -e --source winget'));
     if (tool === 'claude') return command(plain('winget install Anthropic.ClaudeCode'));
-    return command(plain('winget install --id GitHub.cli -e'));
+    return command(plain('winget install --id GitHub.cli --source winget'));
   }
 
   // Linux: Claude Code from its own installer, the rest from the distribution.
   if (tool === 'claude') return command(plain(CLAUDE_NATIVE_INSTALL));
+  // gh's own apt repository needs several steps, and Debian's package is broken: by hand.
+  if (tool === 'gh' && manager === 'apt') return { kind: 'manual' };
   if (manager === 'apt' || manager === 'dnf' || manager === 'pacman') {
     const name = tool === 'gh' && manager === 'pacman' ? 'github-cli' : tool;
     return command(admin(LINUX_INSTALL[manager](name)));

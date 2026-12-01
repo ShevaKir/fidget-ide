@@ -16,6 +16,7 @@ import { toolIds } from '../shared/environment';
 import { COMMIT_HASH } from '../shared/git';
 import { environmentState, setGitIdentity } from './env/environment';
 import {
+  answerToolRun,
   continueToolRun,
   copyToolRunCode,
   openToolRunUrl,
@@ -279,6 +280,17 @@ export function registerIpc(): void {
   );
   listen(IpcChannel.CopyToolRunCode, (event, id: unknown) =>
     copyToolRunCode(event.sender, z.string().parse(id)),
+  );
+  listen(IpcChannel.AnswerToolRun, (event, id: unknown, code: unknown) =>
+    answerToolRun(
+      event.sender,
+      z.string().parse(id),
+      z
+        .string()
+        .trim()
+        .regex(/^[\x21-\x7e]{1,2000}$/)
+        .parse(code),
+    ),
   );
   handle(IpcChannel.OpenToolRunUrl, (event, id: unknown) =>
     openToolRunUrl(event.sender, z.string().parse(id)),

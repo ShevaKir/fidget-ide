@@ -248,3 +248,16 @@
   color: var(--status-error-text);
   font-size: var(--text-sm);
 }
+
+.link {
+  color: var(--accent);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.link:hover,
+.link:focus-visible {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  outline: none;
+}
