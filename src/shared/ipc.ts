@@ -9,7 +9,7 @@ import type {
   RuleChange,
 } from './agent/events';
 import type { DailySpend } from './agent/spend';
-import type { EnvironmentState, GitIdentity, ToolActionKind, ToolId } from './environment';
+import type { EnvironmentState, GitIdentity, ToolId, ToolRun, ToolRunKind } from './environment';
 import type { AppSettings } from './app-settings';
 import type { ClaudeUpdate } from './claude-update';
 import type { Transcript } from './agent/transcript';
@@ -97,11 +97,15 @@ export const IpcChannel = {
   SaveLayout: 'layout:save',
   GetClaude: 'agent:get-claude',
   GetClaudeUpdate: 'agent:get-claude-update',
-  UpdateClaude: 'agent:update-claude',
   ClaudeChanged: 'agent:claude-changed',
   GetEnvironment: 'env:get',
   SetGitIdentity: 'env:git-identity',
-  RunToolAction: 'env:run-tool-action',
+  StartToolRun: 'env:start-run',
+  ToolRunChanged: 'env:run-changed',
+  StopToolRun: 'env:stop-run',
+  ContinueToolRun: 'env:continue-run',
+  CopyToolRunCode: 'env:copy-run-code',
+  OpenToolRunUrl: 'env:open-run-url',
   EnvironmentChanged: 'env:changed',
   GetAgentCapabilities: 'agent:get-capabilities',
   SendToAgent: 'agent:send',
@@ -240,16 +244,21 @@ export interface FidgetApi {
   getClaude(): Promise<ClaudeInstall | null>;
   /** The installed version against the `latest` channel; `force` checks again (D-138). */
   getClaudeUpdate(force?: boolean): Promise<ClaudeUpdate | null>;
-  /** Runs `claude update` in a new terminal tab of this window and returns its id. */
-  updateClaude(size: TerminalSize): Promise<string>;
   /** The environment section (0.4.1): tools, versions, sign-ins and what installs them. */
   getEnvironment(): Promise<EnvironmentState>;
   setGitIdentity(identity: GitIdentity): Promise<void>;
   /**
-   * Installs a tool or signs in to it in a terminal tab; returns the terminal's id. Main picks
-   * the command; the window has shown it first. The section rereads itself when it ends.
+   * Installs a tool, signs in to it or updates Claude Code (D-149). Main picks the command; the
+   * window has shown it first. The run goes on in a terminal for the card's details; the
+   * environment is checked again when it ends.
    */
-  runToolAction(tool: ToolId, kind: ToolActionKind, size: TerminalSize): Promise<string>;
+  startToolRun(tool: ToolId, kind: ToolRunKind, size: TerminalSize): Promise<ToolRun>;
+  onToolRunChanged(listener: (run: ToolRun) => void): () => void;
+  stopToolRun(id: string): void;
+  /** Answers `gh`'s "Press Enter to open github.com", so it opens the browser. */
+  continueToolRun(id: string): void;
+  copyToolRunCode(id: string): void;
+  openToolRunUrl(id: string): Promise<void>;
   onEnvironmentChanged(listener: () => void): () => void;
   onClaudeChanged(listener: (change: ClaudeChange) => void): () => void;
   getAgentCapabilities(): Promise<AgentCapabilities>;

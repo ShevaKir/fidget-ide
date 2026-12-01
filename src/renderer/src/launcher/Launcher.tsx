@@ -1,10 +1,14 @@
-import { FolderOpen, Layers, X } from 'lucide-react';
+import { FolderOpen, Layers, Wrench, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { requiredReady } from '../../../shared/environment';
 import type { RecentProject } from '../../../shared/ipc';
 import { StatusBar } from '../shell/StatusBar';
-import { Button, IconButton, SectionLabel } from '../ui';
+import { useAppSettings } from '../store/appSettings';
+import { useEnvironment } from '../store/environment';
+import { Button, IconButton, Loading, SectionLabel } from '../ui';
 import styles from './Launcher.module.css';
+import { Setup } from './Setup';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -23,6 +27,34 @@ export function Launcher() {
 
   useEffect(refresh, [refresh]);
 
+  // The setup shows on first runs until the required tools are ready or the user skips it.
+  const dismissed = useAppSettings((state) => state.value?.setupDismissed);
+  const environment = useEnvironment((state) => state.state);
+  const [setup, setSetup] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (dismissed === false) void useEnvironment.getState().refresh();
+  }, [dismissed]);
+
+  // Decided once, on the first check: the setup then stays until the user leaves it.
+  if (setup === null && dismissed === false && environment) {
+    setSetup(!requiredReady(environment));
+  }
+
+  // Ready from the start: nothing to set up, now or on later runs.
+  useEffect(() => {
+    if (setup === false && dismissed === false) {
+      useAppSettings.getState().update({ setupDismissed: true });
+    }
+  }, [setup, dismissed]);
+
+  const deciding = setup === null && dismissed !== true;
+  const showSetup = setup === true;
+
+  function finish() {
+    setSetup(false);
+  }
+
   return (
     <div className={styles.launcher}>
       <main className={styles.main}>
@@ -30,40 +62,52 @@ export function Launcher() {
           <Layers size={22} className={styles.logo} aria-hidden />
           <h1>{t('app.name')}</h1>
           <span className={styles.spacer} />
+          {!showSetup && !deciding && (
+            <Button variant="ghost" onClick={() => setSetup(true)}>
+              <Wrench size={14} aria-hidden />
+              {t('launcher.environment')}
+            </Button>
+          )}
           <Button variant="primary" onClick={() => void window.fidget.openFolderDialog()}>
             <FolderOpen size={14} aria-hidden />
             {t('launcher.openFolder')}
           </Button>
         </header>
 
-        <SectionLabel>{t('launcher.recent')}</SectionLabel>
-        {recents.length === 0 && <p className={styles.empty}>{t('launcher.empty')}</p>}
-        <ul className={styles.list}>
-          {recents.map((recent) => (
-            <li key={recent.path} className={styles.row}>
-              <button
-                type="button"
-                className={styles.project}
-                disabled={recent.missing}
-                onClick={() => void window.fidget.openProject(recent.path)}
-              >
-                <span className={styles.name}>{recent.name}</span>
-                <span className={styles.path}>{recent.path}</span>
-              </button>
-              <span className={styles.meta}>
-                {recent.missing
-                  ? t('launcher.missing')
-                  : formatLastOpened(recent.lastOpenedAt, i18n.language)}
-              </span>
-              <IconButton
-                aria-label={t('launcher.remove', { name: recent.name })}
-                onClick={() => void window.fidget.removeRecent(recent.path).then(refresh)}
-              >
-                <X size={14} aria-hidden />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
+        {deciding && <Loading />}
+        {showSetup && <Setup onFinish={finish} />}
+        {!deciding && !showSetup ? (
+          <>
+            <SectionLabel>{t('launcher.recent')}</SectionLabel>
+            {recents.length === 0 && <p className={styles.empty}>{t('launcher.empty')}</p>}
+            <ul className={styles.list}>
+              {recents.map((recent) => (
+                <li key={recent.path} className={styles.row}>
+                  <button
+                    type="button"
+                    className={styles.project}
+                    disabled={recent.missing}
+                    onClick={() => void window.fidget.openProject(recent.path)}
+                  >
+                    <span className={styles.name}>{recent.name}</span>
+                    <span className={styles.path}>{recent.path}</span>
+                  </button>
+                  <span className={styles.meta}>
+                    {recent.missing
+                      ? t('launcher.missing')
+                      : formatLastOpened(recent.lastOpenedAt, i18n.language)}
+                  </span>
+                  <IconButton
+                    aria-label={t('launcher.remove', { name: recent.name })}
+                    onClick={() => void window.fidget.removeRecent(recent.path).then(refresh)}
+                  >
+                    <X size={14} aria-hidden />
+                  </IconButton>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </main>
       <StatusBar />
     </div>

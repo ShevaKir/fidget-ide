@@ -1,0 +1,129 @@
+/* An install, a sign-in or an update under its tool's row (D-149). */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--bg-base);
+}
+
+/* Only a run that needs the user gets a border. */
+.card[data-phase='waiting'] {
+  border-color: var(--status-waiting-border);
+}
+
+.card[data-phase='failed'] {
+  border-color: var(--status-error-border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.title {
+  color: var(--text-primary);
+  font-size: var(--text-md);
+}
+
+.status {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.card[data-phase='running'] .status {
+  color: var(--status-running-text);
+}
+
+.card[data-phase='waiting'] .status {
+  color: var(--status-waiting-text);
+}
+
+.card[data-phase='failed'] .status,
+.card[data-phase='stopped'] .status {
+  color: var(--status-error-text);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.command {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.line {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.answerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice {
+  margin: 0;
+  color: var(--status-waiting-text);
+  font-size: var(--text-sm);
+}
+
+.code {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  letter-spacing: 0.08em;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.toggle:hover,
+.toggle:focus-visible {
+  color: var(--text-secondary);
+  outline: none;
+}
+
+.terminal {
+  height: 220px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.terminal[data-open='false'] {
+  display: none;
+}

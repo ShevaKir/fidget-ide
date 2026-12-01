@@ -30,6 +30,7 @@ interface Settings {
   scrollbarSize?: unknown;
   terminalFontSize?: unknown;
   terminalShell?: unknown;
+  setupDismissed?: unknown;
 }
 
 // Project keys are file paths, which may contain dots.
@@ -72,6 +73,11 @@ export const settings = {
         store.get('terminalShell'),
         defaultAppSettings.terminalShell,
       ),
+      setupDismissed: parseOr(
+        shape.setupDismissed,
+        store.get('setupDismissed'),
+        defaultAppSettings.setupDismissed,
+      ),
     };
   },
   setAppSettings: (value: AppSettings) => {
@@ -81,6 +87,7 @@ export const settings = {
     store.set('notifications', value.notifications);
     store.set('terminalFontSize', value.terminalFontSize);
     store.set('terminalShell', value.terminalShell);
+    store.set('setupDismissed', value.setupDismissed);
   },
   getRecents: () => store.get('recents'),
   setRecents: (recents: RecentEntry[]) => store.set('recents', recents),

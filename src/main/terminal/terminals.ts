@@ -110,8 +110,10 @@ export interface OpenOptions {
   command?: string;
   /** Runs this program instead of a shell, such as `claude update`; the tab ends with it. */
   program?: { file: string; args: string[] };
+  /** Each piece of output, as it arrives, before it is batched for the window. */
+  onData?: (data: string) => void;
   /** Called when the program, or the shell, exits. */
-  onExit?: () => void;
+  onExit?: (code: number) => void;
 }
 
 export function openTerminal(contents: WebContents, options: OpenOptions): string {
@@ -143,6 +145,7 @@ export function openTerminal(contents: WebContents, options: OpenOptions): strin
   terminals.set(id, terminal);
 
   child.onData((data) => {
+    options.onData?.(data);
     terminal.pending += data;
     terminal.flush ??= setTimeout(() => {
       terminal.flush = undefined;
@@ -159,7 +162,7 @@ export function openTerminal(contents: WebContents, options: OpenOptions): strin
     }
     terminals.delete(id);
     send(contents, { type: 'exit', id, code: exitCode });
-    options.onExit?.();
+    options.onExit?.(exitCode);
   });
   // The tty keeps typed input until the shell reads it.
   if (options.command) child.write(`${options.command}\r`);

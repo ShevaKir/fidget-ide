@@ -49,6 +49,8 @@ export interface AppSettings {
   notifications: NotificationSettings;
   terminalFontSize: TerminalFontSize;
   terminalShell: string;
+  /** The first-run setup in Launcher was skipped or finished (D-149). */
+  setupDismissed: boolean;
 }
 
 export const appSettingsSchema = z.object({
@@ -58,6 +60,7 @@ export const appSettingsSchema = z.object({
   notifications: notificationSettingsSchema,
   terminalFontSize: terminalFontSizeSchema,
   terminalShell: terminalShellSchema,
+  setupDismissed: z.boolean(),
 });
 
 export const defaultAppSettings: Omit<AppSettings, 'notifications'> = {
@@ -66,4 +69,5 @@ export const defaultAppSettings: Omit<AppSettings, 'notifications'> = {
   scrollbarSize: DEFAULT_SCROLLBAR_SIZE,
   terminalFontSize: DEFAULT_TERMINAL_FONT_SIZE,
   terminalShell: '',
+  setupDismissed: false,
 };

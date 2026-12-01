@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TESTED_CLAUDE_VERSION } from '../../../shared/claude-update';
+import { runKey } from '../../../shared/environment';
 import { useAppSettings } from '../store/appSettings';
 import { useClaude } from '../store/claude';
-import { useTerminals } from '../store/terminals';
+import { isActive, useToolRuns } from '../store/toolRuns';
 import { Button, Dialog } from '../ui';
 import styles from './SettingsView.module.css';
+import { ToolRunCard } from './ToolRunCard';
 
 /**
  * Claude Code's update under its row in the environment section (0.3.8, D-138, D-147). The
- * status bar only says that an update exists; it starts here, after the exact command is shown.
- * The row above shows the version.
+ * status bar only says that an update exists; it starts here, after the exact command is shown,
+ * and a card shows how it goes (D-149). The row above shows the version.
  */
 export function ClaudeDetails() {
   const { t } = useTranslation();
@@ -23,6 +25,7 @@ export function ClaudeDetails() {
   const [updatingFrom, setUpdatingFrom] = useState<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const focus = useAppSettings((state) => state.focusSection);
+  const run = useToolRuns((state) => state.runs[runKey('claude', 'update')]);
 
   useEffect(() => {
     if (focus !== 'claude') return;
@@ -33,12 +36,16 @@ export function ClaudeDetails() {
   if (install === null) return null;
 
   const version = update?.version ?? install?.version ?? null;
-  const unchanged = updatingFrom !== null && version === updatingFrom && update?.available === true;
+  const unchanged =
+    updatingFrom !== null &&
+    run?.phase === 'done' &&
+    version === updatingFrom &&
+    update?.available === true;
 
   function start() {
     setConfirming(false);
     setUpdatingFrom(version);
-    void useTerminals.getState().openClaudeUpdate();
+    void useToolRuns.getState().start('claude', 'update');
   }
 
   return (
@@ -86,8 +93,10 @@ export function ClaudeDetails() {
         </p>
       )}
 
+      {run && <ToolRunCard run={run} name={t('settings.env.tool.claude')} />}
+
       <div className={styles.actions}>
-        {update?.available && (
+        {update?.available && !isActive(run) && (
           <Button variant="primary" onClick={() => setConfirming(true)}>
             {t('settings.claude.update')}
           </Button>

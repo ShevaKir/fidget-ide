@@ -7,6 +7,7 @@ import {
   realpathSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 
 import { tmpdir } from 'node:os';
@@ -47,12 +48,19 @@ export function createHarness(): Harness {
 interface LaunchOptions {
   claudePath?: string;
   env?: Record<string, string>;
+  /** Keeps Launcher's first-run setup; other tests start with it skipped (D-149). */
+  setup?: boolean;
 }
 
 export async function launch(
   harness: Harness,
-  { claudePath = fakeClaude, env = {} }: LaunchOptions = {},
+  { claudePath = fakeClaude, env = {}, setup = false }: LaunchOptions = {},
 ): Promise<ElectronApplication> {
+  const config = path.join(harness.userData, 'config.json');
+  if (!setup && !existsSync(config)) {
+    mkdirSync(harness.userData, { recursive: true });
+    writeFileSync(config, JSON.stringify({ setupDismissed: true }));
+  }
   const app = await electron.launch({
     args: ['.', `--user-data-dir=${harness.userData}`],
     env: {

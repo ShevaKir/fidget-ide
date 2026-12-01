@@ -57,8 +57,12 @@ test('the status bar points to the settings, where the update runs', async () =>
   await expect(dialog).toContainText('brew upgrade claude-code@latest');
   await dialog.getByRole('button', { name: 'Update' }).click();
 
-  // Its output stays in a terminal tab; when it ends, every window reads the version again.
-  await expect(page.getByRole('tab', { name: /^Terminal:/ })).toBeVisible();
+  // A card shows how it goes, with no terminal tab; when it ends, every window reads the
+  // version again.
+  const run = page.getByRole('region', { name: 'Updating Claude Code' });
+  await expect(run.getByRole('status')).toHaveText('Done', { timeout: 10_000 });
+  await expect(run).toContainText('brew upgrade claude-code@latest');
+  await expect(page.getByRole('tab', { name: /^Terminal:/ })).toHaveCount(0);
   await expect(
     statusBar(page).getByRole('button', { name: 'Claude Code 10.0.0. The newest version' }),
   ).toBeVisible({ timeout: 10_000 });

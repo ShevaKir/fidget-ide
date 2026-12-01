@@ -1,4 +1,3 @@
-import type { ToolActionKind, ToolId } from '../../../shared/environment';
 import { create } from 'zustand';
 import type { TerminalEvent } from '../../../shared/terminal';
 import { useLayout } from './layout';
@@ -23,10 +22,6 @@ interface TerminalsState {
   error: string | null;
   /** Opens a shell in a new tab; with a session id it runs `claude --resume` there. */
   open(resumeSessionId?: string): Promise<void>;
-  /** Runs `claude update` in a new tab, where its output stays visible (0.3.8). */
-  openClaudeUpdate(): Promise<void>;
-  /** An install or a sign-in from the environment section (0.4.1). */
-  openToolAction(tool: ToolId, kind: ToolActionKind): Promise<void>;
   askClose(tabId: string): Promise<void>;
   confirmClose(): void;
   cancelClose(): void;
@@ -98,8 +93,6 @@ export const useTerminals = create<TerminalsState>((set, get) => ({
   error: null,
 
   open: (resumeSessionId) => showTerminal(window.fidget.openTerminal(FIRST_SIZE, resumeSessionId)),
-  openClaudeUpdate: () => showTerminal(window.fidget.updateClaude(FIRST_SIZE)),
-  openToolAction: (tool, kind) => showTerminal(window.fidget.runToolAction(tool, kind, FIRST_SIZE)),
 
   askClose: async (tabId) => {
     const info = get().terminals[idOf(tabId)];
@@ -145,9 +138,37 @@ function receive(event: TerminalEvent): void {
   }
 }
 
+let subscribers = 0;
+let unsubscribe: (() => void) | null = null;
+
+/**
+ * Output from main, once per window however many parts need it: terminal tabs, and the runs
+ * of the environment section, which also work in Launcher (D-149).
+ */
+export function subscribeTerminalEvents(): () => void {
+  subscribers += 1;
+  unsubscribe ??= window.fidget.onTerminalEvent(receive);
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    subscribers -= 1;
+    if (subscribers === 0) {
+      unsubscribe?.();
+      unsubscribe = null;
+    }
+  };
+}
+
+/** Drops what a terminal printed once nothing will show it again, as a dismissed run. */
+export function forgetTerminalOutput(id: string): void {
+  backlog.delete(id);
+  exits.delete(id);
+}
+
 /** Output and titles from main, and "New terminal" from the menu. */
 export function connectTerminals(): () => void {
-  const disconnectEvents = window.fidget.onTerminalEvent(receive);
+  const disconnectEvents = subscribeTerminalEvents();
   const disconnectMenu = window.fidget.onMenuCommand((command) => {
     if (command === 'terminal.new') void useTerminals.getState().open();
   });

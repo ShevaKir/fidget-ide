@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { AppSettings } from '../shared/app-settings';
+import type { ToolRun } from '../shared/environment';
 import type { Language } from '../shared/i18n';
 import type { FilesChangedEvent } from '../shared/files';
 import type { ToolPlacement } from '../shared/layout';
@@ -24,11 +25,18 @@ const api: FidgetApi = {
   saveLayout: (layout) => ipcRenderer.send(IpcChannel.SaveLayout, layout),
   getClaude: () => ipcRenderer.invoke(IpcChannel.GetClaude),
   getClaudeUpdate: (force) => ipcRenderer.invoke(IpcChannel.GetClaudeUpdate, force === true),
-  updateClaude: (size) => ipcRenderer.invoke(IpcChannel.UpdateClaude, size),
   getEnvironment: () => ipcRenderer.invoke(IpcChannel.GetEnvironment),
   setGitIdentity: (identity) => ipcRenderer.invoke(IpcChannel.SetGitIdentity, identity),
-  runToolAction: (tool, kind, size) =>
-    ipcRenderer.invoke(IpcChannel.RunToolAction, tool, kind, size),
+  startToolRun: (tool, kind, size) => ipcRenderer.invoke(IpcChannel.StartToolRun, tool, kind, size),
+  onToolRunChanged: (listener) => {
+    const handler = (_event: unknown, run: ToolRun) => listener(run);
+    ipcRenderer.on(IpcChannel.ToolRunChanged, handler);
+    return () => ipcRenderer.off(IpcChannel.ToolRunChanged, handler);
+  },
+  stopToolRun: (id) => ipcRenderer.send(IpcChannel.StopToolRun, id),
+  continueToolRun: (id) => ipcRenderer.send(IpcChannel.ContinueToolRun, id),
+  copyToolRunCode: (id) => ipcRenderer.send(IpcChannel.CopyToolRunCode, id),
+  openToolRunUrl: (id) => ipcRenderer.invoke(IpcChannel.OpenToolRunUrl, id),
   onEnvironmentChanged: (listener) => {
     const handler = () => listener();
     ipcRenderer.on(IpcChannel.EnvironmentChanged, handler);

@@ -65,3 +65,55 @@ export const groupOf: Record<ToolId, ToolGroup> = {
   chrome: 'optional',
   packageManager: 'system',
 };
+
+/** What a run does: installs a tool, signs in to it, or updates Claude Code (D-149). */
+export type ToolRunKind = ToolActionKind | 'update';
+
+/**
+ * What the program waits for: `password` and `input` are typed in the details, `deviceCode`
+ * and `browser` are answered with buttons on the card.
+ */
+export type ToolRunWait = 'password' | 'input' | 'deviceCode' | 'browser';
+
+export type ToolRunPhase = 'running' | 'waiting' | 'done' | 'failed' | 'stopped';
+
+/**
+ * An install, a sign-in or an update in progress (D-149): a card under the tool's row, with
+ * the terminal it runs in folded into the details.
+ */
+export interface ToolRun {
+  /** The terminal's id: the details attach to it. */
+  id: string;
+  tool: ToolId;
+  kind: ToolRunKind;
+  /** Exactly what runs, as the confirmation showed it. */
+  command: string;
+  phase: ToolRunPhase;
+  /** Set while the phase is `waiting`. */
+  wait: ToolRunWait | null;
+  /** The last line of output, without colors; empty before the first one. */
+  lastLine: string;
+  /** The one-time code `gh auth login --web` asks to enter in the browser. */
+  deviceCode: string | null;
+  /** A sign-in page the program printed. */
+  url: string | null;
+  exitCode: number | null;
+}
+
+export const runKey = (tool: ToolId, kind: ToolRunKind) => `${tool}:${kind}`;
+
+/**
+ * Git with a name and an email, and Claude Code signed in: what a first session needs. Until
+ * then Launcher shows its setup (D-149). A sign-in that could not be read does not hold it up.
+ */
+export function requiredReady(state: EnvironmentState): boolean {
+  const find = (id: ToolId) => state.tools.find((tool) => tool.id === id);
+  const git = find('git');
+  const claude = find('claude');
+  return (
+    git?.found === true &&
+    Boolean(state.gitIdentity?.name && state.gitIdentity.email) &&
+    claude?.found === true &&
+    claude.signedIn !== false
+  );
+}

@@ -360,7 +360,15 @@
     "recent": "Recent",
     "empty": "Open a folder to get started.",
     "missing": "Folder not found",
-    "remove": "Remove {name} from recent"
+    "remove": "Remove {name} from recent",
+    "environment": "Environment",
+    "setup": {
+      "title": "Set up your environment",
+      "body": "Fidget IDE works on top of these tools. Install what is missing and sign in; you can skip this and come back with the Environment button.",
+      "ready": "Everything a first session needs is in place.",
+      "continue": "Continue",
+      "skip": "Skip for now"
+    }
   },
   "trust": {
     "title": "Do you trust this folder?",
@@ -416,7 +424,7 @@
       "update": "Update",
       "recheck": "Check again",
       "confirmTitle": "Update Claude Code?",
-      "confirmBody": "This command runs in a new terminal tab, where you can see its output:",
+      "confirmBody": "Fidget IDE runs this command and shows how it goes below; its output is in the details:",
       "runningSessions": "{count, plural, one {# running session keeps} other {# running sessions keep}} the old version until restarted."
     },
     "section": {
@@ -461,8 +469,34 @@
       "wsl": "Projects inside WSL are not supported yet: open a folder on the Windows side.",
       "confirmInstall": "Install {tool}?",
       "confirmSignIn": "Sign in to {tool}?",
-      "confirmBody": "This command runs in a new terminal tab. You can follow it and answer its questions there. The section checks again when it ends.",
-      "admin": "It asks for your administrator password in the terminal."
+      "confirmBody": "Fidget IDE runs this command and shows how it goes under the row. If the command asks for something, its terminal opens in the details. The section checks again when it ends.",
+      "admin": "It asks for your administrator password: the details open for it."
+    },
+    "run": {
+      "title": {
+        "install": "Installing {tool}",
+        "signIn": "Signing in to {tool}",
+        "update": "Updating {tool}"
+      },
+      "phase": {
+        "running": "Running…",
+        "waiting": "Waiting for you",
+        "done": "Done",
+        "stopped": "Stopped"
+      },
+      "failed": "Failed with code {code}",
+      "stop": "Stop",
+      "details": "Details",
+      "deviceCode": "Copy this code, then enter it on the GitHub page.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "openGitHub": "Open GitHub",
+      "browser": "Finish signing in on the page in your browser. If it shows a code, paste it in the details.",
+      "openPage": "Open the sign-in page",
+      "wait": {
+        "password": "Type your password in the terminal below: it does not show as you type.",
+        "input": "The command asks a question: answer it in the terminal below."
+      }
     }
   },
   "notification": {

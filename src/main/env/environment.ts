@@ -25,7 +25,7 @@ import {
 
 /**
  * The environment section (0.4.1, D-147): which tools are there, their versions and sign-ins,
- * and the programs that install them or sign in, run in a terminal tab (spec 4.23).
+ * and the programs that install them or sign in (spec 4.23, D-149).
  */
 
 const PROBE_TIMEOUT_MS = 5000;
@@ -254,27 +254,38 @@ export async function setGitIdentity(identity: GitIdentity): Promise<void> {
 }
 
 /**
- * The program a terminal tab runs for an install or a sign-in. Main picks it from the tool and
- * the kind, never from text the window sends, and the window has shown the same command.
+ * The program an install or a sign-in runs (D-149). Main picks it from the tool and the kind,
+ * never from text the window sends, and the window has shown the same command.
  */
 export async function toolProgram(
   tool: ToolId,
   kind: ToolActionKind,
-): Promise<{ file: string; args: string[] }> {
+): Promise<{ file: string; args: string[]; command: string }> {
   if (kind === 'signIn') {
+    const command = signInCommand(tool);
+    if (!command) throw new Error('Nothing to sign in to');
+    const [, ...args] = command.command.split(' ');
     if (tool === 'claude') {
       const found = await currentInstall();
       if (!found) throw new Error('Claude Code is not installed');
-      return { file: found.path, args: ['auth', 'login'] };
+      return { file: found.path, args, command: command.command };
     }
-    const gh = tool === 'gh' ? findAll('gh')[0] : undefined;
-    if (!gh) throw new Error('Nothing to sign in to');
-    return { file: gh, args: ['auth', 'login'] };
+    const gh = findAll('gh')[0];
+    if (!gh) throw new Error('GitHub CLI is not installed');
+    return { file: gh, args, command: command.command };
   }
   const plan = installPlan(tool, process.platform, packageManager()?.manager ?? null);
   if (plan.kind !== 'command') throw new Error('This tool is installed by hand');
-  if (process.platform === 'win32') {
-    return { file: 'powershell.exe', args: ['-NoProfile', '-Command', plan.command.command] };
+  const command = plan.command.command;
+  // The package manager the check found, not whichever comes first on the shell's PATH.
+  const [name, ...rest] = command.split(' ');
+  if (name === 'brew' || name === 'winget') {
+    const file = findAll(name)[0];
+    if (!file) throw new Error(`${name} is not installed`);
+    return { file, args: rest, command };
   }
-  return { file: '/bin/sh', args: ['-c', plan.command.command] };
+  if (process.platform === 'win32') {
+    return { file: 'powershell.exe', args: ['-NoProfile', '-Command', command], command };
+  }
+  return { file: '/bin/sh', args: ['-c', command], command };
 }

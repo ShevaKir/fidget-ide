@@ -83,10 +83,14 @@ export function installPlan(
   return { kind: 'needsPackageManager' };
 }
 
-/** The interactive sign-in of a tool, run in a terminal tab (spec 4.23, "Вход в сервисы"). */
+/**
+ * The sign-in of a tool (spec 4.23, "Вход в сервисы"). `gh` goes straight to the browser with
+ * HTTPS for git, so the card shows its one-time code instead of a menu of questions (D-149).
+ * Arguments are split on spaces: keep them free of quoting.
+ */
 export function signInCommand(tool: ToolId): ToolCommand | null {
   if (tool === 'claude') return plain('claude auth login');
-  if (tool === 'gh') return plain('gh auth login');
+  if (tool === 'gh') return plain('gh auth login --web --git-protocol https --hostname github.com');
   return null;
 }
 

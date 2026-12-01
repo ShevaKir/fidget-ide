@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  GitIdentity,
-  ToolActionKind,
-  ToolCommand,
-  ToolGroup,
-  ToolStatus,
+import {
+  runKey,
+  type GitIdentity,
+  type ToolActionKind,
+  type ToolCommand,
+  type ToolGroup,
+  type ToolStatus,
 } from '../../../shared/environment';
 import { useEnvironment } from '../store/environment';
-import { useTerminals } from '../store/terminals';
+import { isActive, useToolRuns } from '../store/toolRuns';
 import { Button, Dialog, Input, Loading, SectionLabel } from '../ui';
 import { ClaudeDetails } from './ClaudeDetails';
+import { ToolRunCard } from './ToolRunCard';
 import styles from './SettingsView.module.css';
 
 const groups: ToolGroup[] = ['required', 'recommended', 'optional', 'system'];
@@ -91,13 +93,18 @@ function ToolRow({
   tool,
   onAction,
   identity,
+  setup,
 }: {
   tool: ToolStatus;
   onAction: (pending: Pending) => void;
   identity: GitIdentity | null;
+  setup: boolean;
 }) {
   const { t } = useTranslation();
   const name = tool.label ?? t(`settings.env.tool.${tool.id}`);
+  const install = useToolRuns((state) => state.runs[runKey(tool.id, 'install')]);
+  const signIn = useToolRuns((state) => state.runs[runKey(tool.id, 'signIn')]);
+  const busy = isActive(install) || isActive(signIn);
   const needsIdentity =
     tool.id === 'git' && identity !== null && (!identity.name || !identity.email);
 
@@ -123,7 +130,7 @@ function ToolRow({
           )}
         </span>
         <span className={styles.toolActions}>
-          {!tool.found && tool.install && (
+          {!busy && !tool.found && tool.install && (
             <Button
               size="sm"
               onClick={() =>
@@ -138,7 +145,7 @@ function ToolRow({
               {t('settings.env.download')}
             </Button>
           )}
-          {tool.found && tool.signedIn === false && tool.signIn && (
+          {!busy && tool.found && tool.signedIn === false && tool.signIn && (
             <Button
               size="sm"
               onClick={() =>
@@ -150,6 +157,8 @@ function ToolRow({
           )}
         </span>
       </div>
+      {install && <ToolRunCard run={install} name={name} />}
+      {signIn && <ToolRunCard run={signIn} name={name} />}
       {!tool.found && tool.installHint === 'needsPackageManager' && (
         <p className={styles.toolNote}>{t('settings.env.needsPackageManager')}</p>
       )}
@@ -172,7 +181,7 @@ function ToolRow({
           <IdentityForm identity={identity} />
         </div>
       )}
-      {tool.id === 'claude' && tool.found && (
+      {!setup && tool.id === 'claude' && tool.found && (
         <div className={styles.toolNote}>
           <ClaudeDetails />
         </div>
@@ -183,12 +192,15 @@ function ToolRow({
 
 /**
  * The tools Fidget IDE works on top of (0.4.1, spec 4.23, D-147): one row each, with its
- * version, sign-in and what installs it. Nothing runs before the user saw the command.
+ * version, sign-in and what installs it. Nothing runs before the user saw the command; then a
+ * card under the row shows how it goes (D-149). `setup`: the same rows in Launcher's first-run
+ * setup, without the parts that need a project window.
  */
-export function EnvironmentSection() {
+export function EnvironmentSection({ setup = false }: { setup?: boolean }) {
   const { t } = useTranslation();
   const environment = useEnvironment((state) => state.state);
   const checking = useEnvironment((state) => state.checking);
+  const runError = useToolRuns((state) => state.error);
   const [pending, setPending] = useState<Pending | null>(null);
 
   useEffect(() => {
@@ -200,7 +212,7 @@ export function EnvironmentSection() {
   function run() {
     if (!pending) return;
     setPending(null);
-    void useTerminals.getState().openToolAction(pending.tool.id, pending.kind);
+    void useToolRuns.getState().start(pending.tool.id, pending.kind);
   }
 
   const pendingName = pending
@@ -221,12 +233,19 @@ export function EnvironmentSection() {
                   tool={tool}
                   identity={tool.id === 'git' ? environment.gitIdentity : null}
                   onAction={setPending}
+                  setup={setup}
                 />
               ))}
             </ul>
           </div>
         );
       })}
+
+      {runError && (
+        <p className={styles.error} role="alert">
+          {runError}
+        </p>
+      )}
 
       {environment.proxy.length > 0 && (
         <div className={styles.group}>

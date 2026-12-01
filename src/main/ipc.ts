@@ -14,7 +14,14 @@ import { z } from 'zod';
 import { permissionModes } from '../shared/agent/events';
 import { toolIds } from '../shared/environment';
 import { COMMIT_HASH } from '../shared/git';
-import { environmentState, setGitIdentity, toolProgram } from './env/environment';
+import { environmentState, setGitIdentity } from './env/environment';
+import {
+  continueToolRun,
+  copyToolRunCode,
+  openToolRunUrl,
+  startToolRun,
+  stopToolRun,
+} from './env/tool-runs';
 import { languages, resolveLanguage, type Language } from '../shared/i18n';
 import { imageTypes, IpcChannel, type RecentProject, type WindowContext } from '../shared/ipc';
 import { layoutSchema, toolPlacementSchema } from '../shared/layout';
@@ -42,12 +49,7 @@ import {
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
 import { appSettingsSchema } from '../shared/app-settings';
-import {
-  claudeUpdate,
-  currentInstall,
-  refreshClaudeEverywhere,
-  updateLaunch,
-} from './agent/claude-update';
+import { claudeUpdate, currentInstall } from './agent/claude-update';
 import { applyMenu } from './menu';
 import { attention } from './notifications/attention';
 import {
@@ -257,47 +259,30 @@ export function registerIpc(): void {
   });
   handle(IpcChannel.GetClaude, () => currentInstall());
   handle(IpcChannel.GetClaudeUpdate, (_event, force: unknown) => claudeUpdate(force === true));
-  handle(IpcChannel.UpdateClaude, async (event, size: unknown) => {
-    const folder = requireProject(event);
-    if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
-    const { cols, rows } = terminalSizeSchema.parse(size);
-    const found = await currentInstall();
-    if (!found) throw new Error('Claude Code is not installed');
-    const launch = await updateLaunch();
-    const program = launch
-      ? { file: launch.file, args: launch.args }
-      : { file: found.path, args: ['update'] };
-    return openTerminal(event.sender, {
-      cwd: folder,
-      cols,
-      rows,
-      program,
-      onExit: () => void refreshClaudeEverywhere(),
-    });
-  });
   handle(IpcChannel.GetEnvironment, () => environmentState());
   handle(IpcChannel.SetGitIdentity, (_event, identity: unknown) =>
     setGitIdentity(gitIdentitySchema.parse(identity)),
   );
-  handle(IpcChannel.RunToolAction, async (event, tool: unknown, kind: unknown, size: unknown) => {
-    const folder = requireProject(event);
-    // Installs and sign-ins run programs, as a shell does: only in a trusted folder.
-    if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
-    const { cols, rows } = terminalSizeSchema.parse(size);
-    const id = z.enum(toolIds).parse(tool);
-    const program = await toolProgram(id, z.enum(['install', 'signIn']).parse(kind));
-    const sender = event.sender;
-    return openTerminal(sender, {
-      cwd: folder,
-      cols,
-      rows,
-      program,
-      onExit: () => {
-        if (!sender.isDestroyed()) sender.send(IpcChannel.EnvironmentChanged);
-        if (id === 'claude') void refreshClaudeEverywhere();
-      },
-    });
-  });
+  handle(IpcChannel.StartToolRun, (event, tool: unknown, kind: unknown, size: unknown) =>
+    startToolRun(
+      event.sender,
+      z.enum(toolIds).parse(tool),
+      z.enum(['install', 'signIn', 'update']).parse(kind),
+      terminalSizeSchema.parse(size),
+    ),
+  );
+  listen(IpcChannel.StopToolRun, (event, id: unknown) =>
+    stopToolRun(event.sender, z.string().parse(id)),
+  );
+  listen(IpcChannel.ContinueToolRun, (event, id: unknown) =>
+    continueToolRun(event.sender, z.string().parse(id)),
+  );
+  listen(IpcChannel.CopyToolRunCode, (event, id: unknown) =>
+    copyToolRunCode(event.sender, z.string().parse(id)),
+  );
+  handle(IpcChannel.OpenToolRunUrl, (event, id: unknown) =>
+    openToolRunUrl(event.sender, z.string().parse(id)),
+  );
   handle(IpcChannel.GetAgentCapabilities, () => claudeProvider.capabilities());
   handle(IpcChannel.GetAgentState, () => agentState.get());
   handle(IpcChannel.ListSessions, (event) => sessionHistory(requireProject(event)));

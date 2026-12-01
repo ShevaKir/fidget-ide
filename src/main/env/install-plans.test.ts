@@ -50,7 +50,9 @@ describe('installPlan', () => {
 describe('signInCommand', () => {
   it('signs in only where a tool has its own login', () => {
     expect(signInCommand('claude')?.command).toBe('claude auth login');
-    expect(signInCommand('gh')?.command).toBe('gh auth login');
+    expect(signInCommand('gh')?.command).toBe(
+      'gh auth login --web --git-protocol https --hostname github.com',
+    );
     expect(signInCommand('git')).toBeNull();
   });
 });
