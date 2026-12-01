@@ -42,7 +42,12 @@ import {
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
 import { appSettingsSchema } from '../shared/app-settings';
-import { claudeUpdate, currentInstall, refreshClaudeEverywhere } from './agent/claude-update';
+import {
+  claudeUpdate,
+  currentInstall,
+  refreshClaudeEverywhere,
+  updateLaunch,
+} from './agent/claude-update';
 import { applyMenu } from './menu';
 import { attention } from './notifications/attention';
 import {
@@ -258,11 +263,15 @@ export function registerIpc(): void {
     const { cols, rows } = terminalSizeSchema.parse(size);
     const found = await currentInstall();
     if (!found) throw new Error('Claude Code is not installed');
+    const launch = await updateLaunch();
+    const program = launch
+      ? { file: launch.file, args: launch.args }
+      : { file: found.path, args: ['update'] };
     return openTerminal(event.sender, {
       cwd: folder,
       cols,
       rows,
-      program: { file: found.path, args: ['update'] },
+      program,
       onExit: () => void refreshClaudeEverywhere(),
     });
   });

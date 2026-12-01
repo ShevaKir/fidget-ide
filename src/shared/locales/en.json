@@ -447,7 +447,6 @@
       "install": "Install",
       "signIn": "Sign in",
       "download": "Open the download page",
-      "details": "Details of {tool}",
       "needsPackageManager": "Installs through the package manager below: install it first.",
       "otherInstalls": "{count, plural, one {Found # more install} other {Found # more installs}}. Fidget IDE and the terminal may use different versions.",
       "inUse": "In use: {path}",

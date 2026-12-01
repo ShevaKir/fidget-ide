@@ -13,7 +13,7 @@ import type {
 } from '../../shared/environment';
 import { groupOf } from '../../shared/environment';
 import { currentInstall } from '../agent/claude-update';
-import { findAllExecutables } from './find-executable';
+import { findAll } from './lookup';
 import {
   expectedPackageManager,
   installPlan,
@@ -30,20 +30,6 @@ import {
 
 const PROBE_TIMEOUT_MS = 5000;
 const PROXY_VARIABLES = ['HTTPS_PROXY', 'HTTP_PROXY', 'ALL_PROXY', 'NO_PROXY'];
-
-/** End-to-end tests point the lookup at a folder of fake tools. Ignored in packaged builds. */
-function lookupPath(): string | undefined {
-  const override = process.env['FIDGET_ENV_PATH'];
-  return !app.isPackaged && override !== undefined ? override : process.env['PATH'];
-}
-
-function findAll(name: string): string[] {
-  return findAllExecutables(name, {
-    pathValue: lookupPath(),
-    platform: process.platform,
-    pathExt: process.env['PATHEXT'],
-  });
-}
 
 async function output(file: string, args: string[]): Promise<{ ok: boolean; text: string }> {
   const result = await execa(file, args, { timeout: PROBE_TIMEOUT_MS, reject: false });

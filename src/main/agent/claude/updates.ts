@@ -108,3 +108,28 @@ export async function fetchLatestVersion(): Promise<string | null> {
   }
   return null;
 }
+
+export interface UpdateProgram {
+  /** Looked up on PATH. */
+  name: string;
+  args: string[];
+}
+
+/**
+ * What updates an install made by a package manager. For Homebrew `claude update` only prints
+ * the `brew upgrade` command (research, CLI 2.1.332), so Fidget IDE runs the package manager
+ * itself. Null means `claude update`, which updates npm and other installs on its own.
+ */
+export function updateProgram(
+  method: InstallMethod | null,
+  channel: UpdateChannel | null,
+): UpdateProgram | null {
+  if (method === 'homebrew') {
+    return {
+      name: 'brew',
+      args: ['upgrade', channel === 'stable' ? 'claude-code' : 'claude-code@latest'],
+    };
+  }
+  if (method === 'winget') return { name: 'winget', args: ['upgrade', 'Anthropic.ClaudeCode'] };
+  return null;
+}

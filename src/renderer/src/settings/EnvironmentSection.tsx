@@ -1,4 +1,3 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -8,10 +7,9 @@ import type {
   ToolGroup,
   ToolStatus,
 } from '../../../shared/environment';
-import { useAppSettings } from '../store/appSettings';
 import { useEnvironment } from '../store/environment';
 import { useTerminals } from '../store/terminals';
-import { Button, Dialog, IconButton, Input, Loading, SectionLabel } from '../ui';
+import { Button, Dialog, Input, Loading, SectionLabel } from '../ui';
 import { ClaudeDetails } from './ClaudeDetails';
 import styles from './SettingsView.module.css';
 
@@ -99,10 +97,7 @@ function ToolRow({
   identity: GitIdentity | null;
 }) {
   const { t } = useTranslation();
-  const focus = useAppSettings((state) => state.focusSection);
-  const [open, setOpen] = useState(tool.id === 'claude' && focus === 'claude');
   const name = tool.label ?? t(`settings.env.tool.${tool.id}`);
-  const expandable = tool.id === 'claude' && tool.found;
   const needsIdentity =
     tool.id === 'git' && identity !== null && (!identity.name || !identity.email);
 
@@ -113,24 +108,7 @@ function ToolRow({
   return (
     <li className={styles.tool} aria-label={name}>
       <div className={styles.toolRow}>
-        <span className={styles.toolName}>
-          {expandable ? (
-            <IconButton
-              aria-label={t('settings.env.details', { tool: name })}
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
-            >
-              {open ? (
-                <ChevronDown size={13} aria-hidden />
-              ) : (
-                <ChevronRight size={13} aria-hidden />
-              )}
-            </IconButton>
-          ) : (
-            <span className={styles.chevronSpace} />
-          )}
-          {name}
-        </span>
+        <span className={styles.toolName}>{name}</span>
         <span className={styles.toolFacts}>
           <span className={tool.found ? styles.value : styles.notice}>{status}</span>
           {tool.found && tool.signedIn === true && (
@@ -194,7 +172,7 @@ function ToolRow({
           <IdentityForm identity={identity} />
         </div>
       )}
-      {expandable && open && (
+      {tool.id === 'claude' && tool.found && (
         <div className={styles.toolNote}>
           <ClaudeDetails />
         </div>

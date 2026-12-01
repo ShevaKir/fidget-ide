@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compareVersions } from '../../../shared/claude-update';
-import { installFromPath, parseDoctor } from './updates';
+import { installFromPath, parseDoctor, updateProgram } from './updates';
 
 const homebrewDoctor = `Claude Code doctor
 
@@ -52,5 +52,24 @@ describe('compareVersions', () => {
     expect(compareVersions('2.1.3', '2.1.3')).toBe(0);
     expect(compareVersions('2.0.9', '2.1.0')).toBe(-1);
     expect(compareVersions('2.1.3-beta', '2.1.3')).toBe(0);
+  });
+});
+
+describe('update program', () => {
+  it('runs the package manager itself, since `claude update` only prints its command', () => {
+    expect(updateProgram('homebrew', 'latest')).toEqual({
+      name: 'brew',
+      args: ['upgrade', 'claude-code@latest'],
+    });
+    expect(updateProgram('homebrew', 'stable')?.args).toEqual(['upgrade', 'claude-code']);
+    expect(updateProgram('winget', null)).toEqual({
+      name: 'winget',
+      args: ['upgrade', 'Anthropic.ClaudeCode'],
+    });
+  });
+
+  it('leaves npm and unknown installs to `claude update`', () => {
+    expect(updateProgram('npm', null)).toBeNull();
+    expect(updateProgram(null, null)).toBeNull();
   });
 });

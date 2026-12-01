@@ -1,4 +1,5 @@
 import { BrowserWindow } from 'electron';
+import { realpathSync } from 'node:fs';
 import {
   compareVersions,
   TESTED_CLAUDE_VERSION,
@@ -6,7 +7,14 @@ import {
 } from '../../shared/claude-update';
 import { IpcChannel, type ClaudeInstall } from '../../shared/ipc';
 import { detectClaude } from './claude-detect';
-import { fetchLatestVersion, installInfo, type InstallInfo } from './claude/updates';
+import { findAll } from '../env/lookup';
+import {
+  fetchLatestVersion,
+  installFromPath,
+  installInfo,
+  updateProgram,
+  type InstallInfo,
+} from './claude/updates';
 import { runningSessionCount } from './sessions';
 
 /** Several project windows opening one after another ask the network once (D-138). */
@@ -40,6 +48,30 @@ function methodOf(path: string): Promise<InstallInfo> {
   return info;
 }
 
+function realpath(file: string): string {
+  try {
+    return realpathSync(file);
+  } catch {
+    return file;
+  }
+}
+
+/** The program that updates this install, with its full path, or null for `claude update`. */
+export async function updateLaunch(): Promise<{
+  name: string;
+  file: string;
+  args: string[];
+} | null> {
+  const found = await currentInstall();
+  if (!found) return null;
+  const { method, channel } = await methodOf(found.path);
+  // The cask is in the path; the doctor's channel is a setting that may differ from it.
+  const cask = installFromPath(realpath(found.path)).channel ?? channel;
+  const program = updateProgram(method, cask);
+  const file = program ? findAll(program.name)[0] : undefined;
+  return program && file ? { ...program, file } : null;
+}
+
 /**
  * The installed version against the `latest` channel. Asked when a project window opens;
  * `force` reads the CLI and the network again, as after an update.
@@ -53,6 +85,7 @@ export async function claudeUpdate(force = false): Promise<ClaudeUpdate | null> 
     methodOf(found.path),
   ]);
   const { version } = found;
+  const launch = await updateLaunch();
   const newer = version !== null && newest !== null && compareVersions(newest, version) > 0;
   return {
     version,
@@ -60,7 +93,7 @@ export async function claudeUpdate(force = false): Promise<ClaudeUpdate | null> 
     method,
     channel,
     available: newer && method !== 'native',
-    command: 'claude update',
+    command: launch ? [launch.name, ...launch.args].join(' ') : 'claude update',
     switchCommand: method === 'homebrew' && channel === 'stable' ? SWITCH_TO_LATEST : null,
     newerThanTested: version !== null && compareVersions(version, TESTED_CLAUDE_VERSION) > 0,
     runningSessions: runningSessionCount(),

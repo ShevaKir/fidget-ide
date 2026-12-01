@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { createHarness, launch, openTrusted, type Harness } from './support/app';
 
 let harness: Harness;
@@ -8,11 +10,19 @@ test.beforeEach(() => {
 test.afterEach(() => harness.cleanup());
 
 const statusBar = (page: Page) => page.getByRole('contentinfo');
-/** The Claude Code row of the environment section, its details open (D-147). */
+/** The Claude Code row of the environment section, with its update details (D-147). */
 const section = (page: Page) => page.getByRole('listitem', { name: 'Claude Code' });
-async function openDetails(page: Page) {
-  const toggle = section(page).getByRole('button', { name: 'Details of Claude Code' });
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+
+/** A fake `brew` on the tools PATH: `upgrade` installs the next version, as Homebrew would. */
+function fakeBrew() {
+  const folder = path.join(harness.root, 'tools');
+  mkdirSync(folder, { recursive: true });
+  const file = path.join(folder, 'brew');
+  writeFileSync(
+    file,
+    `#!/bin/sh\necho "brew $*"\nprintf '%s' "$FAKE_CLAUDE_NEXT_VERSION" > "$FAKE_CLAUDE_VERSION_FILE"\n`,
+  );
+  chmodSync(file, 0o755);
 }
 
 async function open(env: Record<string, string>, folder = 'project') {
@@ -22,6 +32,7 @@ async function open(env: Record<string, string>, folder = 'project') {
 }
 
 test('the status bar points to the settings, where the update runs', async () => {
+  fakeBrew();
   const { app, page } = await open({
     FIDGET_CLAUDE_LATEST: '10.0.0',
     FAKE_CLAUDE_NEXT_VERSION: '10.0.0',
@@ -35,17 +46,15 @@ test('the status bar points to the settings, where the update runs', async () =>
 
   await hint.click();
   await expect(section(page)).toBeInViewport();
-  // The row shows the version; its details are open, since the status bar led here.
+  // The row shows the version and its update details, with nothing to unfold.
   await expect(section(page)).toContainText('9.9.9');
-  await expect(
-    section(page).getByRole('button', { name: 'Details of Claude Code' }),
-  ).toHaveAttribute('aria-expanded', 'true');
   await expect(section(page)).toContainText('Homebrew · latest');
   await expect(section(page)).toContainText('Newest version10.0.0');
 
   await section(page).getByRole('button', { name: 'Update' }).click();
   const dialog = page.getByRole('dialog', { name: 'Update Claude Code?' });
-  await expect(dialog).toContainText('claude update');
+  // `claude update` only prints this command for Homebrew, so Fidget IDE runs it itself.
+  await expect(dialog).toContainText('brew upgrade claude-code@latest');
   await dialog.getByRole('button', { name: 'Update' }).click();
 
   // Its output stays in a terminal tab; when it ends, every window reads the version again.
@@ -58,7 +67,11 @@ test('the status bar points to the settings, where the update runs', async () =>
 });
 
 test('the update dialog warns about running sessions', async () => {
-  const { app, page } = await open({ FIDGET_CLAUDE_LATEST: '10.0.0', FAKE_CLAUDE_MODE: 'hang' });
+  const { app, page } = await open({
+    FIDGET_CLAUDE_LATEST: '10.0.0',
+    FAKE_CLAUDE_MODE: 'hang',
+    FAKE_CLAUDE_INSTALL: 'npm',
+  });
   const prompt = page.getByRole('textbox', { name: 'Message to agent' });
   await prompt.fill('work');
   await prompt.press('Enter');
@@ -73,6 +86,8 @@ test('the update dialog warns about running sessions', async () => {
   await expect(page.getByRole('dialog')).toContainText(
     '1 running session keeps the old version until restarted.',
   );
+  // An npm install updates through the CLI itself.
+  await expect(page.getByRole('dialog')).toContainText('claude update');
   await app.close();
 });
 
@@ -94,7 +109,6 @@ test('an up-to-date CLI and a failed check stay quiet', async () => {
     .getByRole('navigation', { name: 'Settings', exact: true })
     .getByRole('button', { name: 'Environment' })
     .click();
-  await openDetails(page);
   await expect(section(page)).toContainText('Could not check');
   await expect(statusBar(page).getByRole('button', { name: /is available/ })).toHaveCount(0);
   await app.close();
@@ -107,7 +121,6 @@ test('a stable Homebrew install shows how to move to latest', async () => {
     .getByRole('navigation', { name: 'Settings', exact: true })
     .getByRole('button', { name: 'Environment' })
     .click();
-  await openDetails(page);
   await expect(section(page)).toContainText('Homebrew · stable');
   await expect(section(page)).toContainText('brew install --cask claude-code@latest');
   await app.close();
