@@ -62,7 +62,9 @@ test('while dictating the mic is a stop button that ends the dictation', async (
   await expect(stop).toBeVisible();
 
   await stop.click();
-  await expect.poll(dictation.actions).toEqual(['startDictation:', 'startDictation:']);
+  // The stop takes the focus from the field for a moment instead of a second action.
+  await expect(page.getByRole('button', { name: 'Dictate' })).toBeVisible();
+  expect(await dictation.actions()).toEqual(['startDictation:']);
   await expect(page.getByRole('button', { name: 'Dictate' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Message to agent' })).toBeFocused();
 });
