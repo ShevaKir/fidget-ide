@@ -1,4 +1,5 @@
 import type { AgentCapabilities } from '../../shared/agent/capabilities';
+import type { AutocompactWindow } from '../../shared/agent/autocompact';
 import type {
   AgentEvent,
   McpAction,
@@ -15,6 +16,8 @@ export interface SessionOptions {
   resume: boolean;
   mode: PermissionMode;
   model: string | null;
+  /** Read only at launch: the CLI takes no new window in a running session (D-151). */
+  autocompact: AutocompactWindow;
   onEvent(event: AgentEvent): void;
   onExit(): void;
 }

@@ -307,7 +307,30 @@
       "project": ".claude/settings.json у цьому проєкті, спільний через git.",
       "user": "~/.claude/settings.json, для всіх твоїх проєктів."
     },
-    "rulePlaceholder": "Bash(npm test:*)"
+    "rulePlaceholder": "Bash(npm test:*)",
+    "autocompact": {
+      "menu": "Вікно автостиснення",
+      "at": "Стиснення при {threshold} з {window} · {source}",
+      "disabled": "Автостиснення вимкнено",
+      "choice": "Автостиснення: {choice}",
+      "source": {
+        "auto": "типове Claude Code",
+        "model": "вікно моделі",
+        "custom": "твій розмір",
+        "environment": "з CLAUDE_CODE_AUTO_COMPACT_WINDOW"
+      },
+      "auto": "Авто",
+      "autoHint": "Вирішує Claude Code; розмір з його налаштувань діє",
+      "custom": "Своє…",
+      "customValue": "Своє: {size}",
+      "customLabel": "Вікно, тис. токенів (від 100)",
+      "apply": "Застосувати",
+      "off": "Вимкнути",
+      "offHint": "Сесія зупиниться на межі контексту; «Стиснути» працює",
+      "pending": "застосується після ходу",
+      "restartHint": "Для цього проєкту. Сесія перезапуститься з тією ж розмовою.",
+      "lockedHint": "Задано змінною CLAUDE_CODE_AUTO_COMPACT_WINDOW в оточенні; прибери її, щоб обирати тут"
+    }
   },
   "toolWindow": {
     "sessions": "Сесії",

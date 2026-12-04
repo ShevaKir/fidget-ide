@@ -27,10 +27,18 @@ import { findProjectFolder, listSessions, loadTranscript } from './claude/histor
 import { deleteMemory } from './claude/memory';
 import { claudeProvider } from './claude/provider';
 import type { SessionHandle } from './provider';
+import type { AutocompactWindow } from '../../shared/agent/autocompact';
 
 interface RunningSession {
   owner: WebContents;
   handle: SessionHandle;
+  cwd: string;
+  /** Kept up to date, so a restart launches with the current mode and model. */
+  config: SessionConfig;
+  /** Between a message and the end of its turn. */
+  busy: boolean;
+  /** A new auto-compact window waits for the turn to end (D-151). */
+  restartWhenIdle: boolean;
 }
 
 const running = new Map<string, RunningSession>();
@@ -98,12 +106,13 @@ async function startSession(
   const resume = config.resume || started.has(sessionId);
   costs.start(sessionId, resume ? historyCost(cwd, sessionId) : 0);
   attention.sessionStarted(contents, sessionId);
-  const handle = claudeProvider.startSession(install.path, {
+  const handle: SessionHandle = claudeProvider.startSession(install.path, {
     cwd,
     sessionId,
     resume,
     mode: config.mode,
     model: config.model,
+    autocompact: settings.getAutocompact(cwd),
     onEvent: (event) => {
       if (event.type === 'rate_limits') {
         agentState.updateLimits(event.windows);
@@ -118,12 +127,88 @@ async function startSession(
       if (!contents.isDestroyed()) {
         contents.send(IpcChannel.AgentEvent, { sessionId, event });
       }
+      if (event.type === 'turn_finished') turnFinished(sessionId);
     },
-    onExit: () => running.delete(sessionId),
+    // After a restart the old process ends late; it must not drop the new one.
+    onExit: () => {
+      if (running.get(sessionId)?.handle === handle) running.delete(sessionId);
+    },
   });
   started.add(sessionId);
-  running.set(sessionId, { owner: contents, handle });
+  running.set(sessionId, {
+    owner: contents,
+    handle,
+    cwd,
+    config,
+    busy: false,
+    restartWhenIdle: false,
+  });
   return handle;
+}
+
+/**
+ * Marks the process as starting, so a message never starts a second one for the same
+ * session. Not async: the caller awaits this very promise before a `sendNow` waiting on
+ * it, which keeps the first message ahead.
+ */
+function launch(
+  contents: WebContents,
+  cwd: string,
+  sessionId: string,
+  config: SessionConfig,
+): Promise<SessionHandle> {
+  const start = startSession(contents, cwd, sessionId, config);
+  starting.set(sessionId, start);
+  start.then(
+    () => starting.delete(sessionId),
+    () => starting.delete(sessionId),
+  );
+  return start;
+}
+
+function turnFinished(sessionId: string): void {
+  const session = running.get(sessionId);
+  if (!session) return;
+  session.busy = false;
+  if (session.restartWhenIdle) restart(sessionId);
+}
+
+/** The same conversation in a new process, which reads the launch settings again. */
+function restart(sessionId: string): void {
+  const session = running.get(sessionId);
+  if (!session) return;
+  session.handle.stop();
+  running.delete(sessionId);
+  launch(session.owner, session.cwd, sessionId, { ...session.config, resume: true }).catch(
+    (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!session.owner.isDestroyed()) {
+        session.owner.send(IpcChannel.AgentEvent, {
+          sessionId,
+          event: { type: 'error', message },
+        });
+      }
+    },
+  );
+}
+
+/**
+ * Saves the project's window for new sessions and relaunches this one, now or after its
+ * turn: the CLI reads the window only at launch (D-151).
+ */
+export async function setAutocompact(
+  contents: WebContents,
+  cwd: string,
+  sessionId: string | null,
+  window: AutocompactWindow,
+): Promise<void> {
+  settings.setAutocompact(cwd, window);
+  if (!sessionId) return;
+  await starting.get(sessionId)?.catch(() => undefined);
+  const session = running.get(sessionId);
+  if (!session || session.owner !== contents) return;
+  if (session.busy) session.restartWhenIdle = true;
+  else restart(sessionId);
 }
 
 /** Sessions belong to one window; another window must not reach them. */
@@ -147,16 +232,10 @@ export async function sendToSession(
   if (!running.has(sessionId) && (await isExternal(cwd, sessionId))) {
     throw new Error('This session is running outside Fidget IDE');
   }
-  let handle = owned(contents, sessionId);
-  if (!handle) {
-    const start = startSession(contents, cwd, sessionId, config);
-    starting.set(sessionId, start);
-    try {
-      handle = await start;
-    } finally {
-      starting.delete(sessionId);
-    }
-  }
+  await starting.get(sessionId)?.catch(() => undefined);
+  const handle = owned(contents, sessionId) ?? (await launch(contents, cwd, sessionId, config));
+  const session = running.get(sessionId);
+  if (session) session.busy = true;
   handle.send(text, images);
 }
 
@@ -196,6 +275,8 @@ export function setSessionMode(
   mode: PermissionMode,
 ): void {
   owned(contents, sessionId)?.setMode(mode);
+  const session = running.get(sessionId);
+  if (session?.owner === contents) session.config = { ...session.config, mode };
 }
 
 export function setSessionModel(
@@ -204,6 +285,8 @@ export function setSessionModel(
   model: string | null,
 ): void {
   owned(contents, sessionId)?.setModel(model);
+  const session = running.get(sessionId);
+  if (session?.owner === contents) session.config = { ...session.config, model };
 }
 
 function requireOwned(contents: WebContents, sessionId: string): SessionHandle {

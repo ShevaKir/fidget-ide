@@ -1,3 +1,4 @@
+import type { AutocompactWindow } from './agent/autocompact';
 import type { AgentCapabilities } from './agent/capabilities';
 import type {
   AgentEvent,
@@ -122,6 +123,8 @@ export const IpcChannel = {
   RespondToAgent: 'agent:respond',
   SetAgentMode: 'agent:set-mode',
   SetAgentModel: 'agent:set-model',
+  GetAutocompact: 'agent:get-autocompact',
+  SetAutocompact: 'agent:set-autocompact',
   ReadAgentFile: 'agent:read-file',
   WriteAgentFile: 'agent:write-file',
   DeleteMemory: 'agent:delete-memory',
@@ -363,6 +366,10 @@ export interface FidgetApi {
   respondToAgent(sessionId: string, requestId: string, response: RequestResponse): void;
   setAgentMode(sessionId: string, mode: PermissionMode): void;
   setAgentModel(sessionId: string, model: string | null): void;
+  /** The auto-compact window this project's sessions launch with (D-151). */
+  getAutocompact(): Promise<AutocompactWindow>;
+  /** Saves it for the project and relaunches the session, after its turn if one runs. */
+  setAutocompact(sessionId: string | null, window: AutocompactWindow): Promise<void>;
   interruptAgent(sessionId: string): void;
   /** Into the running turn: the agent reads it after its current step. */
   sendNowToAgent(sessionId: string, messageId: string, text: string): Promise<void>;

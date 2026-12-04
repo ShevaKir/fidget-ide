@@ -97,7 +97,7 @@ test('fills the Inspector from the real session', async () => {
   await context.getByRole('button', { name: "What's in context" }).click();
   await expect(context.getByRole('listitem')).toHaveCount(4);
 
-  await context.getByRole('button', { name: 'Compact' }).click();
+  await context.getByRole('button', { name: 'Compact', exact: true }).click();
   await expect(page.getByRole('log').getByText('Context compacted')).toBeVisible({
     timeout: 60_000,
   });
@@ -633,5 +633,47 @@ test('the environment section reads the real CLI, its sign-in and the newest ver
   await expect(row).toContainText(/Newest version\d+\.\d+\.\d+/, { timeout: 30_000 });
   await expect(page.getByRole('listitem', { name: 'Git', exact: true })).toContainText(/\d+\.\d+/);
   await app.close();
+  harness.cleanup();
+});
+
+test('the real CLI takes the auto-compact window and leaves the user settings alone', async () => {
+  const userSettings = path.join(homedir(), '.claude/settings.json');
+  const before = existsSync(userSettings) ? readFileSync(userSettings, 'utf8') : null;
+  const harness = createHarness();
+  const folder = harness.folder('live-autocompact');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  const context = page
+    .getByRole('region', { name: 'Agent overview' })
+    .getByRole('region', { name: 'Context' });
+  const windowMenu = context.getByRole('button', { name: 'Auto-compact window' });
+
+  await prompt.fill('Reply with just: one');
+  await prompt.press('Enter');
+  await expect(page.getByRole('log').getByText('one', { exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(windowMenu).toHaveText(/^Compacts at /, { timeout: 15_000 });
+
+  await windowMenu.click();
+  await page.getByRole('menuitem', { name: '200K' }).click();
+  await expect(windowMenu).toHaveText('Compacts at 167K of 200K · your size', {
+    timeout: 30_000,
+  });
+
+  await windowMenu.click();
+  await page.getByRole('menuitem', { name: 'Off' }).click();
+  await expect(windowMenu).toHaveText('Auto-compact is off', { timeout: 30_000 });
+
+  // The relaunched process still holds the conversation.
+  await prompt.fill('What did you reply last time? Reply with just that word.');
+  await prompt.press('Enter');
+  await expect(page.getByRole('log').getByText('one', { exact: true })).toHaveCount(2, {
+    timeout: 60_000,
+  });
+  await app.close();
+  expect(existsSync(userSettings) ? readFileSync(userSettings, 'utf8') : null).toBe(before);
+  forgetLiveProject(folder);
   harness.cleanup();
 });

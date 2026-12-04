@@ -1,3 +1,5 @@
+import type { AutocompactInfo } from './autocompact';
+
 /** Provider-neutral session events. The UI never sees CLI-specific messages. */
 export type AgentEvent =
   | {
@@ -64,10 +66,13 @@ export type ContextCategory = (typeof contextCategories)[number];
 
 export interface ContextUsage {
   usedTokens: number;
+  /** The auto-compact window, which can be smaller than the model's (D-151). */
   maxTokens: number;
   percent: number;
   /** Empty when the provider only knows the total. */
   categories: { id: ContextCategory; tokens: number }[];
+  /** Missing when the provider does not report it. */
+  autocompact?: AutocompactInfo;
 }
 
 /** Where the session's model came from. `automatic`: the agent answered with another model. */

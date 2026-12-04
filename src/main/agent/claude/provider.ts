@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline';
 import treeKill from 'tree-kill';
 import { z } from 'zod';
 import type { AgentCapabilities } from '../../../shared/agent/capabilities';
+import type { AutocompactWindow } from '../../../shared/agent/autocompact';
 import type { AgentEvent, ModelSource, RequestResponse } from '../../../shared/agent/events';
 import type { ImageAttachment } from '../../../shared/ipc';
 import { detectClaude } from '../claude-detect';
@@ -63,13 +64,24 @@ const BASE_ARGS = [
   '--replay-user-messages',
 ];
 
-function buildArgs({ sessionId, resume, mode, model }: SessionOptions): string[] {
+/**
+ * Flags only, never `/autocompact`: that command writes the user's settings file (D-151).
+ * `auto` passes nothing, so a window the user set in Claude Code still holds.
+ */
+function autocompactArgs(window: AutocompactWindow): string[] {
+  if (window === 'auto') return [];
+  if (window === 'off') return ['--settings', JSON.stringify({ autoCompactEnabled: false })];
+  return ['--autocompact', String(window)];
+}
+
+function buildArgs({ sessionId, resume, mode, model, autocompact }: SessionOptions): string[] {
   return [
     ...BASE_ARGS,
     ...(resume ? ['--resume', sessionId] : ['--session-id', sessionId]),
     '--permission-mode',
     mode,
     ...(model ? ['--model', model] : []),
+    ...autocompactArgs(autocompact),
   ];
 }
 

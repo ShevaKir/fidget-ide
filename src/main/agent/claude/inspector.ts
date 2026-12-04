@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AutocompactSource } from '../../../shared/agent/autocompact';
 import {
   rateLimitWindowIds,
   type AgentInfo,
@@ -31,6 +32,10 @@ const contextResponse = z.object({
   totalTokens: z.number(),
   maxTokens: z.number(),
   percentage: z.number(),
+  // Since CLI 2.1.334; older versions leave them out (research, claude-cli.md).
+  autocompactSource: z.string().optional().catch(undefined),
+  autoCompactThreshold: z.number().nullable().optional().catch(undefined),
+  isAutoCompactEnabled: z.boolean().optional().catch(undefined),
   messageBreakdown: z
     .object({
       toolCallsByType: z.array(z.object({ name: z.string(), resultTokens: z.number() })).optional(),
@@ -40,10 +45,33 @@ const contextResponse = z.object({
 
 const READ_TOOL = 'Read';
 
+/** `--autocompact` lands in the flag settings, so the CLI reports it as `settings`. */
+function autocompactSource(raw: string | undefined): AutocompactSource {
+  switch (raw) {
+    case 'experiment':
+      return 'auto';
+    case 'settings':
+    case 'clientdata':
+      return 'custom';
+    case 'env':
+      return 'environment';
+    default:
+      return 'model';
+  }
+}
+
 /** The CLI lists its own categories; the UI shows four. Only `used` ones count (research). */
 export function parseContextUsage(raw: unknown): ContextUsage {
-  const { categories, totalTokens, maxTokens, percentage, messageBreakdown } =
-    contextResponse.parse(raw);
+  const {
+    categories,
+    totalTokens,
+    maxTokens,
+    percentage,
+    messageBreakdown,
+    autocompactSource: source,
+    autoCompactThreshold,
+    isAutoCompactEnabled,
+  } = contextResponse.parse(raw);
   const used = categories.filter((category) => category.kind === 'used');
   const sum = (ids: string[], include: boolean) =>
     used
@@ -68,6 +96,13 @@ export function parseContextUsage(raw: unknown): ContextUsage {
       { id: 'files', tokens: files },
       { id: 'conversation', tokens: messages - files },
     ],
+    ...(isAutoCompactEnabled !== undefined && {
+      autocompact: {
+        enabled: isAutoCompactEnabled,
+        threshold: isAutoCompactEnabled ? (autoCompactThreshold ?? null) : null,
+        source: autocompactSource(source),
+      },
+    }),
   };
 }
 

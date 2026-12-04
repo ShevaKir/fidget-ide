@@ -46,6 +46,7 @@ import {
   sessionHistory,
   setSessionMode,
   setSessionModel,
+  setAutocompact,
   writeAgentFile,
 } from './agent/sessions';
 import { isExternalUrl } from './external-url';
@@ -102,6 +103,7 @@ import {
   defaultShellLabel,
 } from './terminal/terminals';
 import { removeRecent } from './projects/recents';
+import { autocompactWindowSchema } from '../shared/agent/autocompact';
 import { settings } from './settings';
 import {
   allWindows,
@@ -530,6 +532,15 @@ export function registerIpc(): void {
   listen(IpcChannel.SetAgentModel, (event, sessionId: unknown, model: unknown) => {
     setSessionModel(event.sender, sessionIdSchema.parse(sessionId), modelSchema.parse(model));
   });
+  handle(IpcChannel.GetAutocompact, (event) => settings.getAutocompact(requireProject(event)));
+  handle(IpcChannel.SetAutocompact, (event, sessionId: unknown, window: unknown) =>
+    setAutocompact(
+      event.sender,
+      requireProject(event),
+      sessionIdSchema.nullable().parse(sessionId),
+      autocompactWindowSchema.parse(window),
+    ),
+  );
   handle(IpcChannel.ReadAgentFile, (event, file: unknown) =>
     readAgentFile(event.sender, filePathSchema.parse(file)),
   );

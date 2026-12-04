@@ -16,6 +16,7 @@ Each line is `{"dir":"in"|"out","msg":{...}}`: `in` was written to CLI stdin, `o
 | `auto-mode-sandbox.jsonl` | 2.1.323: auto mode decisions (`reason_type: classifier`), a sandbox network violation and the retry |
 | `send-now-in-turn.jsonl` | 2.1.332: a message sent with `priority: "next"` during `sleep`, joined to the same turn; `--replay-user-messages` echo. Lines are stdout and input, `stream_event` dropped |
 | `send-now-after-turn.jsonl` | 2.1.332: the same while the model writes its final answer: the CLI starts the next turn itself. Input `uuid` set to the replayed one |
+| `autocompact-window.jsonl` | 2.1.336: `get_context_usage` with no flag, `--autocompact 200000` and `--settings '{"autoCompactEnabled":false}'`. Only the answers; `memoryFiles`, `mcpTools` and other lists dropped |
 | `task-tools.jsonl` | `TaskCreate`, `TaskUpdate`, `TaskList` under an explicit `--tools` list. Lines are stdout only |
 
 The 0.2.0 recordings drop `stream_event` lines, repeated queries and the `get_status`, `get_skills_dialog` and `get_session_cost` replies; `get_settings` and `get_usage` are cut down.

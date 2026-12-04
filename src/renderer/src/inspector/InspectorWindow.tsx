@@ -13,6 +13,7 @@ import { Button, SectionLabel } from '../ui';
 import { formatCost, formatTokens } from './format';
 import styles from './InspectorWindow.module.css';
 import { PermissionsSection, ProblemsSection, ToolsSection } from './AgentDetails';
+import { AutocompactControl } from './AutocompactControl';
 import { LimitsSection } from './LimitsSection';
 import { InstructionList, MemorySection } from './MemorySection';
 import { useOverviewSessionId } from './useOverviewSession';
@@ -65,6 +66,7 @@ interface ContextSectionProps {
   costUsd: number | null;
   canCompact: boolean;
   compacting: boolean;
+  turnActive: boolean;
   showBreakdown: boolean;
 }
 
@@ -74,6 +76,7 @@ function ContextSection({
   costUsd,
   canCompact,
   compacting,
+  turnActive,
   showBreakdown,
 }: ContextSectionProps) {
   const { t, i18n } = useTranslation();
@@ -105,6 +108,7 @@ function ContextSection({
       ) : (
         <p className={styles.empty}>{t('inspector.contextEmpty')}</p>
       )}
+      <AutocompactControl sessionId={sessionId} usage={usage} turnActive={turnActive} />
       <div className={styles.actions}>
         {hasBreakdown && (
           <button
@@ -222,6 +226,7 @@ export function InspectorWindow() {
         memory: current.memory,
         savedMemory: current.savedMemory,
         canCompact: current.items.length > 0 && !current.turnActive,
+        turnActive: current.turnActive,
         compacting: isCompacting(current.items),
       };
     }),
@@ -249,6 +254,7 @@ export function InspectorWindow() {
             costUsd={session.costUsd}
             canCompact={session.canCompact}
             compacting={session.compacting}
+            turnActive={session.turnActive}
             showBreakdown={capabilities?.contextBreakdown !== false}
           />
           {showPlan && <PlanSection plan={session.plan} tasks={session.tasks} />}

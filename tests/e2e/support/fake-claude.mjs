@@ -190,18 +190,45 @@ if (process.argv.includes('--system-prompt')) {
   let usedTokens = 20000;
   let costUsd = 0;
 
+  /** Like CLI 2.1.336: the window comes from the launch flags (research, claude-cli.md). */
+  function autocompactState() {
+    const args = process.argv;
+    const fromEnv = process.env['FAKE_CLAUDE_AUTOCOMPACT_ENV'];
+    if (fromEnv) return { window: Number(fromEnv), source: 'env', enabled: true };
+    const settingsAt = args.indexOf('--settings');
+    let flagSettings = {};
+    try {
+      if (settingsAt >= 0) flagSettings = JSON.parse(args[settingsAt + 1] ?? '{}');
+    } catch {
+      // A path to a settings file, not inline JSON.
+    }
+    if (flagSettings.autoCompactEnabled === false) {
+      return { window: MAX_TOKENS, source: 'auto', enabled: false };
+    }
+    const flagAt = args.indexOf('--autocompact');
+    const size = flagAt >= 0 ? args[flagAt + 1] : 'auto';
+    if (size !== 'auto') return { window: Number(size), source: 'settings', enabled: true };
+    return { window: MAX_TOKENS, source: 'experiment', enabled: true };
+  }
+
   function contextAnswer() {
     const read = 5000;
+    const autocompact = autocompactState();
+    const maxTokens = autocompact.window;
     return {
       categories: [
         { id: 'system_prompt', tokens: 10000, kind: 'used' },
         { id: 'memory_files', tokens: 2000, kind: 'used' },
         { id: 'messages', tokens: usedTokens - 12000, kind: 'used' },
-        { id: 'free_space', tokens: MAX_TOKENS - usedTokens, kind: 'free' },
+        { id: 'free_space', tokens: maxTokens - usedTokens, kind: 'free' },
       ],
       totalTokens: usedTokens,
-      maxTokens: MAX_TOKENS,
-      percentage: Math.round((usedTokens / MAX_TOKENS) * 100),
+      maxTokens,
+      rawMaxTokens: maxTokens,
+      percentage: Math.round((usedTokens / maxTokens) * 100),
+      autocompactSource: autocompact.source,
+      autoCompactThreshold: autocompact.enabled ? maxTokens - 33000 : undefined,
+      isAutoCompactEnabled: autocompact.enabled,
       messageBreakdown: { toolCallsByType: [{ name: 'Read', callTokens: 10, resultTokens: read }] },
       memoryFiles: [
         { path: path.join(process.cwd(), 'CLAUDE.md'), type: 'Project', tokens: 1500 },

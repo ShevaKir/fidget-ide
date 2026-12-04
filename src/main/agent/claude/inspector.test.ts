@@ -51,6 +51,31 @@ describe('Inspector queries on recorded sessions', () => {
     expect(usage.categories.reduce((sum, item) => sum + item.tokens, 0)).toBe(usage.usedTokens);
   });
 
+  it('reads the auto-compact window and where it came from (CLI 2.1.336)', () => {
+    const [plain, flag, off] = answersTo('autocompact-window', 'get_context_usage').map(
+      parseContextUsage,
+    );
+    expect(plain).toMatchObject({
+      maxTokens: 1000000,
+      autocompact: { enabled: true, threshold: 967000, source: 'model' },
+    });
+    expect(flag).toMatchObject({
+      maxTokens: 200000,
+      autocompact: { enabled: true, threshold: 167000, source: 'custom' },
+    });
+    expect(off).toMatchObject({
+      maxTokens: 1000000,
+      autocompact: { enabled: false, threshold: null },
+    });
+  });
+
+  it('takes the model window as the source when an older CLI does not name one (2.1.318)', () => {
+    const usage = parseContextUsage(
+      answersTo('permission-rules-diff-plan', 'get_context_usage').at(-1),
+    );
+    expect(usage.autocompact).toEqual({ enabled: true, threshold: 967000, source: 'model' });
+  });
+
   it('reads the session cost and the limits in percent', () => {
     const answer = answersTo('inspector-queries-hooks-memory', 'get_usage')[0];
     expect(parseUsage(answer)).toEqual({

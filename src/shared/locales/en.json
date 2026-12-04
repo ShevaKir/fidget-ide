@@ -307,7 +307,30 @@
       "project": ".claude/settings.json in this project, shared through git.",
       "user": "~/.claude/settings.json, for all your projects."
     },
-    "rulePlaceholder": "Bash(npm test:*)"
+    "rulePlaceholder": "Bash(npm test:*)",
+    "autocompact": {
+      "menu": "Auto-compact window",
+      "at": "Compacts at {threshold} of {window} · {source}",
+      "disabled": "Auto-compact is off",
+      "choice": "Auto-compact: {choice}",
+      "source": {
+        "auto": "Claude Code default",
+        "model": "model window",
+        "custom": "your size",
+        "environment": "from CLAUDE_CODE_AUTO_COMPACT_WINDOW"
+      },
+      "auto": "Auto",
+      "autoHint": "Claude Code decides; a size set in its own settings still applies",
+      "custom": "Custom…",
+      "customValue": "Custom: {size}",
+      "customLabel": "Window, thousands of tokens (from 100)",
+      "apply": "Apply",
+      "off": "Off",
+      "offHint": "The session stops at the context limit; Compact still works",
+      "pending": "applies after this turn",
+      "restartHint": "For this project. The session restarts with the same conversation.",
+      "lockedHint": "Set by CLAUDE_CODE_AUTO_COMPACT_WINDOW in the environment; unset it to choose here"
+    }
   },
   "toolWindow": {
     "sessions": "Sessions",

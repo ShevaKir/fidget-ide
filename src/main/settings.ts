@@ -1,4 +1,5 @@
 import Store from 'electron-store';
+import { autocompactWindowSchema, type AutocompactWindow } from '../shared/agent/autocompact';
 import {
   appSettingsSchema,
   defaultAppSettings,
@@ -15,6 +16,8 @@ interface ProjectRecord {
   trusted?: boolean;
   layout?: Layout;
   titles?: Record<string, string>;
+  /** Parsed on read: an older or broken value falls back to `auto`. */
+  autocompact?: unknown;
 }
 
 interface Settings {
@@ -102,6 +105,10 @@ export const settings = {
   getProject: (path: string): ProjectRecord => store.get('projects')[path] ?? {},
   trustProject: (path: string) => updateProject(path, { trusted: true }),
   saveLayout: (path: string, layout: Layout) => updateProject(path, { layout }),
+  getAutocompact: (path: string): AutocompactWindow =>
+    parseOr(autocompactWindowSchema, store.get('projects')[path]?.autocompact, 'auto'),
+  setAutocompact: (path: string, autocompact: AutocompactWindow) =>
+    updateProject(path, { autocompact }),
   renameSession: (path: string, sessionId: string, title: string) => {
     const titles = store.get('projects')[path]?.titles;
     updateProject(path, { titles: { ...titles, [sessionId]: title } });

@@ -58,7 +58,7 @@ test('shows the breakdown and compacts on request', async () => {
     /Conversation\s*23K/,
   ]);
 
-  await context(page).getByRole('button', { name: 'Compact' }).click();
+  await context(page).getByRole('button', { name: 'Compact', exact: true }).click();
   await expect(context(page).getByRole('button', { name: 'Compacting…' })).toBeDisabled();
   await expect(page.getByRole('log').getByRole('status')).toHaveText('Compacting context…');
   await expect(page.getByRole('log').getByText('Context compacted')).toBeVisible();

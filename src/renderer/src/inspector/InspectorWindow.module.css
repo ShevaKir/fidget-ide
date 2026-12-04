@@ -150,3 +150,33 @@
   overflow-wrap: anywhere;
   color: var(--text-secondary);
 }
+
+.autocompact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.autocompact > .link {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  text-align: left;
+}
+
+.autocompact > .link:disabled {
+  cursor: default;
+}
+
+.autocompactForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: var(--text-xs);
+}
+
+.autocompactInput {
+  width: 80px;
+}
