@@ -8,10 +8,19 @@ const request = {
 } as const;
 
 beforeEach(() => {
-  useSessions.setState({ sessions: {}, history: [], knownCommands: [], promptHistory: [] });
+  useSessions.setState({
+    sessions: {},
+    history: [],
+    external: {},
+    knownCommands: [],
+    promptHistory: [],
+    defaultMode: 'manual',
+  });
   vi.stubGlobal('window', {
     fidget: {
       sendToAgent: vi.fn(async () => undefined),
+      setAgentMode: vi.fn(),
+      getAgentMode: vi.fn(async () => 'acceptEdits'),
       renameSession: vi.fn(),
       closeSession: vi.fn(),
       listSessions: vi.fn(async () => []),
@@ -247,5 +256,35 @@ describe('sessions', () => {
     const id = create();
     send(id, 'hello');
     expect(clear(id)).toBeNull();
+  });
+});
+
+describe('permission mode', () => {
+  it('starts new sessions with the project mode', async () => {
+    const { create, loadDefaultMode } = useSessions.getState();
+    const early = create();
+    await loadDefaultMode();
+    const later = create();
+    const { sessions } = useSessions.getState();
+    expect(sessions[early]?.mode).toBe('acceptEdits');
+    expect(sessions[later]?.mode).toBe('acceptEdits');
+  });
+
+  it('applies a choice to every open session and to the next ones', () => {
+    const { create, setMode } = useSessions.getState();
+    const first = create();
+    const second = create();
+    useSessions.setState({ external: { [second]: { sessionId: second, busy: false } as never } });
+    const third = create();
+    setMode(first, 'auto');
+    const { sessions } = useSessions.getState();
+    expect(sessions[first]?.mode).toBe('auto');
+    expect(sessions[third]?.mode).toBe('auto');
+    expect(sessions[second]?.mode).toBe('manual');
+    expect(window.fidget.setAgentMode).toHaveBeenCalledWith(first, 'auto');
+    expect(window.fidget.setAgentMode).toHaveBeenCalledWith(third, 'auto');
+    expect(window.fidget.setAgentMode).not.toHaveBeenCalledWith(second, 'auto');
+    const next = create();
+    expect(useSessions.getState().sessions[next]?.mode).toBe('auto');
   });
 });

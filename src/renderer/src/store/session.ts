@@ -43,6 +43,10 @@ interface SessionsState {
   knownAgents: AgentInfo[];
   /** Newest first. */
   promptHistory: string[];
+  /** The mode last chosen in this project: new and reopened sessions start with it. */
+  defaultMode: PermissionMode;
+  /** Reads the project's mode; sessions that have not sent anything yet take it. */
+  loadDefaultMode(): Promise<void>;
   create(): string;
   /**
    * A fresh session with the same mode and model; the old one stays in history.
@@ -75,6 +79,7 @@ interface SessionsState {
   ask(id: string, text: string): boolean;
   interrupt(id: string): void;
   respond(id: string, requestId: string, response: RequestResponse): void;
+  /** Remembered for the project and applied to every open session of this window. */
   setMode(id: string, mode: PermissionMode): void;
   setModel(id: string, model: string | null): void;
   receive(event: SessionEvent): void;
@@ -118,10 +123,25 @@ export const useSessions = create<SessionsState>((set, get) => {
     knownCommands: [],
     knownAgents: [],
     promptHistory: [],
+    defaultMode: 'manual',
+
+    loadDefaultMode: async () => {
+      const mode = await window.fidget.getAgentMode();
+      set((state) => ({
+        defaultMode: mode,
+        sessions: Object.fromEntries(
+          Object.entries(state.sessions).map(([key, session]) => [
+            key,
+            session.items.length === 0 && !session.resume ? { ...session, mode } : session,
+          ]),
+        ),
+      }));
+    },
 
     create: () => {
       const id = crypto.randomUUID();
-      set((state) => ({ sessions: { ...state.sessions, [id]: newSession(id) } }));
+      const session = { ...newSession(id), mode: get().defaultMode };
+      set((state) => ({ sessions: { ...state.sessions, [id]: session } }));
       return id;
     },
 
@@ -138,6 +158,8 @@ export const useSessions = create<SessionsState>((set, get) => {
       const session = {
         ...newSession(summary.id, transcript),
         title: summary.title,
+        // The process starts again with `--permission-mode`, so the project's choice holds.
+        mode: get().defaultMode,
         resume: true,
         costUsd: summary.costUsd ?? null,
       };
@@ -324,8 +346,21 @@ export const useSessions = create<SessionsState>((set, get) => {
     },
 
     setMode: (id, mode) => {
-      update(id, (session) => ({ ...session, mode }));
-      window.fidget.setAgentMode(id, mode);
+      const { sessions, external } = get();
+      // The chosen session first: main saves the project's mode from each call.
+      const ids = [id, ...Object.keys(sessions).filter((key) => key !== id && !external[key])];
+      set((state) => ({
+        defaultMode: mode,
+        sessions: Object.fromEntries(
+          Object.entries(state.sessions).map(([key, session]) => [
+            key,
+            ids.includes(key) ? { ...session, mode } : session,
+          ]),
+        ),
+      }));
+      for (const key of ids) {
+        if (sessions[key]?.mode !== mode || key === id) window.fidget.setAgentMode(key, mode);
+      }
     },
 
     setModel: (id, model) => {

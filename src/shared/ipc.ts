@@ -123,6 +123,7 @@ export const IpcChannel = {
   RespondToAgent: 'agent:respond',
   SetAgentMode: 'agent:set-mode',
   SetAgentModel: 'agent:set-model',
+  GetAgentMode: 'agent:get-mode',
   GetAutocompact: 'agent:get-autocompact',
   SetAutocompact: 'agent:set-autocompact',
   ReadAgentFile: 'agent:read-file',
@@ -364,7 +365,10 @@ export interface FidgetApi {
     config: SessionConfig,
   ): Promise<void>;
   respondToAgent(sessionId: string, requestId: string, response: RequestResponse): void;
+  /** Also saved as the project's mode, which every new session starts with. */
   setAgentMode(sessionId: string, mode: PermissionMode): void;
+  /** The mode last chosen in this project, `manual` before any choice. */
+  getAgentMode(): Promise<PermissionMode>;
   setAgentModel(sessionId: string, model: string | null): void;
   /** The auto-compact window this project's sessions launch with (D-151). */
   getAutocompact(): Promise<AutocompactWindow>;

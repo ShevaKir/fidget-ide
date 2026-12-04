@@ -127,6 +127,7 @@ const api: FidgetApi = {
     ipcRenderer.send(IpcChannel.RespondToAgent, sessionId, requestId, response),
   setAgentMode: (sessionId, mode) => ipcRenderer.send(IpcChannel.SetAgentMode, sessionId, mode),
   setAgentModel: (sessionId, model) => ipcRenderer.send(IpcChannel.SetAgentModel, sessionId, model),
+  getAgentMode: () => ipcRenderer.invoke(IpcChannel.GetAgentMode),
   getAutocompact: () => ipcRenderer.invoke(IpcChannel.GetAutocompact),
   setAutocompact: (sessionId, window) =>
     ipcRenderer.invoke(IpcChannel.SetAutocompact, sessionId, window),

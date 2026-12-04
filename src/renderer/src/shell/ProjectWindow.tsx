@@ -56,6 +56,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     }
     window.addEventListener('keydown', handleKeyDown);
     // The CLI has no event for a session started in a terminal, so its folder is checked.
+    void useSessions.getState().loadDefaultMode();
     const refreshExternal = () => void useSessions.getState().refreshExternal();
     refreshExternal();
     const externalTimer = setInterval(refreshExternal, EXTERNAL_POLL_MS);

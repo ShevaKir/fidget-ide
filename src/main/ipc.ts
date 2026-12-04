@@ -527,11 +527,14 @@ export function registerIpc(): void {
     },
   );
   listen(IpcChannel.SetAgentMode, (event, sessionId: unknown, mode: unknown) => {
-    setSessionMode(event.sender, sessionIdSchema.parse(sessionId), modeSchema.parse(mode));
+    const parsed = modeSchema.parse(mode);
+    setSessionMode(event.sender, sessionIdSchema.parse(sessionId), parsed);
+    settings.setMode(requireProject(event), parsed);
   });
   listen(IpcChannel.SetAgentModel, (event, sessionId: unknown, model: unknown) => {
     setSessionModel(event.sender, sessionIdSchema.parse(sessionId), modelSchema.parse(model));
   });
+  handle(IpcChannel.GetAgentMode, (event) => settings.getMode(requireProject(event)));
   handle(IpcChannel.GetAutocompact, (event) => settings.getAutocompact(requireProject(event)));
   handle(IpcChannel.SetAutocompact, (event, sessionId: unknown, window: unknown) =>
     setAutocompact(

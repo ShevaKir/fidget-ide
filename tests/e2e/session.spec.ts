@@ -6,6 +6,7 @@ import {
   claudeLog,
   createHarness,
   launch,
+  openFromLauncher,
   openTrusted,
   trackPageErrors,
   type Harness,
@@ -392,6 +393,32 @@ test('starts with the chosen mode and model', async () => {
     expect.arrayContaining(['--permission-mode', 'acceptEdits', '--model', 'sonnet']),
   );
   expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('remembers the mode for the project and gives it to every session', async () => {
+  const folder = harness.folder('a');
+  const first = await launch(harness);
+  const page = await openTrusted(first, await first.firstWindow(), folder);
+  await send(page, 'ping');
+  await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'New session', exact: true }).click();
+  await page.getByRole('button', { name: 'Permission mode' }).click();
+  await page.getByRole('menuitem', { name: /^Accept edits/ }).click();
+  // The session already running switches too.
+  await expect
+    .poll(() => controls(harness))
+    .toEqual([{ subtype: 'set_permission_mode', mode: 'acceptEdits' }]);
+  await first.close();
+
+  // Trusted already, so the project opens without asking.
+  const app = await launch(harness);
+  const next = await openFromLauncher(app, await app.firstWindow(), folder);
+  await expect(next.getByRole('button', { name: 'Permission mode' })).toContainText('Accept edits');
+  await send(next, 'ping');
+  await expect(stream(next).getByText('pong', { exact: false })).toBeVisible();
+  const spawn = claudeLog(harness).filter((entry) => entry['event'] === 'spawn').at(-1);
+  expect(spawn?.['args']).toEqual(expect.arrayContaining(['--permission-mode', 'acceptEdits']));
   await app.close();
 });
 

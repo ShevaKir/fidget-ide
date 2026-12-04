@@ -1,4 +1,6 @@
 import Store from 'electron-store';
+import { z } from 'zod';
+import { permissionModes, type PermissionMode } from '../shared/agent/events';
 import { autocompactWindowSchema, type AutocompactWindow } from '../shared/agent/autocompact';
 import {
   appSettingsSchema,
@@ -18,6 +20,8 @@ interface ProjectRecord {
   titles?: Record<string, string>;
   /** Parsed on read: an older or broken value falls back to `auto`. */
   autocompact?: unknown;
+  /** The permission mode last chosen in this project; parsed on read. */
+  mode?: unknown;
 }
 
 interface Settings {
@@ -109,6 +113,9 @@ export const settings = {
     parseOr(autocompactWindowSchema, store.get('projects')[path]?.autocompact, 'auto'),
   setAutocompact: (path: string, autocompact: AutocompactWindow) =>
     updateProject(path, { autocompact }),
+  getMode: (path: string): PermissionMode =>
+    parseOr(z.enum(permissionModes), store.get('projects')[path]?.mode, 'manual'),
+  setMode: (path: string, mode: PermissionMode) => updateProject(path, { mode }),
   renameSession: (path: string, sessionId: string, title: string) => {
     const titles = store.get('projects')[path]?.titles;
     updateProject(path, { titles: { ...titles, [sessionId]: title } });
