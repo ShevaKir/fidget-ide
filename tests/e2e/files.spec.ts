@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createHarness, launch, openTrusted, type Harness } from './support/app';
 
@@ -275,6 +275,47 @@ test('expands and collapses a folder with everything inside', async () => {
   await page.getByRole('button', { name: 'Collapse all' }).click();
   await expect(row(page, 'out.js')).toBeHidden();
   await expect(row(page, 'deep')).toBeHidden();
+  await app.close();
+});
+
+test('follows folders deleted and recreated outside, also after a collapse', async () => {
+  const folder = harness.folder('a');
+  mkdirSync(path.join(folder, 'out', 'gen'), { recursive: true });
+  writeFileSync(path.join(folder, 'out', 'gen', 'old.stl'), '');
+  mkdirSync(path.join(folder, 'copy'));
+  writeFileSync(path.join(folder, 'copy', 'f.txt'), '');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  // A folder that was expanded once and collapsed: its deletion still reaches the tree.
+  await row(page, 'copy').click();
+  await expect(row(page, 'f.txt')).toBeVisible();
+  await row(page, 'copy').click();
+  await expect(row(page, 'f.txt')).toBeHidden();
+  rmSync(path.join(folder, 'copy'), { recursive: true });
+  await expect(row(page, 'copy')).toBeHidden();
+
+  // An expanded folder deleted and written again by a build: new files show up, also later ones.
+  await row(page, 'out').click();
+  await row(page, 'gen').click();
+  await expect(row(page, 'old.stl')).toBeVisible();
+  rmSync(path.join(folder, 'out', 'gen'), { recursive: true });
+  mkdirSync(path.join(folder, 'out', 'gen'));
+  writeFileSync(path.join(folder, 'out', 'gen', 'new.stl'), '');
+  await expect(row(page, 'new.stl')).toBeVisible();
+  await expect(row(page, 'old.stl')).toBeHidden();
+  writeFileSync(path.join(folder, 'out', 'gen', 'later.stl'), '');
+  await expect(row(page, 'later.stl')).toBeVisible();
+
+  // Deleted long enough for the tree to drop it, then created again: the parent shows it.
+  rmSync(path.join(folder, 'out', 'gen'), { recursive: true });
+  await expect(row(page, 'gen')).toBeHidden();
+  mkdirSync(path.join(folder, 'out', 'gen'));
+  writeFileSync(path.join(folder, 'out', 'gen', 'again.stl'), '');
+  await expect(row(page, 'gen')).toBeVisible();
+  await row(page, 'gen').click();
+  await expect(row(page, 'again.stl')).toBeVisible();
   await app.close();
 });
 
