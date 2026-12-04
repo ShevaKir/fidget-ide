@@ -84,6 +84,25 @@ commands.register({
   run: () => layout().openTab({ id: useSessions.getState().create(), kind: 'session' }),
 });
 
+/**
+ * Sends the draft, or queues it while a turn runs; Enter and the Send button.
+ * `/clear` in the CLI moves to a new session id, so the app opens a fresh session instead.
+ */
+commands.register({
+  id: 'prompt.send',
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => {
+    const sessions = useSessions.getState();
+    const session = sessions.sessions[id];
+    if (!session) return;
+    if (session.draft.trim() === '/clear') {
+      if (!session.turnActive) commands.execute('session.clear', { id });
+      return;
+    }
+    sessions.submit(id);
+  },
+});
+
 commands.register({
   id: 'session.clear',
   params: z.object({ id: z.string() }),

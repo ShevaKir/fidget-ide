@@ -182,6 +182,27 @@ test('opens links outside the app only for safe protocols', async () => {
   await app.close();
 });
 
+test('the Send button sends the draft and gives its place to Stop during the turn', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'hang' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  const sendButton = page.getByRole('button', { name: 'Send', exact: true });
+
+  await expect(sendButton).toBeDisabled();
+  await prompt.fill('long task');
+  await sendButton.click();
+
+  await expect(stream(page).getByText('long task')).toBeVisible();
+  await expect(prompt).toHaveValue('');
+  await expect(prompt).toBeFocused();
+  await expect(sendButton).toBeHidden();
+  await expect(stream(page).getByText('working on it')).toBeVisible();
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(stream(page).getByText('Stopped')).toBeVisible();
+  await expect(sendButton).toBeVisible();
+  await app.close();
+});
+
 test('Stop ends the turn and keeps the session', async () => {
   const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'hang' } });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
@@ -417,7 +438,9 @@ test('remembers the mode for the project and gives it to every session', async (
   await expect(next.getByRole('button', { name: 'Permission mode' })).toContainText('Accept edits');
   await send(next, 'ping');
   await expect(stream(next).getByText('pong', { exact: false })).toBeVisible();
-  const spawn = claudeLog(harness).filter((entry) => entry['event'] === 'spawn').at(-1);
+  const spawn = claudeLog(harness)
+    .filter((entry) => entry['event'] === 'spawn')
+    .at(-1);
   expect(spawn?.['args']).toEqual(expect.arrayContaining(['--permission-mode', 'acceptEdits']));
   await app.close();
 });

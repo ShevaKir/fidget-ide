@@ -26,6 +26,7 @@
     "empty": "Ask the agent about this project.",
     "promptPlaceholder": "Message the agent…",
     "promptLabel": "Message to agent",
+    "send": "Send",
     "stop": "Stop",
     "stopped": "Stopped",
     "thinking": "Thinking",

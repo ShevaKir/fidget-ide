@@ -1,4 +1,4 @@
-import { Bot, ImagePlus, Mic, Square, Terminal, X } from 'lucide-react';
+import { ArrowUp, Bot, ImagePlus, Mic, Square, Terminal, X } from 'lucide-react';
 import {
   Fragment,
   useEffect,
@@ -31,8 +31,6 @@ interface PromptBoxProps {
   onStop(): void;
 }
 
-const CLEAR_COMMAND = '/clear';
-
 interface Suggestion {
   group: 'agents' | 'files' | 'commands';
   value: string;
@@ -46,11 +44,11 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   const setDraft = useSessions((state) => state.setDraft);
   const addImage = useSessions((state) => state.addDraftImage);
   const removeImage = useSessions((state) => state.removeDraftImage);
-  const submit = useSessions((state) => state.submit);
   const commandNames = useSessions((state) => state.knownCommands);
   const promptHistory = useSessions((state) => state.promptHistory);
   const knownAgents = useSessions((state) => state.knownAgents);
   const external = useSessions((state) => Boolean(state.external[sessionId]));
+  const canSend = Boolean(text.trim() || images?.length);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -208,13 +206,12 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
     // isComposing keeps Enter from sending while an IME is active.
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    if (!text.trim() && !images?.length) return;
-    // `/clear` in the CLI moves to a new session id; the app opens a fresh session instead.
-    if (text.trim() === CLEAR_COMMAND) {
-      if (!busy) commands.execute('session.clear', { id: sessionId });
-      return;
-    }
-    submit(sessionId);
+    send();
+  }
+
+  function send() {
+    if (!canSend) return;
+    commands.execute('prompt.send', { id: sessionId });
     setHistoryIndex(null);
     setToken(null);
     setNotice(false);
@@ -363,10 +360,23 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
             </IconButton>
           )}
           <SessionControls sessionId={sessionId} />
-          {busy && (
+          {busy ? (
             <Button variant="danger" size="sm" onClick={onStop}>
               <Square size={12} aria-hidden />
               {t('session.stop')}
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!canSend || external}
+              onClick={() => {
+                send();
+                inputRef.current?.focus();
+              }}
+            >
+              <ArrowUp size={12} aria-hidden />
+              {t('session.send')}
             </Button>
           )}
         </div>
