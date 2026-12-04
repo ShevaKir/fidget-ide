@@ -124,6 +124,7 @@
     "subagentCalls": "{count, plural, one {# виклик} few {# виклики} many {# викликів} other {# виклику}}",
     "subagentCallsLabel": "Виклики субагента",
     "mentionAgent": "Додати субагента",
+    "dictate": "Диктувати",
     "agentsLater": "Субагенти з’являться після першого повідомлення",
     "subagent": "Субагент",
     "mentionGroup": {

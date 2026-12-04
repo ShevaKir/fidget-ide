@@ -134,6 +134,7 @@ export const IpcChannel = {
   Remember: 'agent:remember',
   ChangePermissionRule: 'agent:change-permission-rule',
   OpenExternal: 'app:open-external',
+  StartDictation: 'app:start-dictation',
   AgentEvent: 'agent:event',
   GetAgentState: 'agent:get-state',
   AgentStateChanged: 'agent:state-changed',
@@ -389,6 +390,10 @@ export interface FidgetApi {
   /** Writes the rule into the chosen settings file; the session rereads its rules. */
   changePermissionRule(sessionId: string, change: RuleChange): Promise<void>;
   openExternal(url: string): void;
+  /** The OS can take speech into the focused field: only macOS for now (D-152). */
+  dictationAvailable: boolean;
+  /** Starts the system dictation in the focused field; the OS inserts the text. */
+  startDictation(): void;
   onAgentEvent(listener: (event: SessionEvent) => void): () => void;
   /** Also lets this window open the global instruction files. */
   getAgentState(): Promise<AgentState>;

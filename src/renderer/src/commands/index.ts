@@ -171,6 +171,13 @@ commands.register({
   },
 });
 
+/** System dictation into the focused field; the prompt box focuses itself first (D-152). */
+commands.register({
+  id: 'prompt.dictate',
+  params: z.undefined(),
+  run: () => window.fidget.startDictation(),
+});
+
 /** A skill runs as a slash command, which the CLI reads only at the start of a message. */
 commands.register({
   id: 'prompt.useSkill',

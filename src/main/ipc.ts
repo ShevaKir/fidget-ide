@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   clipboard,
   ipcMain,
+  Menu,
   shell,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
@@ -576,6 +577,10 @@ export function registerIpc(): void {
   );
   listen(IpcChannel.OpenExternal, (_event, url: unknown) => {
     if (isExternalUrl(url)) void shell.openExternal(url);
+  });
+  // The same action as "Start Dictation" in the Edit menu, sent to the focused field (D-152).
+  listen(IpcChannel.StartDictation, () => {
+    if (process.platform === 'darwin') Menu.sendActionToFirstResponder('startDictation:');
   });
   listen(IpcChannel.SetToolPlacement, (event, value: unknown) => {
     const placement = toolPlacementSchema.parse(value);

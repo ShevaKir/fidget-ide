@@ -155,6 +155,8 @@ const api: FidgetApi = {
   changePermissionRule: (sessionId, change) =>
     ipcRenderer.invoke(IpcChannel.ChangePermissionRule, sessionId, change),
   openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
+  dictationAvailable: process.platform === 'darwin',
+  startDictation: () => ipcRenderer.send(IpcChannel.StartDictation),
   setLanguage: (language) => ipcRenderer.invoke(IpcChannel.SetLanguage, language),
   onLanguageChanged: (listener) => {
     const handler = (_event: unknown, language: Language) => listener(language);

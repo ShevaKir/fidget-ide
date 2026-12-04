@@ -124,6 +124,7 @@
     "subagentCalls": "{count, plural, one {# call} other {# calls}}",
     "subagentCallsLabel": "Subagent calls",
     "mentionAgent": "Add a subagent",
+    "dictate": "Dictate",
     "agentsLater": "Subagents appear after the first message",
     "subagent": "Subagent",
     "mentionGroup": {

@@ -1,4 +1,4 @@
-import { Bot, ImagePlus, Square, Terminal, X } from 'lucide-react';
+import { Bot, ImagePlus, Mic, Square, Terminal, X } from 'lucide-react';
 import {
   Fragment,
   useEffect,
@@ -336,6 +336,19 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
               ])
             )}
           </Menu>
+          {window.fidget.dictationAvailable && (
+            <IconButton
+              aria-label={t('session.dictate')}
+              // The OS writes into the focused field, so the click must not take the focus.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                inputRef.current?.focus();
+                commands.execute('prompt.dictate');
+              }}
+            >
+              <Mic size={15} aria-hidden />
+            </IconButton>
+          )}
           <SessionControls sessionId={sessionId} />
           {busy && (
             <Button variant="danger" size="sm" onClick={onStop}>
