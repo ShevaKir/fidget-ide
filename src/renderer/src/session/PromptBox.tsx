@@ -61,6 +61,16 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   const [selected, setSelected] = useState(0);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState(false);
+  const [dictating, setDictating] = useState(false);
+
+  // The system dictation can also end by Esc, Fn or silence; main reports it.
+  useEffect(
+    () =>
+      window.fidget.onDictationChanged((active) => {
+        if (!active) setDictating(false);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (token?.kind === 'file' && files === null) {
@@ -338,15 +348,18 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
           </Menu>
           {window.fidget.dictationAvailable && (
             <IconButton
-              aria-label={t('session.dictate')}
+              aria-label={t(dictating ? 'session.stopDictation' : 'session.dictate')}
+              className={`${styles.dictate} ${dictating ? styles.dictating : ''}`}
               // The OS writes into the focused field, so the click must not take the focus.
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 inputRef.current?.focus();
+                setDictating(!dictating);
                 commands.execute('prompt.dictate');
               }}
             >
-              <Mic size={15} aria-hidden />
+              <Mic size={15} aria-hidden className={styles.mic} />
+              <Square size={11} aria-hidden className={styles.stopIcon} />
             </IconButton>
           )}
           <SessionControls sessionId={sessionId} />

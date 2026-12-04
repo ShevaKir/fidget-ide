@@ -134,7 +134,8 @@ export const IpcChannel = {
   Remember: 'agent:remember',
   ChangePermissionRule: 'agent:change-permission-rule',
   OpenExternal: 'app:open-external',
-  StartDictation: 'app:start-dictation',
+  ToggleDictation: 'app:toggle-dictation',
+  DictationChanged: 'app:dictation-changed',
   AgentEvent: 'agent:event',
   GetAgentState: 'agent:get-state',
   AgentStateChanged: 'agent:state-changed',
@@ -392,8 +393,10 @@ export interface FidgetApi {
   openExternal(url: string): void;
   /** The OS can take speech into the focused field: only macOS for now (D-152). */
   dictationAvailable: boolean;
-  /** Starts the system dictation in the focused field; the OS inserts the text. */
-  startDictation(): void;
+  /** Starts the system dictation in the focused field, or stops it; the OS inserts the text. */
+  toggleDictation(): void;
+  /** Whether the system dictation this window started is listening. */
+  onDictationChanged(listener: (active: boolean) => void): () => void;
   onAgentEvent(listener: (event: SessionEvent) => void): () => void;
   /** Also lets this window open the global instruction files. */
   getAgentState(): Promise<AgentState>;

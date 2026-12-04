@@ -125,6 +125,7 @@
     "subagentCallsLabel": "Виклики субагента",
     "mentionAgent": "Додати субагента",
     "dictate": "Диктувати",
+    "stopDictation": "Зупинити диктування",
     "agentsLater": "Субагенти з’являться після першого повідомлення",
     "subagent": "Субагент",
     "mentionGroup": {

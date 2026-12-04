@@ -3,7 +3,6 @@ import {
   BrowserWindow,
   clipboard,
   ipcMain,
-  Menu,
   shell,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
@@ -53,6 +52,7 @@ import {
 import { isExternalUrl } from './external-url';
 import { appSettingsSchema } from '../shared/app-settings';
 import { claudeUpdate, currentInstall } from './agent/claude-update';
+import { toggleDictation } from './dictation';
 import { applyMenu } from './menu';
 import { attention } from './notifications/attention';
 import {
@@ -578,10 +578,7 @@ export function registerIpc(): void {
   listen(IpcChannel.OpenExternal, (_event, url: unknown) => {
     if (isExternalUrl(url)) void shell.openExternal(url);
   });
-  // The same action as "Start Dictation" in the Edit menu, sent to the focused field (D-152).
-  listen(IpcChannel.StartDictation, () => {
-    if (process.platform === 'darwin') Menu.sendActionToFirstResponder('startDictation:');
-  });
+  listen(IpcChannel.ToggleDictation, (event) => toggleDictation(event.sender));
   listen(IpcChannel.SetToolPlacement, (event, value: unknown) => {
     const placement = toolPlacementSchema.parse(value);
     settings.setToolPlacement(placement);

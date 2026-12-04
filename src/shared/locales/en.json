@@ -125,6 +125,7 @@
     "subagentCallsLabel": "Subagent calls",
     "mentionAgent": "Add a subagent",
     "dictate": "Dictate",
+    "stopDictation": "Stop dictation",
     "agentsLater": "Subagents appear after the first message",
     "subagent": "Subagent",
     "mentionGroup": {
