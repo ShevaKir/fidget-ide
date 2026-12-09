@@ -112,12 +112,10 @@ function ToolRow({
   tool,
   onAction,
   identity,
-  setup,
 }: {
   tool: ToolStatus;
   onAction: (pending: Pending) => void;
   identity: GitIdentity | null;
-  setup: boolean;
 }) {
   const { t } = useTranslation();
   const name = tool.label ?? t(`settings.env.tool.${tool.id}`);
@@ -205,7 +203,7 @@ function ToolRow({
           <IdentityForm identity={identity} />
         </div>
       )}
-      {!setup && tool.id === 'claude' && tool.found && (
+      {tool.id === 'claude' && tool.found && (
         <div className={styles.toolNote}>
           <ClaudeDetails />
         </div>
@@ -217,10 +215,10 @@ function ToolRow({
 /**
  * The tools Fidget IDE works on top of (0.4.1, spec 4.23, D-147): one row each, with its
  * version, sign-in and what installs it. Nothing runs before the user saw the command; then a
- * card under the row shows how it goes (D-149). `setup`: the same rows in Launcher's first-run
- * setup, without the parts that need a project window.
+ * card under the row shows how it goes (D-149). Launcher's first-run setup shows the same rows,
+ * Claude Code's update included (D-156).
  */
-export function EnvironmentSection({ setup = false }: { setup?: boolean }) {
+export function EnvironmentSection() {
   const { t } = useTranslation();
   const environment = useEnvironment((state) => state.state);
   const checking = useEnvironment((state) => state.checking);
@@ -257,7 +255,6 @@ export function EnvironmentSection({ setup = false }: { setup?: boolean }) {
                   tool={tool}
                   identity={tool.id === 'git' ? environment.gitIdentity : null}
                   onAction={setPending}
-                  setup={setup}
                 />
               ))}
             </ul>

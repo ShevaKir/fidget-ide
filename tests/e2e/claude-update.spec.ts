@@ -70,6 +70,37 @@ test('the status bar points to the settings, where the update runs', async () =>
   await app.close();
 });
 
+test('Launcher shows the version in its status bar and updates from the environment', async () => {
+  fakeBrew();
+  const app = await launch(harness, {
+    env: { FIDGET_CLAUDE_LATEST: '10.0.0', FAKE_CLAUDE_NEXT_VERSION: '10.0.0' },
+  });
+  const launcher = await app.firstWindow();
+  // Launcher checks the update too (D-156): the mark shows without a project window.
+  const hint = statusBar(launcher).getByRole('button', {
+    name: 'Claude Code 9.9.9. Claude Code 10.0.0 is available',
+  });
+  await expect(hint).toBeVisible();
+
+  // A click opens the environment, with Claude Code's update details under its row.
+  await hint.click();
+  await expect(launcher.getByRole('region', { name: 'Set up your environment' })).toBeVisible();
+  await expect(section(launcher)).toBeInViewport();
+  await expect(section(launcher)).toContainText('Newest version10.0.0');
+
+  await section(launcher).getByRole('button', { name: 'Update' }).click();
+  const dialog = launcher.getByRole('dialog', { name: 'Update Claude Code?' });
+  await expect(dialog).toContainText('brew upgrade claude-code@latest');
+  await dialog.getByRole('button', { name: 'Update' }).click();
+
+  const run = launcher.getByRole('region', { name: 'Updating Claude Code' });
+  await expect(run.getByRole('status')).toHaveText('Done', { timeout: 10_000 });
+  await expect(
+    statusBar(launcher).getByRole('button', { name: 'Claude Code 10.0.0. The newest version' }),
+  ).toBeVisible({ timeout: 10_000 });
+  await app.close();
+});
+
 test('the update dialog warns about running sessions', async () => {
   const { app, page } = await open({
     FIDGET_CLAUDE_LATEST: '10.0.0',

@@ -20,7 +20,7 @@ export function Setup({ onFinish }: { onFinish: () => void }) {
       <p className={styles.setupBody}>
         {ready ? t('launcher.setup.ready') : t('launcher.setup.body')}
       </p>
-      <EnvironmentSection setup />
+      <EnvironmentSection />
       <div className={styles.setupActions}>
         {ready ? (
           <Button variant="primary" onClick={onFinish}>

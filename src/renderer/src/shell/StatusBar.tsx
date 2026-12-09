@@ -31,14 +31,16 @@ function LimitWarning() {
 
 /**
  * The installed version, with a mark once the check has answered: an update exists, or this
- * is the newest one. In a project window a click opens the Claude Code settings (D-138).
+ * is the newest one. A click opens Claude Code in the environment section (D-138, D-156).
  */
 function ClaudeVersion({
   install,
   update,
+  onOpen,
 }: {
   install: ClaudeInstall;
   update: ClaudeUpdate | null | undefined;
+  onOpen: () => void;
 }) {
   const { t } = useTranslation();
   const text = install.version
@@ -64,7 +66,7 @@ function ClaudeVersion({
       className={styles.claude}
       title={hint}
       aria-label={`${text}. ${hint}`}
-      onClick={() => commands.execute('settings.open', { section: 'claude' })}
+      onClick={onOpen}
     >
       {text}
       {mark}
@@ -96,14 +98,16 @@ function BranchStatus() {
 interface StatusBarProps {
   /** Project windows only: the launcher has no Agent overview to open. */
   inProject?: boolean;
+  /** Launcher: a click on the Claude Code version shows its environment section (D-156). */
+  onOpenClaude?: () => void;
 }
 
-export function StatusBar({ inProject = false }: StatusBarProps) {
+export function StatusBar({ inProject = false, onOpenClaude }: StatusBarProps) {
   const { t } = useTranslation();
   const claude = useClaude((state) => state.install);
   const update = useClaude((state) => state.update);
 
-  useEffect(() => connectClaude(inProject), [inProject]);
+  useEffect(() => connectClaude(), []);
 
   return (
     <footer className={styles.bar}>
@@ -121,7 +125,13 @@ export function StatusBar({ inProject = false }: StatusBarProps) {
       )}
       {inProject && <LimitWarning />}
       {claude === null && <span>{t('statusBar.claudeMissing')}</span>}
-      {claude && <ClaudeVersion install={claude} update={inProject ? update : undefined} />}
+      {claude && (
+        <ClaudeVersion
+          install={claude}
+          update={update}
+          onOpen={onOpenClaude ?? (() => commands.execute('settings.open', { section: 'claude' }))}
+        />
+      )}
     </footer>
   );
 }

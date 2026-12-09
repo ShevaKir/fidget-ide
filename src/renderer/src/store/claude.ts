@@ -30,16 +30,14 @@ export const useClaude = create<ClaudeState>((set) => ({
 
 let connected = false;
 
-/** Once per window: a project window opening is when the update is checked (D-138). */
-export function connectClaude(checkUpdate: boolean): void {
+/** Once per window: a project window or Launcher opening is when the update is checked (D-138, D-156). */
+export function connectClaude(): void {
   if (connected) return;
   connected = true;
   window.fidget.onClaudeChanged(({ install, update }) => useClaude.setState({ install, update }));
   void window.fidget.getClaude().then((install) => useClaude.setState({ install }));
-  if (checkUpdate) {
-    void window.fidget
-      .getClaudeUpdate()
-      .catch(() => null)
-      .then((update) => useClaude.setState({ update }));
-  }
+  void window.fidget
+    .getClaudeUpdate()
+    .catch(() => null)
+    .then((update) => useClaude.setState({ update }));
 }

@@ -109,7 +109,12 @@ export function Launcher() {
           </>
         ) : null}
       </main>
-      <StatusBar />
+      <StatusBar
+        onOpenClaude={() => {
+          useAppSettings.setState({ focusSection: 'claude' });
+          setSetup(true);
+        }}
+      />
     </div>
   );
 }
