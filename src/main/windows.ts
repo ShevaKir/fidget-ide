@@ -41,7 +41,10 @@ function createWindow(options: Electron.BrowserWindowConstructorOptions): Browse
     },
   });
 
-  window.once('ready-to-show', () => window.show());
+  // End-to-end tests open windows without taking focus from the user's own work.
+  window.once('ready-to-show', () =>
+    process.env.FIDGET_WINDOWS === 'inactive' ? window.showInactive() : window.show(),
+  );
   // Chromium keeps zoom per origin and resets it on load, so it is set after every load.
   window.webContents.on('did-finish-load', () =>
     window.webContents.setZoomFactor(settings.getAppSettings().zoom),

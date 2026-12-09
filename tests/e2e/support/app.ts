@@ -71,6 +71,8 @@ export async function launch(
       FIDGET_CLAUDE_SESSIONS: path.join(harness.root, 'claude-sessions'),
       // Notifications are recorded for tests to read instead of popping up on the desktop.
       FIDGET_NOTIFICATIONS: 'record',
+      // Windows show without taking focus, so tests can run while the user works.
+      FIDGET_WINDOWS: 'inactive',
       // Rules saved "for all projects" go here, never into the user's own ~/.claude.
       // The real CLI keeps its login there, so live tests keep the user's folder.
       ...(claudePath === fakeClaude
