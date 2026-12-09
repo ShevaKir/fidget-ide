@@ -89,6 +89,7 @@
     "rename": "Rename session",
     "nameLabel": "Session name",
     "noSessions": "No sessions yet.",
+    "noSessionsHint": "A session is a conversation with the agent in this project. Describe a task to start one.",
     "close": "Close session",
     "delete": "Delete session",
     "closeTitle": "Stop this session?",
@@ -137,7 +138,12 @@
     "startedOver": "Started over after",
     "previous": "the previous session",
     "quotedTitle": "“{title}”",
-    "continueAfterTurn": "Available once the agent finishes its turn"
+    "continueAfterTurn": "Available once the agent finishes its turn",
+    "instructionsOffer": {
+      "title": "No CLAUDE.md in this project",
+      "body": "CLAUDE.md tells the agent how the project is built and run. The agent can look around and write a first version; you review it before committing.",
+      "create": "Create with the agent"
+    }
   },
   "inspector": {
     "context": "Context",
@@ -379,7 +385,8 @@
     "noGit": "No git",
     "openGit": "Open the Git window",
     "claudeUpdate": "Claude Code {version} is available",
-    "claudeCurrent": "The newest version"
+    "claudeCurrent": "The newest version",
+    "claudeUntested": "Fidget IDE was checked with Claude Code {tested}; this version is newer. Work goes on, some panels may show less."
   },
   "launcher": {
     "openFolder": "Open folder",
@@ -805,5 +812,14 @@
     "asking": "The agent is reading…",
     "failed": "The agent could not answer: {message}",
     "close": "Close the answer"
+  },
+  "claudeNotice": {
+    "missingTitle": "Claude Code is not installed",
+    "missingBody": "Sessions run on the Claude Code CLI. Install it from Environment, then check again.",
+    "signedOutTitle": "Claude Code is not signed in",
+    "signedOutBody": "Sign in once with your Claude account; Fidget IDE uses the CLI’s login.",
+    "install": "Install",
+    "signIn": "Sign in",
+    "recheck": "Check again"
   }
 }

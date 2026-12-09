@@ -1,5 +1,5 @@
-import { CircleArrowUp, CircleCheck, GitBranch } from 'lucide-react';
-import type { ClaudeUpdate } from '../../../shared/claude-update';
+import { CircleArrowUp, CircleCheck, GitBranch, TriangleAlert } from 'lucide-react';
+import { TESTED_CLAUDE_VERSION, type ClaudeUpdate } from '../../../shared/claude-update';
 import type { ClaudeInstall } from '../../../shared/ipc';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -57,20 +57,32 @@ function ClaudeVersion({
     : known
       ? t('statusBar.claudeCurrent')
       : install.path;
+  // Newer than Fidget IDE was checked with: a warning, work goes on (4.15).
+  const untestedText = update?.newerThanTested
+    ? t('statusBar.claudeUntested', { tested: TESTED_CLAUDE_VERSION })
+    : null;
+  const untested = untestedText && (
+    <span role="img" aria-label={untestedText} title={untestedText} className={styles.untestedMark}>
+      <TriangleAlert size={12} aria-hidden />
+    </span>
+  );
   if (update === undefined && !known) {
     return <span title={install.path}>{text}</span>;
   }
   return (
-    <button
-      type="button"
-      className={styles.claude}
-      title={hint}
-      aria-label={`${text}. ${hint}`}
-      onClick={onOpen}
-    >
-      {text}
-      {mark}
-    </button>
+    <>
+      {untested}
+      <button
+        type="button"
+        className={styles.claude}
+        title={hint}
+        aria-label={`${text}. ${hint}`}
+        onClick={onOpen}
+      >
+        {text}
+        {mark}
+      </button>
+    </>
   );
 }
 

@@ -53,6 +53,31 @@
   color: var(--text-muted);
 }
 
+.offer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  max-width: 520px;
+  margin: 0 24px;
+  padding: 10px 12px;
+  border: 1px solid var(--status-memory-border);
+  border-radius: var(--radius);
+  background: var(--status-memory-bg);
+}
+
+.offerTitle {
+  color: var(--status-memory-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.offerText {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 .user {
   align-self: flex-end;
   max-width: 80%;

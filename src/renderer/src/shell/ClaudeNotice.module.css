@@ -1,0 +1,35 @@
+.notice {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 8px 0;
+  padding: 8px 10px;
+  border: 1px solid;
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.error {
+  border-color: var(--status-error-border);
+  background: var(--status-error-bg);
+  color: var(--status-error-text);
+}
+
+.waiting {
+  border-color: var(--status-waiting-border);
+  background: var(--status-waiting-bg);
+  color: var(--status-waiting-text);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.text span {
+  color: var(--text-secondary);
+}

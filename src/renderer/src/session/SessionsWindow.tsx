@@ -181,7 +181,13 @@ export function SessionsWindow() {
     <div className={styles.list}>
       <SectionLabel>{t('toolWindow.sessions')}</SectionLabel>
       {opened.length === 0 && past.length === 0 && (
-        <p className={styles.empty}>{t('session.noSessions')}</p>
+        <div className={styles.emptyState}>
+          <p className={styles.empty}>{t('session.noSessions')}</p>
+          <p className={styles.empty}>{t('session.noSessionsHint')}</p>
+          <Button size="sm" onClick={() => commands.execute('session.new')}>
+            {t('session.new')}
+          </Button>
+        </div>
       )}
       {opened.map((session) => (
         <SessionRow key={session.id} session={session} onClose={closeSession} />

@@ -58,6 +58,7 @@ const api: FidgetApi = {
   deleteSession: (sessionId) => ipcRenderer.invoke(IpcChannel.DeleteSession, sessionId),
   copyResumeCommand: (sessionId) => ipcRenderer.invoke(IpcChannel.CopyResumeCommand, sessionId),
   listProjectFiles: () => ipcRenderer.invoke(IpcChannel.ListProjectFiles),
+  hasProjectInstructions: () => ipcRenderer.invoke(IpcChannel.HasProjectInstructions),
   listFolder: (path) => ipcRenderer.invoke(IpcChannel.ListFolder, path),
   getGitStatus: () => ipcRenderer.invoke(IpcChannel.GetGitStatus),
   readProjectFile: (path) => ipcRenderer.invoke(IpcChannel.ReadProjectFile, path),

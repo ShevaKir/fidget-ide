@@ -30,6 +30,7 @@ import type { ExternalSession } from '../../../shared/ipc';
 import { useSessions, type Session } from '../store/session';
 import type { ChangedFile } from '../../../shared/files';
 import { Button, Tabs, type TabItem } from '../ui';
+import { ClaudeNotice } from './ClaudeNotice';
 import styles from './CenterArea.module.css';
 
 const UiKit = import.meta.env.DEV
@@ -271,6 +272,7 @@ export function CenterArea() {
           />
         </div>
       )}
+      <ClaudeNotice />
       {terminalError && (
         <p className={styles.error} role="alert">
           {terminalError}

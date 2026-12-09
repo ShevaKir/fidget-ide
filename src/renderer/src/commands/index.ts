@@ -131,6 +131,17 @@ commands.register({
   },
 });
 
+/** The project has no CLAUDE.md: the CLI's own `/init` looks at it and writes one (4.15). */
+commands.register({
+  id: 'session.createInstructions',
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => {
+    const sessions = useSessions.getState();
+    const session = sessions.sessions[id];
+    if (session && !session.turnActive) sessions.send(id, '/init');
+  },
+});
+
 commands.register({
   id: 'session.focus',
   params: z.object({ id: z.string() }),

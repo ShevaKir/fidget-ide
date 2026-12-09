@@ -44,6 +44,7 @@ export const IpcChannel = {
   CloseWindow: 'window:close',
   ListRecents: 'project:list-recents',
   ListProjectFiles: 'project:list-files',
+  HasProjectInstructions: 'project:has-instructions',
   ListFolder: 'files:list-folder',
   GetGitStatus: 'files:git-status',
   ReadProjectFile: 'files:read',
@@ -280,6 +281,8 @@ export interface FidgetApi {
   deleteSession(sessionId: string): Promise<void>;
   copyResumeCommand(sessionId: string): Promise<void>;
   listProjectFiles(): Promise<string[]>;
+  /** Whether the project has its own CLAUDE.md (4.15). */
+  hasProjectInstructions(): Promise<boolean>;
   /** Paths here are relative to the project folder; main refuses anything outside it. */
   listFolder(path: string): Promise<TreeEntry[]>;
   /** Null outside a git repository. */

@@ -4,8 +4,16 @@
   gap: 2px;
 }
 
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+
 .empty {
-  margin: 8px 0 0;
+  margin: 0;
   color: var(--text-faint);
   font-size: var(--text-sm);
 }

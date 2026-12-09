@@ -73,6 +73,12 @@
   color: var(--status-waiting);
 }
 
+/* Amber: newer than the CLI Fidget IDE was checked with (4.15). */
+.untestedMark {
+  display: inline-flex;
+  color: var(--status-waiting);
+}
+
 /* Blue: done, nothing to do. */
 .currentMark {
   color: var(--status-done);

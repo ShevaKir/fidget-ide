@@ -89,6 +89,7 @@
     "rename": "Перейменувати сесію",
     "nameLabel": "Назва сесії",
     "noSessions": "Сесій ще немає.",
+    "noSessionsHint": "Сесія — це розмова з агентом у цьому проєкті. Опиши задачу, щоб почати.",
     "close": "Закрити сесію",
     "delete": "Видалити сесію",
     "closeTitle": "Зупинити цю сесію?",
@@ -137,7 +138,12 @@
     "startedOver": "Почато заново після",
     "previous": "попередньої сесії",
     "quotedTitle": "«{title}»",
-    "continueAfterTurn": "Стане доступно, коли агент закінчить хід"
+    "continueAfterTurn": "Стане доступно, коли агент закінчить хід",
+    "instructionsOffer": {
+      "title": "У проєкті немає CLAUDE.md",
+      "body": "CLAUDE.md пояснює агентові, як проєкт збирається і запускається. Агент може оглянути проєкт і написати першу версію; ти переглянеш її перед комітом.",
+      "create": "Створити агентом"
+    }
   },
   "inspector": {
     "context": "Контекст",
@@ -379,7 +385,8 @@
     "noGit": "Без git",
     "openGit": "Відкрити вікно Git",
     "claudeUpdate": "Доступний Claude Code {version}",
-    "claudeCurrent": "Найновіша версія"
+    "claudeCurrent": "Найновіша версія",
+    "claudeUntested": "Fidget IDE перевірено з Claude Code {tested}, ця версія новіша. Робота триває, деякі панелі можуть показати менше."
   },
   "launcher": {
     "openFolder": "Відкрити папку",
@@ -805,5 +812,14 @@
     "asking": "Агент читає…",
     "failed": "Агент не зміг відповісти: {message}",
     "close": "Закрити відповідь"
+  },
+  "claudeNotice": {
+    "missingTitle": "Claude Code не встановлено",
+    "missingBody": "Сесії працюють через Claude Code CLI. Встанови його в «Оточенні» і перевір ще раз.",
+    "signedOutTitle": "У Claude Code не виконано вхід",
+    "signedOutBody": "Увійди один раз своїм акаунтом Claude; Fidget IDE використовує вхід CLI.",
+    "install": "Встановити",
+    "signIn": "Увійти",
+    "recheck": "Перевірити ще раз"
   }
 }

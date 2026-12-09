@@ -1,9 +1,10 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Terminal } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { waitingToolIds, type TranscriptItem } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
+import { useClaudeReadiness } from '../shell/ClaudeNotice';
 import { useSessions } from '../store/session';
 import { Button, StatusDot, TabToolbar } from '../ui';
 import { Markdown } from './Markdown';
@@ -20,6 +21,41 @@ import { usePermissionHotkeys } from './usePermissionHotkeys';
 const FOLLOW_THRESHOLD_PX = 48;
 const ESTIMATED_ROW_PX = 40;
 const STREAM_PADDING_PX = 16;
+
+/**
+ * An empty session in a project without CLAUDE.md: the agent can write one with `/init`
+ * (spec 4.15). Asked once per opened session; after `/init` the stream is no longer empty.
+ */
+function InstructionsOffer({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  const ready = useClaudeReadiness() === 'ready';
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    void window.fidget.hasProjectInstructions().then((found) => {
+      if (current) setMissing(!found);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  if (!missing || !ready) return null;
+  return (
+    <div className={styles.offer} role="group" aria-label={t('session.instructionsOffer.title')}>
+      <span className={styles.offerTitle}>{t('session.instructionsOffer.title')}</span>
+      <p className={styles.offerText}>{t('session.instructionsOffer.body')}</p>
+      <Button
+        variant="memory"
+        size="sm"
+        onClick={() => commands.execute('session.createInstructions', { id: sessionId })}
+      >
+        {t('session.instructionsOffer.create')}
+      </Button>
+    </div>
+  );
+}
 
 interface ItemProps {
   item: TranscriptItem;
@@ -146,6 +182,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               </p>
             )}
             <p className={styles.empty}>{t('session.empty')}</p>
+            <InstructionsOffer sessionId={sessionId} />
           </>
         ) : (
           <div

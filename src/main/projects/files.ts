@@ -1,4 +1,5 @@
 import { execa } from 'execa';
+import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -40,4 +41,14 @@ export async function listProjectFiles(cwd: string): Promise<string[]> {
     await walk(cwd, '', found);
     return found;
   }
+}
+
+/**
+ * The project's own CLAUDE.md, at the root or in `.claude/` where Claude Code also reads it.
+ * Without one an empty session offers to have the agent write it (spec 4.15).
+ */
+export function hasProjectInstructions(cwd: string): boolean {
+  return [path.join(cwd, 'CLAUDE.md'), path.join(cwd, '.claude', 'CLAUDE.md')].some((file) =>
+    existsSync(file),
+  );
 }

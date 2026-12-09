@@ -79,7 +79,7 @@ import {
   push,
   repositoryState,
 } from './projects/repo';
-import { listProjectFiles } from './projects/files';
+import { hasProjectInstructions, listProjectFiles } from './projects/files';
 import { gitStatus, lineChanges } from './projects/git';
 import {
   copyEntry,
@@ -320,6 +320,9 @@ export function registerIpc(): void {
     clipboard.writeText(`cd ${JSON.stringify(requireProject(event))} && claude --resume ${id}`);
   });
   handle(IpcChannel.ListProjectFiles, (event) => listProjectFiles(requireProject(event)));
+  handle(IpcChannel.HasProjectInstructions, (event) =>
+    hasProjectInstructions(requireProject(event)),
+  );
   handle(IpcChannel.ListFolder, (event, folder: unknown) =>
     listFolder(requireProject(event), relativePath.parse(folder)),
   );
