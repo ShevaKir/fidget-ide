@@ -1,0 +1,128 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.section + .section {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.path {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  margin: 0;
+  color: var(--status-waiting-text);
+  font-size: var(--text-sm);
+}
+
+.error {
+  margin: 0;
+  color: var(--status-error-text);
+  font-size: var(--text-sm);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.name {
+  flex: 0 0 240px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.valueCell {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+
+.valueInput {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+}
+
+.nameInput {
+  flex: 0 0 240px;
+  font-family: var(--font-mono);
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.add .error {
+  flex-basis: 100%;
+}
+
+.filter {
+  width: 260px;
+}
+
+.effectiveValue {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+}
+
+.hides {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}

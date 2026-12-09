@@ -8,7 +8,13 @@ import {
 import { defaultNotificationSettings } from '../../../shared/notifications';
 
 /** The sections of the settings tab, in the order of its menu (D-147). */
-export const settingsSections = ['general', 'notifications', 'terminal', 'environment'] as const;
+export const settingsSections = [
+  'general',
+  'notifications',
+  'terminal',
+  'environment',
+  'variables',
+] as const;
 export type SettingsSection = (typeof settingsSections)[number];
 
 interface AppSettingsState {

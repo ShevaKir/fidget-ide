@@ -80,6 +80,8 @@ import {
   repositoryState,
 } from './projects/repo';
 import { hasProjectInstructions, listProjectFiles } from './projects/files';
+import { envVariables, setEnvVariable } from './env/variables';
+import { ENV_NAME_PATTERN, envLevels } from '../shared/env-variables';
 import { gitStatus, lineChanges } from './projects/git';
 import {
   copyEntry,
@@ -320,6 +322,15 @@ export function registerIpc(): void {
     clipboard.writeText(`cd ${JSON.stringify(requireProject(event))} && claude --resume ${id}`);
   });
   handle(IpcChannel.ListProjectFiles, (event) => listProjectFiles(requireProject(event)));
+  handle(IpcChannel.GetEnvVariables, (event) => envVariables(requireProject(event)));
+  handle(IpcChannel.SetEnvVariable, (event, level: unknown, name: unknown, value: unknown) =>
+    setEnvVariable(
+      requireProject(event),
+      z.enum(envLevels).parse(level),
+      z.string().regex(ENV_NAME_PATTERN).max(200).parse(name),
+      z.string().max(32_768).nullable().parse(value),
+    ),
+  );
   handle(IpcChannel.HasProjectInstructions, (event) =>
     hasProjectInstructions(requireProject(event)),
   );

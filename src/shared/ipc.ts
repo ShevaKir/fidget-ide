@@ -1,3 +1,4 @@
+import type { EnvLevel, EnvVariablesState } from './env-variables';
 import type { AutocompactWindow } from './agent/autocompact';
 import type { AgentCapabilities } from './agent/capabilities';
 import type {
@@ -45,6 +46,8 @@ export const IpcChannel = {
   ListRecents: 'project:list-recents',
   ListProjectFiles: 'project:list-files',
   HasProjectInstructions: 'project:has-instructions',
+  GetEnvVariables: 'env:get-variables',
+  SetEnvVariable: 'env:set-variable',
   ListFolder: 'files:list-folder',
   GetGitStatus: 'files:git-status',
   ReadProjectFile: 'files:read',
@@ -283,6 +286,10 @@ export interface FidgetApi {
   listProjectFiles(): Promise<string[]>;
   /** Whether the project has its own CLAUDE.md (4.15). */
   hasProjectInstructions(): Promise<boolean>;
+  /** The `env` blocks of Claude Code's settings and what a new session gets (0.4.3, D-158). */
+  getEnvVariables(): Promise<EnvVariablesState>;
+  /** Sets one variable at a level, or removes it with null. */
+  setEnvVariable(level: EnvLevel, name: string, value: string | null): Promise<void>;
   /** Paths here are relative to the project folder; main refuses anything outside it. */
   listFolder(path: string): Promise<TreeEntry[]>;
   /** Null outside a git repository. */

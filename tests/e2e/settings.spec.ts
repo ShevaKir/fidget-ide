@@ -187,6 +187,7 @@ test('the settings tab has a menu of sections and remembers the last one', async
     'Notifications',
     'Terminal',
     'Environment',
+    'Environment variables',
   ]);
   // One section at a time (D-147).
   await expect(page.getByRole('region', { name: 'General' })).toBeVisible();

@@ -142,7 +142,7 @@ test('an up-to-date CLI and a failed check stay quiet', async () => {
   await page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button').click();
   await page
     .getByRole('navigation', { name: 'Settings', exact: true })
-    .getByRole('button', { name: 'Environment' })
+    .getByRole('button', { name: 'Environment', exact: true })
     .click();
   await expect(section(page)).toContainText('Could not check');
   await expect(statusBar(page).getByRole('button', { name: /is available/ })).toHaveCount(0);
@@ -154,7 +154,7 @@ test('a stable Homebrew install shows how to move to latest', async () => {
   await page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button').click();
   await page
     .getByRole('navigation', { name: 'Settings', exact: true })
-    .getByRole('button', { name: 'Environment' })
+    .getByRole('button', { name: 'Environment', exact: true })
     .click();
   await expect(section(page)).toContainText('Homebrew · stable');
   await expect(section(page)).toContainText('brew install --cask claude-code@latest');

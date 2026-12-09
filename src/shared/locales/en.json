@@ -464,7 +464,8 @@
       "general": "General",
       "notifications": "Notifications",
       "terminal": "Terminal",
-      "environment": "Environment"
+      "environment": "Environment",
+      "variables": "Environment variables"
     },
     "env": {
       "group": {
@@ -533,6 +534,38 @@
       },
       "pageCode": "Code from the page",
       "send": "Send"
+    },
+    "variables": {
+      "forAgent": "Variables for the agent",
+      "forAgentHint": "The env block of Claude Code’s settings. Sessions here and claude in a terminal get these; running sessions pick up a change without a restart.",
+      "level": "Settings file",
+      "source": {
+        "process": "Environment",
+        "user": "Global",
+        "project": "Project",
+        "local": "Local"
+      },
+      "levelHint": {
+        "user": "Every project on this computer.",
+        "project": "This project, shared through git: no secrets here.",
+        "local": "This project, only on this computer; git does not commit it."
+      },
+      "localNotIgnored": "git would commit this file. Add .claude/settings.local.json to .gitignore before putting secrets here.",
+      "unreadable": "The file cannot be changed here: {error}",
+      "none": "No variables at this level.",
+      "listLabel": "Variables",
+      "name": "Name",
+      "value": "Value",
+      "add": "Add",
+      "badName": "Letters, digits and _, not starting with a digit.",
+      "valueOf": "Value of {name}",
+      "remove": "Remove {name}",
+      "show": "Show {name}",
+      "hide": "Hide {name}",
+      "effective": "What a new session gets",
+      "effectiveHint": "The environment Fidget IDE starts Claude Code with, then the settings files from global to local: a stronger one wins.",
+      "filter": "Filter",
+      "hides": "over {sources}"
     }
   },
   "notification": {

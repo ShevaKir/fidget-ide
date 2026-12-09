@@ -71,7 +71,7 @@ async function openEnvironment(page: Page) {
   await page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button').click();
   await page
     .getByRole('navigation', { name: 'Settings', exact: true })
-    .getByRole('button', { name: 'Environment' })
+    .getByRole('button', { name: 'Environment', exact: true })
     .click();
 }
 
@@ -87,7 +87,7 @@ test('lists the tools by group, with versions, sign-ins and what is missing', as
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
   await openEnvironment(page);
 
-  const section = page.getByRole('region', { name: 'Environment' });
+  const section = page.getByRole('region', { name: 'Environment', exact: true });
   for (const group of ['Required', 'Recommended', 'Optional', 'System']) {
     await expect(section.getByText(group, { exact: true })).toBeVisible();
   }
@@ -245,7 +245,7 @@ test('the first-run setup shows in Launcher, works without a project and can be 
   const next = await again.firstWindow();
   await expect(next.getByText('Recent', { exact: true })).toBeVisible();
   await expect(next.getByRole('region', { name: 'Set up your environment' })).toBeHidden();
-  await next.getByRole('button', { name: 'Environment' }).click();
+  await next.getByRole('button', { name: 'Environment', exact: true }).click();
   await expect(next.getByRole('region', { name: 'Set up your environment' })).toBeVisible();
   await again.close();
 });

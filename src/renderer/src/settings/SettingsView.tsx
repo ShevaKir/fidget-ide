@@ -16,6 +16,7 @@ import { commands } from '../commands';
 import { settingsSections, useAppSettings, type SettingsSection } from '../store/appSettings';
 import { Input, Segmented, Switch } from '../ui';
 import { EnvironmentSection } from './EnvironmentSection';
+import { VariablesSection } from './VariablesSection';
 import styles from './SettingsView.module.css';
 
 const notificationEvents = ['permission', 'finished', 'error'] as const;
@@ -175,6 +176,7 @@ function SectionContent({ section }: { section: SettingsSection }) {
   if (section === 'general') return <GeneralSection />;
   if (section === 'notifications') return <NotificationsSection />;
   if (section === 'terminal') return <TerminalSection />;
+  if (section === 'variables') return <VariablesSection />;
   return <EnvironmentSection />;
 }
 

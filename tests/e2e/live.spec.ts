@@ -620,7 +620,7 @@ test('the environment section reads the real CLI, its sign-in and the newest ver
   await page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button').click();
   await page
     .getByRole('navigation', { name: 'Settings', exact: true })
-    .getByRole('button', { name: 'Environment' })
+    .getByRole('button', { name: 'Environment', exact: true })
     .click();
   // The row of Claude Code holds its version and update details (D-147, D-148).
   const row = page.getByRole('listitem', { name: 'Claude Code', exact: true });
@@ -674,6 +674,42 @@ test('the real CLI takes the auto-compact window and leaves the user settings al
   });
   await app.close();
   expect(existsSync(userSettings) ? readFileSync(userSettings, 'utf8') : null).toBe(before);
+  forgetLiveProject(folder);
+  harness.cleanup();
+});
+
+test('a variable set in the settings reaches the real session', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live-env');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await page.getByRole('navigation', { name: 'Fidget IDE settings' }).getByRole('button').click();
+  await page
+    .getByRole('navigation', { name: 'Settings', exact: true })
+    .getByRole('button', { name: 'Environment variables' })
+    .click();
+  await page.getByRole('radiogroup', { name: 'Settings file' }).getByText('Local').click();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('FIDGET_LIVE_PROBE');
+  await page.getByRole('textbox', { name: 'Value', exact: true }).fill('papaya42');
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByRole('button', { name: 'Remove FIDGET_LIVE_PROBE' })).toBeVisible();
+
+  await page.getByRole('tab').first().click();
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill(
+    'Run `echo "probe=$FIDGET_LIVE_PROBE"` with Bash and reply with its output only.',
+  );
+  await prompt.press('Enter');
+  // A command with `$` always asks, whatever the rules say.
+  await page
+    .getByRole('region', { name: 'Allow Bash?' })
+    .getByRole('button', { name: /Allow/ })
+    .first()
+    .click({ timeout: 60_000 });
+  await expect(page.getByRole('log').getByText('probe=papaya42').last()).toBeVisible({
+    timeout: 90_000,
+  });
+  await app.close();
   forgetLiveProject(folder);
   harness.cleanup();
 });
