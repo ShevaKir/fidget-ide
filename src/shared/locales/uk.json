@@ -766,6 +766,12 @@
     },
     "stagedList": "В індексі",
     "pendingList": "Не в індексі",
+    "kind": {
+      "conflicted": "Конфлікти",
+      "new": "Нові",
+      "modified": "Змінені",
+      "deleted": "Видалені"
+    },
     "stageFile": "Додати {name} до індексу",
     "unstageFile": "Прибрати {name} з індексу",
     "stageAll": "Додати все до індексу",

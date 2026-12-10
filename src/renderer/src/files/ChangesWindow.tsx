@@ -1,6 +1,6 @@
 import { Minus, Plus, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ChangedFile } from '../../../shared/files';
+import type { ChangedFile, GitFileStatus } from '../../../shared/files';
 import { commands } from '../commands';
 import { CHANGES_TAB_PREFIX, useChanges } from '../store/changes';
 import { useLayout } from '../store/layout';
@@ -12,6 +12,19 @@ import { statusLetter } from './status';
 import styles from './ChangesWindow.module.css';
 
 type Side = 'staged' | 'pending';
+type Kind = 'conflicted' | 'new' | 'modified' | 'deleted';
+
+/** Kinds in the order they show: what needs action first (D-159). */
+const KINDS: Kind[] = ['conflicted', 'new', 'modified', 'deleted'];
+
+const kindOf: Record<GitFileStatus, Kind> = {
+  conflicted: 'conflicted',
+  added: 'new',
+  untracked: 'new',
+  modified: 'modified',
+  renamed: 'modified',
+  deleted: 'deleted',
+};
 
 function FileRow({ file, side, selected }: { file: ChangedFile; side: Side; selected: boolean }) {
   const { t } = useTranslation();
@@ -63,7 +76,7 @@ function FileRow({ file, side, selected }: { file: ChangedFile; side: Side; sele
   );
 }
 
-/** One of the two lists: what is in the git index and what is not yet (D-117). */
+/** One of the two lists: what is in the git index and what is not yet (D-117), by kind (D-159). */
 function Group({
   side,
   files,
@@ -96,15 +109,30 @@ function Group({
           </IconButton>
         </Tooltip>
       </div>
-      <div className={styles.list} role="list" aria-label={label}>
-        {files.map((file) => (
-          <FileRow
-            key={file.path}
-            file={file}
-            side={side}
-            selected={activeTab === `${CHANGES_TAB_PREFIX}${file.path}`}
-          />
-        ))}
+      <div className={styles.kinds} role="list" aria-label={label}>
+        {KINDS.map((kind) => {
+          const own = files.filter((file) => kindOf[file.status] === kind);
+          if (own.length === 0) return null;
+          const name = t(`changes.kind.${kind}`);
+          return (
+            <div key={kind} role="listitem">
+              <div className={styles.kindHeader} aria-hidden>
+                {name}
+                <span className={styles.kindCount}>{own.length}</span>
+              </div>
+              <div className={styles.list} role="list" aria-label={name}>
+                {own.map((file) => (
+                  <FileRow
+                    key={file.path}
+                    file={file}
+                    side={side}
+                    selected={activeTab === `${CHANGES_TAB_PREFIX}${file.path}`}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </section>
   );

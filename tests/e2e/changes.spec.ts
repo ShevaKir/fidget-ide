@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { claudeLog, createHarness, launch, openTrusted, type Harness } from './support/app';
 
@@ -265,6 +265,29 @@ test('the file footer keeps the name and the switches whole in a narrow window',
     );
   }
   await app.close();
+});
+
+test('splits each list into new, modified and deleted files', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  writeFileSync(path.join(folder, 'notes.md'), 'changed\n');
+  writeFileSync(path.join(folder, 'fresh.txt'), 'new\n');
+  rmSync(path.join(folder, 'src', 'main.ts'));
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  const kind = (name: string, list = changes(page)) =>
+    list.getByRole('list', { name, exact: true });
+  await expect(fileRow(page, 'fresh.txt', kind('New'))).toBeVisible();
+  await expect(fileRow(page, 'notes.md', kind('Modified'))).toBeVisible();
+  await expect(fileRow(page, 'main.ts', kind('Deleted'))).toBeVisible();
+  await expect(kind('Conflicts')).toBeHidden();
+
+  // Staged, a new file stays new.
+  await stage(page, 'fresh.txt').click();
+  await expect(fileRow(page, 'fresh.txt', kind('New', staged(page)))).toBeVisible();
+  await expect(kind('New')).toBeHidden();
 });
 
 test('stages with + and −, then commits the staged files with the message', async () => {

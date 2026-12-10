@@ -171,6 +171,27 @@
   font-weight: 600;
 }
 
+.kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* A kind inside a group: quieter than the group label above it. */
+.kindHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 6px;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.kindCount {
+  color: var(--text-faint);
+}
+
 .groupCount {
   flex: 1;
   color: var(--text-faint);

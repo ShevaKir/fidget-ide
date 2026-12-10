@@ -766,6 +766,12 @@
     },
     "stagedList": "Staged",
     "pendingList": "Not staged",
+    "kind": {
+      "conflicted": "Conflicts",
+      "new": "New",
+      "modified": "Modified",
+      "deleted": "Deleted"
+    },
     "stageFile": "Stage {name}",
     "unstageFile": "Unstage {name}",
     "stageAll": "Stage all",
