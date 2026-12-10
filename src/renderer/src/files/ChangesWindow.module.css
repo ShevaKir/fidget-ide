@@ -162,10 +162,18 @@
   align-items: center;
   gap: 6px;
   height: 24px;
-  padding: 0 0 0 6px;
+  padding: 0 0 0 2px;
 }
 
 .groupLabel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -181,21 +189,27 @@
 .kindHeader {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   height: 20px;
   padding: 0 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-faint);
   font-size: var(--text-xs);
+  text-align: left;
 }
 
-.kindCount {
+.count {
   color: var(--text-faint);
 }
 
-.groupCount {
-  flex: 1;
-  color: var(--text-faint);
-  font-size: var(--text-xs);
+.kindHeader:hover,
+.kindHeader:focus-visible,
+.groupLabel:hover,
+.groupLabel:focus-visible {
+  color: var(--text-secondary);
+  outline: none;
 }
 
 .commit {

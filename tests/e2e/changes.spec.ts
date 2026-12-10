@@ -267,7 +267,7 @@ test('the file footer keeps the name and the switches whole in a narrow window',
   await app.close();
 });
 
-test('splits each list into new, modified and deleted files', async () => {
+test('splits each list into modified, new and deleted files that fold', async () => {
   const folder = harness.folder('a');
   gitRepo(folder);
   writeFileSync(path.join(folder, 'notes.md'), 'changed\n');
@@ -283,6 +283,24 @@ test('splits each list into new, modified and deleted files', async () => {
   await expect(fileRow(page, 'notes.md', kind('Modified'))).toBeVisible();
   await expect(fileRow(page, 'main.ts', kind('Deleted'))).toBeVisible();
   await expect(kind('Conflicts')).toBeHidden();
+  // Modified files come before new ones.
+  const top = async (name: string) => (await kind(name).boundingBox())?.y ?? 0;
+  expect(await top('Modified')).toBeLessThan(await top('New'));
+
+  // Every list hides and shows from its title.
+  const title = (name: string) =>
+    changes(page).getByRole('button', { name: new RegExp(`^${name} \\d+$`) });
+  await title('New').click();
+  await expect(title('New')).toHaveAttribute('aria-expanded', 'false');
+  await expect(fileRow(page, 'fresh.txt')).toBeHidden();
+  await expect(fileRow(page, 'notes.md')).toBeVisible();
+  await title('New').click();
+  await expect(fileRow(page, 'fresh.txt')).toBeVisible();
+  const notStaged = page.getByRole('button', { name: /^Not staged \d+$/ });
+  await notStaged.click();
+  await expect(changes(page)).toBeHidden();
+  await notStaged.click();
+  await expect(fileRow(page, 'notes.md')).toBeVisible();
 
   // Staged, a new file stays new.
   await stage(page, 'fresh.txt').click();
@@ -414,16 +432,17 @@ test('each hint waits anew, even right after another one', async () => {
     if (!box) throw new Error(`No + button for ${name}`);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
   };
-  await pointAt('fresh.txt');
+  // From the upper row down: the first hint opens upwards and does not cover the second +.
+  await pointAt('notes.md');
   // Hints wait 2 s: room for a busy machine.
-  await expect(page.getByRole('tooltip', { name: 'Stage fresh.txt' })).toBeVisible({
+  await expect(page.getByRole('tooltip', { name: 'Stage notes.md' })).toBeVisible({
     timeout: 10_000,
   });
-  await pointAt('notes.md');
-  await expect(page.getByRole('tooltip', { name: 'Stage fresh.txt' })).toBeHidden();
-  await page.waitForTimeout(500);
+  await pointAt('fresh.txt');
   await expect(page.getByRole('tooltip', { name: 'Stage notes.md' })).toBeHidden();
-  await expect(page.getByRole('tooltip', { name: 'Stage notes.md' })).toBeVisible({
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('tooltip', { name: 'Stage fresh.txt' })).toBeHidden();
+  await expect(page.getByRole('tooltip', { name: 'Stage fresh.txt' })).toBeVisible({
     timeout: 10_000,
   });
   await app.close();

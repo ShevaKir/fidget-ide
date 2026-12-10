@@ -32,6 +32,9 @@ interface ChangesState {
   /** Fills the message field with one the agent wrote from the diff (D-117). */
   writeMessage(): Promise<void>;
   clearError(): void;
+  /** Collapsed lists of the window: `staged`, `pending` or `side:kind` (D-159). */
+  collapsed: Record<string, boolean>;
+  toggleCollapsed(key: string): void;
 }
 
 function messageOf(error: unknown): string {
@@ -146,6 +149,9 @@ export const useChanges = create<ChangesState>((set, get) => {
     },
 
     clearError: () => set({ error: null }),
+    collapsed: {},
+    toggleCollapsed: (key) =>
+      set((state) => ({ collapsed: { ...state.collapsed, [key]: !state.collapsed[key] } })),
   };
 });
 

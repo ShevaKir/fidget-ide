@@ -1,4 +1,4 @@
-import { Minus, Plus, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronRight, Minus, Plus, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ChangedFile, GitFileStatus } from '../../../shared/files';
 import { commands } from '../commands';
@@ -14,8 +14,36 @@ import styles from './ChangesWindow.module.css';
 type Side = 'staged' | 'pending';
 type Kind = 'conflicted' | 'new' | 'modified' | 'deleted';
 
-/** Kinds in the order they show: what needs action first (D-159). */
-const KINDS: Kind[] = ['conflicted', 'new', 'modified', 'deleted'];
+/** Kinds in the order they show: conflicts need action, then edits, new and deleted files (D-159). */
+const KINDS: Kind[] = ['conflicted', 'modified', 'new', 'deleted'];
+
+/** A list title that hides and shows the list under it. */
+function Toggle({
+  id,
+  className,
+  label,
+  count,
+}: {
+  id: string;
+  className: string | undefined;
+  label: string;
+  count: number;
+}) {
+  const open = !useChanges((state) => state.collapsed[id]);
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-expanded={open}
+      onClick={() => useChanges.getState().toggleCollapsed(id)}
+    >
+      <Chevron size={12} aria-hidden />
+      <span>{label}</span>
+      <span className={styles.count}>{count}</span>
+    </button>
+  );
+}
 
 const kindOf: Record<GitFileStatus, Kind> = {
   conflicted: 'conflicted',
@@ -89,11 +117,11 @@ function Group({
   const { t } = useTranslation();
   const label = t(side === 'staged' ? 'changes.stagedList' : 'changes.pendingList');
   const all = t(side === 'staged' ? 'changes.unstageAll' : 'changes.stageAll');
+  const collapsed = useChanges((state) => state.collapsed);
   return (
     <section className={styles.group} aria-label={label}>
       <div className={styles.groupHeader}>
-        <span className={styles.groupLabel}>{label}</span>
-        <span className={styles.groupCount}>{files.length}</span>
+        <Toggle id={side} className={styles.groupLabel} label={label} count={files.length} />
         <Tooltip content={all}>
           <IconButton
             className={styles.groupAction}
@@ -109,31 +137,37 @@ function Group({
           </IconButton>
         </Tooltip>
       </div>
-      <div className={styles.kinds} role="list" aria-label={label}>
-        {KINDS.map((kind) => {
-          const own = files.filter((file) => kindOf[file.status] === kind);
-          if (own.length === 0) return null;
-          const name = t(`changes.kind.${kind}`);
-          return (
-            <div key={kind} role="listitem">
-              <div className={styles.kindHeader} aria-hidden>
-                {name}
-                <span className={styles.kindCount}>{own.length}</span>
+      {!collapsed[side] && (
+        <div className={styles.kinds} role="list" aria-label={label}>
+          {KINDS.map((kind) => {
+            const own = files.filter((file) => kindOf[file.status] === kind);
+            if (own.length === 0) return null;
+            const name = t(`changes.kind.${kind}`);
+            return (
+              <div key={kind} role="listitem">
+                <Toggle
+                  id={`${side}:${kind}`}
+                  className={styles.kindHeader}
+                  label={name}
+                  count={own.length}
+                />
+                {!collapsed[`${side}:${kind}`] && (
+                  <div className={styles.list} role="list" aria-label={name}>
+                    {own.map((file) => (
+                      <FileRow
+                        key={file.path}
+                        file={file}
+                        side={side}
+                        selected={activeTab === `${CHANGES_TAB_PREFIX}${file.path}`}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className={styles.list} role="list" aria-label={name}>
-                {own.map((file) => (
-                  <FileRow
-                    key={file.path}
-                    file={file}
-                    side={side}
-                    selected={activeTab === `${CHANGES_TAB_PREFIX}${file.path}`}
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
