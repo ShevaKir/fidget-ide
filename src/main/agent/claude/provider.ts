@@ -62,6 +62,8 @@ const BASE_ARGS = [
   '--include-hook-events',
   // Tells when a message sent during a turn reached the agent.
   '--replay-user-messages',
+  // Claude in Chrome: `-p` leaves it off even with claudeInChromeDefaultEnabled (D-160).
+  '--chrome',
 ];
 
 /**
