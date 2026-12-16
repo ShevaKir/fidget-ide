@@ -51,6 +51,28 @@ test('shows a picture with its size and zooms it', async () => {
   await app.close();
 });
 
+test('colors files known by name, such as .env', async () => {
+  const folder = harness.folder('a');
+  writeFileSync(
+    path.join(folder, '.env'),
+    '# Local settings\nAPI_URL="https://example.com"\nDEBUG=true\n',
+  );
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  await row(page, '.env').click();
+  await expect(page.getByText('# Local settings')).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator('pre code span')
+        .evaluateAll((spans) => new Set(spans.map((span) => getComputedStyle(span).color)).size),
+    )
+    .toBeGreaterThan(1);
+  await app.close();
+});
+
 test('renders Markdown with pictures, links and diagrams', async () => {
   const folder = harness.folder('a');
   writeFileSync(path.join(folder, 'logo.svg'), picture);
