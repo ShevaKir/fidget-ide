@@ -181,6 +181,12 @@ if (process.argv.includes('--system-prompt')) {
     '```ts',
     'const answer: number = 42;',
     '```',
+    '',
+    '```md',
+    '## Notes',
+    '',
+    '- **one**',
+    '```',
   ].join('\n');
 
   // Outside the project, like the real `~/.claude/projects/<name>/memory/`.

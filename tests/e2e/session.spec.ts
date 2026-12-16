@@ -161,25 +161,25 @@ test('renders Markdown, colors code and keeps raw HTML inert', async () => {
   await app.close();
 });
 
-test('copies a whole answer as Markdown and a code block as code', async () => {
+test('copies a code block, Markdown ones as raw Markdown', async () => {
   const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'markdown' } });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
   const clipboard = () => app.evaluate(({ clipboard }) => clipboard.readText());
 
   await send(page, 'markdown');
-  const answer = stream(page).getByRole('heading', { name: 'Result' });
-  await expect(answer).toBeVisible();
+  await expect(stream(page).getByRole('heading', { name: 'Result' })).toBeVisible();
+  // Only code blocks have one, not the answer as a whole.
+  const copy = stream(page).getByRole('button', { name: 'Copy code' });
+  await expect(copy).toHaveCount(2);
 
-  await answer.hover();
-  await stream(page).getByRole('button', { name: 'Copy answer' }).click();
-  await expect(stream(page).getByRole('button', { name: 'Copied' })).toBeVisible();
-  await expect.poll(clipboard).toContain('# Result\n\nSee [the docs](https://example.com/docs)');
-  expect(await clipboard()).toContain('```ts\nconst answer: number = 42;\n```');
-
-  await stream(page).locator('pre').hover();
-  await stream(page).getByRole('button', { name: 'Copy code' }).click();
+  await stream(page).locator('pre').first().hover();
+  await copy.first().click();
   await expect.poll(clipboard).toBe('const answer: number = 42;');
-  await expect(stream(page).getByRole('button', { name: 'Copied' })).toHaveCount(2);
+  await expect(stream(page).getByRole('button', { name: 'Copied' })).toHaveCount(1);
+
+  await stream(page).locator('pre').nth(1).hover();
+  await stream(page).getByRole('button', { name: 'Copy code' }).last().click();
+  await expect.poll(clipboard).toBe('## Notes\n\n- **one**');
   await app.close();
 });
 

@@ -2,11 +2,13 @@ import MarkdownIt from 'markdown-it';
 import { memo, useEffect, useMemo, useRef, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { commands } from '../commands';
-import { COPIED_MS } from './CopyButton';
 import styles from './Markdown.module.css';
 
 // html: false escapes raw HTML, which matters because agent output is untrusted.
 const markdown = new MarkdownIt({ html: false, linkify: true });
+
+/** How long the check mark stays after a copy. */
+const COPIED_MS = 1500;
 
 /** Lucide's "copy" and "check": the block's HTML is a string, so no React icons here. */
 const icon = (body: string, name: string) =>

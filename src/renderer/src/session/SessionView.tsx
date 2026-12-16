@@ -1,13 +1,12 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Terminal } from 'lucide-react';
-import { memo, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { waitingToolIds, type TranscriptItem } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { useClaudeReadiness } from '../shell/ClaudeNotice';
 import { useSessions } from '../store/session';
 import { Button, StatusDot, TabToolbar } from '../ui';
-import { CopyButton } from './CopyButton';
 import { Markdown } from './Markdown';
 import { PermissionCard } from './PermissionCard';
 import { ActivityLine } from './ActivityLine';
@@ -21,8 +20,6 @@ import { usePermissionHotkeys } from './usePermissionHotkeys';
 /** Within this distance of the end, the stream keeps following new output. */
 const FOLLOW_THRESHOLD_PX = 48;
 const ESTIMATED_ROW_PX = 40;
-/** An answer has a row of actions under it, such as Copy. */
-const ESTIMATED_ANSWER_PX = 58;
 const STREAM_PADDING_PX = 16;
 
 /**
@@ -60,18 +57,6 @@ function InstructionsOffer({ sessionId }: { sessionId: string }) {
   );
 }
 
-/** Memoized: a long turn updates the stream many times a second. */
-const Answer = memo(function Answer({ text, streaming }: { text: string; streaming: boolean }) {
-  return (
-    <div className={styles.assistant}>
-      <Markdown text={text} streaming={streaming} />
-      {/* The answer is whole only when the turn moves on. The row keeps its height
-          meanwhile, so the end of a turn does not resize the stream under the reader. */}
-      <div className={styles.answerActions}>{!streaming && <CopyButton text={text} />}</div>
-    </div>
-  );
-});
-
 interface ItemProps {
   item: TranscriptItem;
   sessionId: string;
@@ -92,7 +77,7 @@ function Item({ item, sessionId, streaming, waiting }: ItemProps) {
         </div>
       );
     case 'assistant':
-      return <Answer text={item.text} streaming={streaming} />;
+      return <Markdown text={item.text} streaming={streaming} />;
     case 'thinking':
       return <ThinkingRow text={item.text} durationMs={item.durationMs} />;
     case 'tool':
@@ -137,8 +122,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) =>
-      items[index]?.kind === 'assistant' ? ESTIMATED_ANSWER_PX : ESTIMATED_ROW_PX,
+    estimateSize: () => ESTIMATED_ROW_PX,
     getItemKey: (index) => items[index]?.id ?? index,
     overscan: 8,
     paddingStart: STREAM_PADDING_PX,
