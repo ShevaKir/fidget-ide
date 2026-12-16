@@ -16,6 +16,14 @@ function eventsFrom(fixture: string): AgentEvent[] {
 }
 
 describe('ClaudeNormalizer on recorded sessions', () => {
+  it('follows Remote Control from ready to connected', () => {
+    const remote = eventsFrom('remote-control').filter((event) => event.type === 'remote_control');
+    expect(remote).toEqual([
+      { type: 'remote_control', remote: { status: 'connecting' } },
+      { type: 'remote_control', remote: { status: 'connected' } },
+    ]);
+  });
+
   it('streams a simple reply', () => {
     const events = eventsFrom('simple-partial');
     expect(events[0]).toMatchObject({ type: 'session_started' });

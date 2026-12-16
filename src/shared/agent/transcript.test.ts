@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentEvent } from './events';
+import type { AgentEvent, RemoteControl } from './events';
 import {
   addUserMessage,
   applyAgentEvent,
@@ -151,5 +151,45 @@ describe('mergeAgents', () => {
       { name: 'Explore', description: 'Fast search.' },
       { name: 'Plan' },
     ]);
+  });
+});
+
+describe('Remote Control', () => {
+  const remote = (value: RemoteControl): AgentEvent => ({ type: 'remote_control', remote: value });
+  const run = (...events: AgentEvent[]) => events.reduce(applyAgentEvent, emptyTranscript).remote;
+  const url = 'https://claude.ai/code/session_1';
+
+  it('keeps the link and ends connected, whichever comes first', () => {
+    expect(
+      run(
+        remote({ status: 'connecting' }),
+        remote({ status: 'connecting', url }),
+        remote({ status: 'connected' }),
+      ),
+    ).toEqual({ status: 'connected', url });
+    expect(
+      run(
+        remote({ status: 'connecting' }),
+        remote({ status: 'connected' }),
+        remote({ status: 'connecting', url }),
+      ),
+    ).toEqual({ status: 'connected', url });
+  });
+
+  it('forgets the link when it goes off or fails', () => {
+    expect(run(remote({ status: 'connecting', url }), remote({ status: 'off' }))).toEqual({
+      status: 'off',
+    });
+    expect(
+      run(
+        remote({ status: 'connecting', url }),
+        remote({ status: 'off' }),
+        remote({ status: 'connecting' }),
+      ),
+    ).toEqual({ status: 'connecting' });
+    expect(run(remote({ status: 'failed', error: 'remote_control_auth' }))).toEqual({
+      status: 'failed',
+      error: 'remote_control_auth',
+    });
   });
 });

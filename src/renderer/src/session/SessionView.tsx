@@ -12,6 +12,7 @@ import { PermissionCard } from './PermissionCard';
 import { ActivityLine } from './ActivityLine';
 import { PromptBox } from './PromptBox';
 import { QuestionCard } from './QuestionCard';
+import { RemoteControlButton } from './RemoteControlButton';
 import styles from './SessionView.module.css';
 import { ThinkingRow } from './ThinkingRow';
 import { ToolRow } from './ToolRow';
@@ -147,19 +148,23 @@ export function SessionView({ sessionId }: { sessionId: string }) {
 
   return (
     <div className={styles.session}>
-      {items.length > 0 && !inTerminal && (
+      {!inTerminal && (
         <TabToolbar label={title ?? t('session.new')}>
-          <Button
-            variant="ghost"
-            size="sm"
-            // Moving mid-turn would stop the agent, maybe before the CLI saved anything.
-            disabled={turnActive}
-            title={turnActive ? t('session.continueAfterTurn') : undefined}
-            onClick={() => commands.execute('session.continueInTerminal', { id: sessionId })}
-          >
-            <Terminal size={12} aria-hidden />
-            {t('session.continueInTerminal')}
-          </Button>
+          {/* Works on an empty session too: the first message can come from the phone. */}
+          <RemoteControlButton sessionId={sessionId} />
+          {items.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              // Moving mid-turn would stop the agent, maybe before the CLI saved anything.
+              disabled={turnActive}
+              title={turnActive ? t('session.continueAfterTurn') : undefined}
+              onClick={() => commands.execute('session.continueInTerminal', { id: sessionId })}
+            >
+              <Terminal size={12} aria-hidden />
+              {t('session.continueInTerminal')}
+            </Button>
+          )}
         </TabToolbar>
       )}
       <div ref={scrollRef} className={styles.scroll} onScroll={handleScroll}>

@@ -419,6 +419,31 @@ if (process.argv.includes('--system-prompt')) {
     if (message.type === 'control_request') {
       const { subtype } = message.request;
       const answer = queryAnswers[subtype];
+      // Remote Control as CLI 2.1.346 does it: bridge ready, the link, then connected.
+      if (subtype === 'remote_control') {
+        const respond = (fields) =>
+          emit({
+            type: 'control_response',
+            response: { request_id: message.request_id, ...fields },
+          });
+        if (!message.request.enabled) {
+          respond({ subtype: 'success' });
+        } else if (mode === 'remote-refused') {
+          respond({ subtype: 'error', error: 'Remote Control is not enabled for this account' });
+        } else {
+          emit({ type: 'system', subtype: 'bridge_state', state: 'ready' });
+          respond({
+            subtype: 'success',
+            response: {
+              session_url: 'https://claude.ai/code/session_test',
+              connect_url: 'https://claude.ai/code?environment=',
+              keeps_session_on_exit: false,
+            },
+          });
+          emit({ type: 'system', subtype: 'bridge_state', state: 'connected', bridge_epoch: 1 });
+        }
+        return;
+      }
       // Like the real CLI: a server that cannot start fails to reconnect with the same error.
       if (subtype === 'mcp_reconnect') {
         emit({

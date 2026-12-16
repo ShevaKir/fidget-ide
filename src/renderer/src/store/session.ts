@@ -78,6 +78,8 @@ interface SessionsState {
    */
   ask(id: string, text: string): boolean;
   interrupt(id: string): void;
+  /** Remote Control on or off; turning it on starts a session that has not started yet. */
+  setRemoteControl(id: string, enabled: boolean): Promise<void>;
   respond(id: string, requestId: string, response: RequestResponse): void;
   /** Remembered for the project and applied to every open session of this window. */
   setMode(id: string, mode: PermissionMode): void;
@@ -308,6 +310,28 @@ export const useSessions = create<SessionsState>((set, get) => {
       });
     },
 
+    setRemoteControl: async (id, enabled) => {
+      const session = get().sessions[id];
+      if (!session) return;
+      const { mode, model, resume } = session;
+      if (enabled) {
+        get().receive({
+          sessionId: id,
+          event: { type: 'remote_control', remote: { status: 'connecting' } },
+        });
+      }
+      try {
+        await window.fidget.setRemoteControl(id, enabled, { mode, model, resume });
+        // A process it started has resumed the conversation already.
+        if (enabled) update(id, (current) => ({ ...current, resume: false }));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        get().receive({
+          sessionId: id,
+          event: { type: 'remote_control', remote: { status: 'failed', error: message } },
+        });
+      }
+    },
     send: (id, text, images = []) => {
       const urls = images.map((image) => `data:${image.mediaType};base64,${image.data}`);
       update(id, (session) => ({

@@ -1,0 +1,7 @@
+{"dir":"in","msg":{"type":"control_request","request_id":"r0","request":{"subtype":"remote_control","enabled":true}}}
+{"dir":"out","msg":{"type":"system","subtype":"bridge_state","state":"ready","uuid":"1a18902f-2c20-4b4b-81c8-71f4583f8879","session_id":"fa9628ff-4ae8-49c1-a1be-a1f19edf7fe8","written_at":"2026-12-16T09:19:27.532Z"}}
+{"dir":"out","msg":{"type":"system","subtype":"background_tasks_changed","tasks":[],"uuid":"b5a64823-3b82-42e6-b010-51a81e33e83d","session_id":"fa9628ff-4ae8-49c1-a1be-a1f19edf7fe8","written_at":"2026-12-16T09:19:27.533Z"}}
+{"dir":"out","msg":{"type":"control_response","response":{"subtype":"success","request_id":"r0","response":{"session_url":"https://claude.ai/code/session_01LWSB6wVwMoLmWEfusgiGSu","connect_url":"https://claude.ai/code?environment=","environment_id":"","bridge_epoch":1,"bridge_session_id":"cse_01LWSB6wVwMoLmWEfusgiGSu","keeps_session_on_exit":false}}}}
+{"dir":"out","msg":{"type":"system","subtype":"bridge_state","state":"connected","bridge_epoch":1,"uuid":"22457d2a-dcb1-4efa-a049-849f9c285ce2","session_id":"fa9628ff-4ae8-49c1-a1be-a1f19edf7fe8","written_at":"2026-12-16T09:19:27.910Z"}}
+{"dir":"in","msg":{"type":"control_request","request_id":"r1","request":{"subtype":"remote_control","enabled":false}}}
+{"dir":"out","msg":{"type":"control_response","response":{"subtype":"success","request_id":"r1"}}}

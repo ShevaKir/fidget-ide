@@ -36,6 +36,7 @@ import {
   sendNowToSession,
   loadSession,
   mcpAction,
+  setRemoteControl,
   readAgentFile,
   remember,
   changePermissionRule,
@@ -519,6 +520,20 @@ export function registerIpc(): void {
         sessionIdSchema.parse(sessionId),
         z.string().parse(text),
         imagesSchema.parse(images),
+        sessionConfigSchema.parse(config),
+      );
+    },
+  );
+  handle(
+    IpcChannel.SetRemoteControl,
+    (event, sessionId: unknown, enabled: unknown, config: unknown) => {
+      const folder = requireProject(event);
+      if (!settings.getProject(folder).trusted) throw new Error('This folder is not trusted');
+      return setRemoteControl(
+        event.sender,
+        folder,
+        sessionIdSchema.parse(sessionId),
+        z.boolean().parse(enabled),
         sessionConfigSchema.parse(config),
       );
     },

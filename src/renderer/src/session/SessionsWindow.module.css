@@ -76,6 +76,11 @@
   white-space: nowrap;
 }
 
+.remote {
+  flex: none;
+  color: var(--text-faint);
+}
+
 .subtitle {
   color: var(--text-faint);
   font-size: var(--text-xs);

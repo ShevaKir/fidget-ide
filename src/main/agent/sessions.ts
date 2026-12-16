@@ -81,6 +81,11 @@ function editableKind(contents: WebContents, file: string): AgentFileKind {
 }
 /** A session whose process ended is resumed rather than created again. */
 const started = new Set<string>();
+/**
+ * Sessions the user put on Remote Control. The link ends with the process, so a new
+ * process for the same session, such as after a restart, turns it on again.
+ */
+const remoteWanted = new Set<string>();
 const costs = new SessionCosts();
 
 /** A resumed session reports its old total too; that was spent on another day or already counted. */
@@ -131,10 +136,16 @@ async function startSession(
     },
     // After a restart the old process ends late; it must not drop the new one.
     onExit: () => {
-      if (running.get(sessionId)?.handle === handle) running.delete(sessionId);
+      if (running.get(sessionId)?.handle !== handle) return;
+      running.delete(sessionId);
+      if (remoteWanted.has(sessionId) && !contents.isDestroyed()) {
+        const event: AgentEvent = { type: 'remote_control', remote: { status: 'off' } };
+        contents.send(IpcChannel.AgentEvent, { sessionId, event });
+      }
     },
   });
   started.add(sessionId);
+  if (remoteWanted.has(sessionId)) void handle.setRemoteControl(true);
   running.set(sessionId, {
     owner: contents,
     handle,
@@ -347,6 +358,36 @@ export async function deleteMemoryFile(contents: WebContents, file: string): Pro
   refreshInspectorsOf(contents);
 }
 
+/**
+ * Turns Remote Control on or off. A session that has not started yet starts its process
+ * now, so it can be driven from the phone before the first message here.
+ */
+export async function setRemoteControl(
+  contents: WebContents,
+  cwd: string,
+  sessionId: string,
+  enabled: boolean,
+  config: SessionConfig,
+): Promise<void> {
+  if (!enabled) {
+    remoteWanted.delete(sessionId);
+    await owned(contents, sessionId)?.setRemoteControl(false);
+    return;
+  }
+  if (running.has(sessionId) && !owned(contents, sessionId)) {
+    throw new Error('This session belongs to another window');
+  }
+  if (!running.has(sessionId) && (await isExternal(cwd, sessionId))) {
+    throw new Error('This session is running outside Fidget IDE');
+  }
+  await starting.get(sessionId)?.catch(() => undefined);
+  remoteWanted.add(sessionId);
+  const handle = owned(contents, sessionId);
+  // A new process turns it on by itself, see startSession.
+  if (handle) await handle.setRemoteControl(true);
+  else await launch(contents, cwd, sessionId, config);
+}
+
 export function mcpAction(
   contents: WebContents,
   sessionId: string,
@@ -369,6 +410,7 @@ export function remember(contents: WebContents, sessionId: string, text: string)
 }
 
 export function closeSession(contents: WebContents, sessionId: string): void {
+  remoteWanted.delete(sessionId);
   const handle = owned(contents, sessionId);
   handle?.stop();
   running.delete(sessionId);

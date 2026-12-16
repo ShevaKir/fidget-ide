@@ -1,6 +1,16 @@
 import type { AutocompactInfo } from './autocompact';
 
 /** Provider-neutral session events. The UI never sees CLI-specific messages. */
+/**
+ * `connecting` until the CLI's bridge reports `connected`; `url` opens the session on
+ * claude.ai. `failed` carries the CLI's reason.
+ */
+export interface RemoteControl {
+  status: 'off' | 'connecting' | 'connected' | 'failed';
+  url?: string;
+  error?: string;
+}
+
 export type AgentEvent =
   | {
       type: 'session_started';
@@ -40,6 +50,8 @@ export type AgentEvent =
   | { type: 'hooks_changed'; hooks: HookConfig[] }
   /** Subagent types the agent can start, such as `Explore` or a project's own. */
   | { type: 'agents_changed'; agents: AgentInfo[] }
+  /** Remote Control: the session can be driven from claude.ai or the phone app. */
+  | { type: 'remote_control'; remote: RemoteControl }
   | { type: 'hook_run'; run: HookRun }
   | { type: 'agent_settings'; sandbox: boolean | null; errors: SettingsProblem[] }
   /** Subscription limits belong to the agent, not to the session; main keeps them. */

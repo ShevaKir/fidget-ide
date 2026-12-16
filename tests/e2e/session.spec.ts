@@ -161,6 +161,78 @@ test('renders Markdown, colors code and keeps raw HTML inert', async () => {
   await app.close();
 });
 
+test.describe('Remote Control', () => {
+  const remoteRequests = (harness: Harness) =>
+    controls(harness).filter((request) => request['subtype'] === 'remote_control');
+  const toggle = (page: Page) => page.getByRole('button', { name: 'Remote Control', exact: true });
+
+  test('turns on before the first message, links to claude.ai and turns off', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+    // An empty session has it too: the first message may come from the phone.
+    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+    await toggle(page).click();
+    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Open on claude.ai' })).toBeVisible();
+    expect(remoteRequests(harness)).toEqual([{ subtype: 'remote_control', enabled: true }]);
+    // The Sessions window marks it.
+    await expect(
+      page.getByRole('region', { name: 'Sessions' }).getByRole('img', { name: 'Remote Control' }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Copy the session link' }).click();
+    await expect
+      .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()))
+      .toBe('https://claude.ai/code/session_test');
+
+    await toggle(page).click();
+    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: 'Open on claude.ai' })).toBeHidden();
+    await expect
+      .poll(() => remoteRequests(harness).at(-1))
+      .toEqual({
+        subtype: 'remote_control',
+        enabled: false,
+      });
+    await app.close();
+  });
+
+  test('typed /remote-control turns it on instead of going to the agent', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+    await send(page, '/remote-control');
+    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('textbox', { name: 'Message to agent' })).toHaveValue('');
+    await expect(stream(page).getByText('/remote-control')).toHaveCount(0);
+    expect(
+      claudeLog(harness).some(
+        (entry) => (entry['message'] as { type?: string } | undefined)?.type === 'user',
+      ),
+    ).toBe(false);
+    await app.close();
+  });
+
+  test('says why it could not start', async () => {
+    const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'remote-refused' } });
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+    await toggle(page).click();
+    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+    // A hint opens only after the pointer left the button it clicked; a real pointer sends
+    // many moves on the way, and hints wait 2 s.
+    const box = await toggle(page).boundingBox();
+    if (!box) throw new Error('No Remote Control button');
+    await page.mouse.move(box.x - 200, box.y + 200, { steps: 4 });
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+    await expect(
+      page.getByRole('tooltip').getByText(/Remote Control is not enabled for this account/),
+    ).toBeVisible({ timeout: 10_000 });
+    await app.close();
+  });
+});
+
 test('a right click on a link opens it in a chosen browser or copies it', async () => {
   const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'markdown' } });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));

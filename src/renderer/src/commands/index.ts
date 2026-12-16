@@ -99,6 +99,14 @@ commands.register({
       if (!session.turnActive) commands.execute('session.clear', { id });
       return;
     }
+    // The CLI refuses it in `-p`; the toolbar's switch does it through a control request.
+    if (/^\/(remote-control|rc)(\s|$)/.test(session.draft.trim())) {
+      sessions.setDraft(id, '');
+      if (session.remote.status !== 'connected' && session.remote.status !== 'connecting') {
+        commands.execute('session.remoteControl', { id, enabled: true });
+      }
+      return;
+    }
     sessions.submit(id);
   },
 });
@@ -541,6 +549,13 @@ commands.register({
   id: 'git.openCommit',
   params: z.object({ hash: z.string().regex(COMMIT_HASH) }),
   run: ({ hash }) => layout().openPreview({ id: `${COMMIT_TAB_PREFIX}${hash}`, kind: 'commit' }),
+});
+
+/** Remote Control: the session can be driven from claude.ai or the phone app (D-165). */
+commands.register({
+  id: 'session.remoteControl',
+  params: z.object({ id: z.string(), enabled: z.boolean() }),
+  run: ({ id, enabled }) => useSessions.getState().setRemoteControl(id, enabled),
 });
 
 commands.register({

@@ -116,6 +116,7 @@ export const IpcChannel = {
   EnvironmentChanged: 'env:changed',
   GetAgentCapabilities: 'agent:get-capabilities',
   SendToAgent: 'agent:send',
+  SetRemoteControl: 'agent:remote-control',
   InterruptAgent: 'agent:interrupt',
   SendNowToAgent: 'agent:send-now',
   ListSessions: 'agent:list-sessions',
@@ -406,6 +407,8 @@ export interface FidgetApi {
   deleteMemory(path: string): Promise<void>;
   /** Reconnect, or disable and enable for the project through the CLI (`/mcp` does the same). */
   mcpAction(sessionId: string, server: string, action: McpAction): Promise<void>;
+  /** Starts the session if needed: Remote Control works before the first message. */
+  setRemoteControl(sessionId: string, enabled: boolean, config: SessionConfig): Promise<void>;
   /** Shows the file in Finder, Explorer or the file manager. */
   revealAgentFile(path: string): Promise<void>;
   remember(sessionId: string, text: string): Promise<void>;

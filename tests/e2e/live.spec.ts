@@ -713,3 +713,29 @@ test('a variable set in the settings reaches the real session', async () => {
   forgetLiveProject(folder);
   harness.cleanup();
 });
+
+test('the real CLI turns Remote Control on with a claude.ai link and off again', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  const toggle = page.getByRole('button', { name: 'Remote Control', exact: true });
+
+  // No message: the control request alone starts the session and links it.
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Copy the session link' }).click({ timeout: 30_000 });
+  await expect
+    .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()))
+    .toMatch(/^https:\/\/claude\.ai\/code\/session_\w+$/);
+  // The bridge reports the connection: the Sessions window marks the session.
+  await expect(
+    page.getByRole('region', { name: 'Sessions' }).getByRole('img', { name: 'Remote Control' }),
+  ).toBeVisible({ timeout: 30_000 });
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});

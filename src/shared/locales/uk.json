@@ -21,6 +21,15 @@
     "terminalIdle": "Відкрито в терміналі"
   },
   "session": {
+    "remote": {
+      "label": "Remote Control",
+      "off": "Продовжити цю сесію з claude.ai або застосунку Claude на телефоні. Вимикається, коли сесію закрито.",
+      "connecting": "Підключення до claude.ai… Клацніть, щоб вимкнути Remote Control.",
+      "connected": "Ця сесія відкрита на claude.ai і в застосунку Claude. Клацніть, щоб вимкнути Remote Control.",
+      "failed": "Remote Control не запустився: {error}. Клацніть, щоб спробувати ще раз.",
+      "open": "Відкрити на claude.ai",
+      "copy": "Копіювати посилання на сесію"
+    },
     "link": {
       "open": "Відкрити посилання",
       "openIn": "Відкрити в {name}",

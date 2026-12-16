@@ -114,6 +114,13 @@ const permissionDenied = z.object({
   decision_reason_type: z.string().optional(),
 });
 
+/** Remote Control's link to claude.ai: `ready`, then `connected`. */
+const bridgeState = z.object({
+  type: z.literal('system'),
+  subtype: z.literal('bridge_state'),
+  state: z.string(),
+});
+
 const hookStarted = z.object({
   type: z.literal('system'),
   subtype: z.literal('hook_started'),
@@ -472,6 +479,13 @@ export class ClaudeNormalizer {
     }
 
     if (compactBoundary.safeParse(message).success) return [{ type: 'context_compacted' }];
+
+    const bridge = bridgeState.safeParse(message);
+    if (bridge.success) {
+      // Only `ready` and `connected` were seen; anything else is still on its way.
+      const status = bridge.data.state === 'connected' ? 'connected' : 'connecting';
+      return [{ type: 'remote_control', remote: { status } }];
+    }
 
     const status = statusMessage.safeParse(message);
     if (status.success) {

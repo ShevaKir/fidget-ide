@@ -1,4 +1,4 @@
-import { Pencil, Trash2, X } from 'lucide-react';
+import { Pencil, Smartphone, Trash2, X } from 'lucide-react';
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ExternalSession, SessionSummary } from '../../../shared/ipc';
@@ -81,6 +81,15 @@ function SessionRow({ session, onClose }: SessionRowProps) {
             session.status !== 'idle' && <StatusDot status={session.status} />
           )}
           <span className={styles.name}>{title}</span>
+          {/* Can be driven from claude.ai or the phone (D-165). */}
+          {session.remote.status === 'connected' && (
+            <Smartphone
+              size={12}
+              className={styles.remote}
+              role="img"
+              aria-label={t('session.remote.label')}
+            />
+          )}
         </span>
         <span className={styles.subtitle} data-status={external ? undefined : session.status}>
           {t(external ? terminalLabel(external) : `status.${statusLabel(session)}`)}

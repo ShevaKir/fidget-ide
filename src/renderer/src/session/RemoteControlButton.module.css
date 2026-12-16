@@ -1,0 +1,14 @@
+.group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.on {
+  color: var(--text-primary);
+}
+
+.icon {
+  width: 26px;
+  height: 26px;
+}

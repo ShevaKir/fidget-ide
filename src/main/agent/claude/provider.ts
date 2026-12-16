@@ -138,6 +138,9 @@ export function toPermissionResult(
 }
 
 const STDERR_TAIL_LINES = 5;
+
+/** The answer to `remote_control` with `enabled: true` (research, CLI 2.1.346). */
+const remoteControlAnswer = z.object({ session_url: z.string().url() });
 const INTERRUPT_TIMEOUT_MS = 5000;
 const QUERY_TIMEOUT_MS = 5000;
 const INSPECTOR_REFRESH_MS = 1000;
@@ -471,6 +474,26 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
       void refreshModelSource();
     },
     remember: (text) => changeMemory((folder) => addMemory(folder, text)),
+    async setRemoteControl(enabled) {
+      if (!enabled) {
+        await query('remote_control', { enabled: false }).catch((error: unknown) =>
+          log.warn('Remote Control off failed:', error),
+        );
+        onEvent({ type: 'remote_control', remote: { status: 'off' } });
+        return;
+      }
+      onEvent({ type: 'remote_control', remote: { status: 'connecting' } });
+      try {
+        const answer = remoteControlAnswer.parse(await query('remote_control', { enabled: true }));
+        onEvent({
+          type: 'remote_control',
+          remote: { status: 'connecting', url: answer.session_url },
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        onEvent({ type: 'remote_control', remote: { status: 'failed', error: message } });
+      }
+    },
     async mcpAction(server, action) {
       try {
         if (action === 'reconnect') await query('mcp_reconnect', { serverName: server });

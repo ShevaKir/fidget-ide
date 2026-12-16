@@ -1,6 +1,7 @@
 import type {
   AgentEvent,
   AgentInfo,
+  RemoteControl,
   AgentTask,
   ContextUsage,
   HookConfig,
@@ -89,6 +90,7 @@ export interface Transcript {
   hookRuns: HookRun[];
   sandbox: boolean | null;
   settingsErrors: SettingsProblem[];
+  remote: RemoteControl;
 }
 
 export const emptyTranscript: Transcript = {
@@ -115,7 +117,24 @@ export const emptyTranscript: Transcript = {
   hookRuns: [],
   sandbox: null,
   settingsErrors: [],
+  remote: { status: 'off' },
 };
+
+/**
+ * The link comes in the answer, the connection in a separate event, in either order: a
+ * late "connecting" with the link keeps "connected". Off and failed forget the link.
+ */
+function mergeRemote(previous: RemoteControl, next: RemoteControl): RemoteControl {
+  if (next.status === 'off' || next.status === 'failed') return next;
+  const status =
+    next.status === 'connecting' && previous.status === 'connected' && next.url
+      ? 'connected'
+      : next.status;
+  const url =
+    next.url ??
+    (previous.status === 'off' || previous.status === 'failed' ? undefined : previous.url);
+  return url ? { status, url } : { status };
+}
 
 /** A subagent's calls live inside the call that started it; an unknown parent drops them. */
 function updateParent(
@@ -429,6 +448,9 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
 
     case 'agents_changed':
       return { ...state, agents: mergeAgents(state.agents, event.agents) };
+
+    case 'remote_control':
+      return { ...state, remote: mergeRemote(state.remote, event.remote) };
 
     case 'hook_run':
       return {

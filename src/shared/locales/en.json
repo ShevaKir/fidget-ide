@@ -21,6 +21,15 @@
     "terminalIdle": "Open in terminal"
   },
   "session": {
+    "remote": {
+      "label": "Remote Control",
+      "off": "Continue this session from claude.ai or the Claude app on your phone. Turns off when you close the session.",
+      "connecting": "Connecting to claude.ai… Click to turn Remote Control off.",
+      "connected": "This session is open on claude.ai and in the Claude app. Click to turn Remote Control off.",
+      "failed": "Remote Control could not start: {error}. Click to try again.",
+      "open": "Open on claude.ai",
+      "copy": "Copy the session link"
+    },
     "link": {
       "open": "Open link",
       "openIn": "Open in {name}",
