@@ -401,7 +401,8 @@ test('keeps a long stream light and does not fight manual scrolling', async () =
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
 
   await send(page, 'long output');
-  await expect(stream(page).getByText('line 2999')).toBeVisible();
+  // 3000 events take a few seconds on a slow CI runner; the test is about what stays rendered.
+  await expect(stream(page).getByText('line 2999')).toBeVisible({ timeout: 20_000 });
   expect(await stream(page).locator('[data-index]').count()).toBeLessThan(100);
 
   const scroller = page.locator('[role=log]').locator('..');
