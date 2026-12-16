@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TESTED_CLAUDE_VERSION } from '../../../shared/claude-update';
 import { runKey } from '../../../shared/environment';
-import { useAppSettings } from '../store/appSettings';
 import { useClaude } from '../store/claude';
 import { isActive, useToolRuns } from '../store/toolRuns';
 import { Button, Dialog } from '../ui';
@@ -23,15 +22,7 @@ export function ClaudeDetails() {
   const [confirming, setConfirming] = useState(false);
   /** The version before an update started, to tell whether it changed. */
   const [updatingFrom, setUpdatingFrom] = useState<string | null>(null);
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const focus = useAppSettings((state) => state.focusSection);
   const run = useToolRuns((state) => state.runs[runKey('claude', 'update')]);
-
-  useEffect(() => {
-    if (focus !== 'claude') return;
-    sectionRef.current?.scrollIntoView({ block: 'start' });
-    useAppSettings.setState({ focusSection: null });
-  }, [focus]);
 
   if (install === null) return null;
 
@@ -49,7 +40,7 @@ export function ClaudeDetails() {
   }
 
   return (
-    <div ref={sectionRef} className={styles.details}>
+    <div className={styles.details}>
       <ul className={styles.rows}>
         {update?.method && (
           <li className={styles.row}>

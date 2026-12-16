@@ -218,7 +218,12 @@ test('a shown unchanged region folds back from either side of the diff', async (
   await openChanges(page);
 
   await fileRow(page, 'long.txt').dblclick();
+  // Both sides need room: in a narrow center, as on a CI runner's small screen, the diff turns
+  // into one column. Hiding the side windows gives it the room.
+  await openChanges(page);
+  await page.getByRole('button', { name: 'Agent overview', exact: true }).click();
   const frame = page.frameLocator('iframe[title="Changes in long.txt"]');
+  await expect(frame.locator('.original-in-monaco-diff-editor')).toBeVisible();
   await frame.locator('.diff-hidden-lines a').first().click();
   await expect(frame.locator('.original-in-monaco-diff-editor .fold-unchanged')).toBeVisible();
   await expect(frame.locator('.modified-in-monaco-diff-editor .fold-unchanged')).toBeVisible();

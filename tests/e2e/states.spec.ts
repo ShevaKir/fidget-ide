@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +16,13 @@ const fakeClaude = fileURLToPath(new URL('./support/fake-claude.mjs', import.met
 const statusBar = (page: Page) => page.getByRole('contentinfo');
 const environmentRow = (page: Page) => page.getByRole('listitem', { name: 'Claude Code' });
 
+/** A window as low as a CI runner's screen, where the environment row starts out of sight. */
+async function lowWindow(app: ElectronApplication) {
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const window of BrowserWindow.getAllWindows()) window.setSize(1024, 600);
+  });
+}
+
 /** Messages the session sent to the fake CLI. */
 function sentTexts(): string[] {
   return claudeLog(harness)
@@ -30,6 +37,7 @@ test('no Claude Code: the window says so, points to the install and checks again
   const claudePath = path.join(harness.root, 'later', 'claude');
   const app = await launch(harness, { claudePath });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
+  await lowWindow(app);
 
   const notice = page.getByRole('alert', { name: 'Claude Code is not installed' });
   await expect(notice).toBeVisible();
@@ -48,6 +56,7 @@ test('no Claude Code: the window says so, points to the install and checks again
 test('signed out: the window points to the sign-in in the environment section', async () => {
   const app = await launch(harness, { env: { FAKE_CLAUDE_LOGGED_IN: 'no' } });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
+  await lowWindow(app);
 
   const notice = page.getByRole('alert', { name: 'Claude Code is not signed in' });
   await expect(notice).toBeVisible();

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   runKey,
@@ -8,6 +8,7 @@ import {
   type ToolGroup,
   type ToolStatus,
 } from '../../../shared/environment';
+import { useAppSettings } from '../store/appSettings';
 import { useEnvironment } from '../store/environment';
 import { isActive, useToolRuns } from '../store/toolRuns';
 import { Button, Dialog, Input, Loading, SectionLabel } from '../ui';
@@ -122,15 +123,25 @@ function ToolRow({
   const install = useToolRuns((state) => state.runs[runKey(tool.id, 'install')]);
   const signIn = useToolRuns((state) => state.runs[runKey(tool.id, 'signIn')]);
   const busy = isActive(install) || isActive(signIn);
+  const rowRef = useRef<HTMLLIElement>(null);
+  const focus = useAppSettings((state) => state.focusSection);
   const needsIdentity =
     tool.id === 'git' && identity !== null && (!identity.name || !identity.email);
+
+  // The status bar and the notices lead here; the row is there even when Claude Code is missing
+  // or signed out, unlike its details below.
+  useEffect(() => {
+    if (focus !== 'claude' || tool.id !== 'claude') return;
+    rowRef.current?.scrollIntoView({ block: 'start' });
+    useAppSettings.setState({ focusSection: null });
+  }, [focus, tool.id]);
 
   let status: string;
   if (!tool.found) status = t('settings.env.missing');
   else status = tool.version ?? t('settings.env.found');
 
   return (
-    <li className={styles.tool} aria-label={name}>
+    <li ref={rowRef} className={styles.tool} aria-label={name}>
       <div className={styles.toolRow}>
         <span className={styles.toolName}>{name}</span>
         <span className={styles.toolFacts}>

@@ -192,7 +192,8 @@
 
 .toolName {
   display: flex;
-  flex: 0 0 200px;
+  flex: 0 1 200px;
+  min-width: 0;
   align-items: center;
   gap: 4px;
   color: var(--text-secondary);
