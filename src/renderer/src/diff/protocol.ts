@@ -10,6 +10,8 @@ export type DiffRequest =
       language: string | null;
       sideBySide: boolean;
     }
-  | { type: 'layout'; sideBySide: boolean };
+  | { type: 'layout'; sideBySide: boolean }
+  /** Opens Monaco's find widget in the current version. */
+  | { type: 'find' };
 
 export type DiffReply = { type: 'ready' } | { type: 'shown'; changes: number };

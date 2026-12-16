@@ -1,5 +1,5 @@
 import { ExternalLink, FolderOpen } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DiffHunk, FileContent, LineChange } from '../../../shared/files';
 import { commands } from '../commands';
@@ -7,6 +7,7 @@ import { useTree } from '../store/tree';
 import { Button, IconButton, Loading, Segmented, TabToolbar, Tooltip } from '../ui';
 import { Code } from './CodeView';
 import { DiffView } from './DiffView';
+import { FindBar } from './FindBar';
 import { ImagePreview } from './ImagePreview';
 import { MarkdownPreview } from './MarkdownPreview';
 import { formatJson, hasDiff, hasSource, hasSourceSwitch, previewKind } from './preview';
@@ -73,6 +74,10 @@ export function FileView({ path }: { path: string }) {
   const [version, setVersion] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
   const needsText = kind !== 'image' || hasSource(path);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // Find in the file (Cmd/Ctrl+F): a count of requests since the view opened, 0 for closed.
+  const [finding, setFinding] = useState(0);
+  const [diffFind, setDiffFind] = useState(0);
 
   const load = useCallback(() => {
     if (needsText) {
@@ -108,6 +113,7 @@ export function FileView({ path }: { path: string }) {
   }, [path, load]);
 
   const slash = path.lastIndexOf('/');
+
   const size = (bytes: number) =>
     new Intl.NumberFormat(i18n.language, {
       style: 'unit',
@@ -124,6 +130,17 @@ export function FileView({ path }: { path: string }) {
     return () =>
       useTree.setState((state) => ({ diffShown: { ...state.diffShown, [path]: false } }));
   }, [path, shownMode]);
+  // Monaco has its own find in the diff; elsewhere the bar searches the view's text.
+  const inDiff = shownMode === 'diff';
+  useEffect(
+    () =>
+      useTree.subscribe((state, previous) => {
+        if (state.findRequest === previous.findRequest) return;
+        if (inDiff) setDiffFind((value) => value + 1);
+        else setFinding((value) => value + 1);
+      }),
+    [inDiff],
+  );
   const text = content?.kind === 'text' ? content.text : null;
   const modes: { value: Mode; label: string }[] = [
     {
@@ -139,7 +156,14 @@ export function FileView({ path }: { path: string }) {
   function body() {
     if (chosen === null && needsText) return <Loading />;
     if (shownMode === 'diff') {
-      return <DiffView path={path} version={version} sideBySide={diffLayout === 'sideBySide'} />;
+      return (
+        <DiffView
+          path={path}
+          version={version}
+          sideBySide={diffLayout === 'sideBySide'}
+          findRequest={diffFind}
+        />
+      );
     }
     if (preview && kind === 'image') {
       return <ImagePreview path={path} version={version} onInfo={setInfo} />;
@@ -212,8 +236,13 @@ export function FileView({ path }: { path: string }) {
           )}
         </TabToolbar>
       )}
-      <div className={styles.body}>
-        <Suspense fallback={<Loading />}>{body()}</Suspense>
+      <div className={styles.stage}>
+        {finding > 0 && !inDiff && (
+          <FindBar root={bodyRef} focusRequest={finding} onClose={() => setFinding(0)} />
+        )}
+        <div ref={bodyRef} className={styles.body}>
+          <Suspense fallback={<Loading />}>{body()}</Suspense>
+        </div>
       </div>
       <div className={styles.footer}>
         <span className={styles.path} title={path}>

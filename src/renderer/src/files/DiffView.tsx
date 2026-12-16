@@ -18,6 +18,7 @@ export function DiffView({
   sideBySide,
   load,
   same,
+  findRequest = 0,
 }: {
   path: string;
   version: number;
@@ -25,6 +26,8 @@ export function DiffView({
   load?: () => Promise<FileVersions | null>;
   /** Says what "no difference" means for these versions. */
   same?: string;
+  /** Grows with every find request: Monaco opens its own find widget. */
+  findRequest?: number;
 }) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -78,6 +81,14 @@ export function DiffView({
     const request: DiffRequest = { type: 'layout', sideBySide };
     frameRef.current?.contentWindow?.postMessage(request, '*');
   }, [sideBySide]);
+
+  useEffect(() => {
+    if (findRequest === 0) return;
+    // Focus has to be in the frame before Monaco can take it.
+    frameRef.current?.focus();
+    const request: DiffRequest = { type: 'find' };
+    frameRef.current?.contentWindow?.postMessage(request, '*');
+  }, [findRequest]);
 
   return (
     <div className={styles.framed}>

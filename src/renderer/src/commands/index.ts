@@ -442,6 +442,12 @@ commands.register({
 });
 
 commands.register({
+  id: 'projectFile.find',
+  params: z.undefined(),
+  run: () => useTree.setState((state) => ({ findRequest: state.findRequest + 1 })),
+});
+
+commands.register({
   id: 'changes.open',
   params: projectPath,
   run: ({ path }) => layout().openPreview({ id: `${CHANGES_TAB_PREFIX}${path}`, kind: 'changes' }),

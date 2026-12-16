@@ -17,6 +17,23 @@ import { allToolWindows } from './toolWindows';
 
 const EXTERNAL_POLL_MS = 3000;
 
+/**
+ * Cmd/Ctrl+F while a file view is the open tab. A field outside the view, such as the
+ * commit message, keeps the key; the view's own find field takes it again.
+ */
+function isFind(event: KeyboardEvent): boolean {
+  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return false;
+  if (event.key.toLowerCase() !== 'f') return false;
+  const { tabs, activeTabId } = useLayout.getState();
+  if (tabs.find((tab) => tab.id === activeTabId)?.kind !== 'view') return false;
+  const target = event.target;
+  return !(
+    target instanceof HTMLElement &&
+    target.matches('input, textarea, [contenteditable="true"]') &&
+    !target.closest('[role="search"]')
+  );
+}
+
 export function ProjectWindow({ project }: { project: ProjectInfo }) {
   const [trusted, setTrusted] = useState(project.trusted);
 
@@ -52,6 +69,9 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
       if (event.ctrlKey && event.key === 'Tab') {
         event.preventDefault();
         commands.execute('session.focusNextWaiting');
+      } else if (isFind(event)) {
+        event.preventDefault();
+        commands.execute('projectFile.find');
       }
     }
     window.addEventListener('keydown', handleKeyDown);

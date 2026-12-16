@@ -28,6 +28,8 @@ interface TreeState {
   diffRequest: string | null;
   /** File views that show their diff now; their tab shows it too. */
   diffShown: Record<string, boolean>;
+  /** Grows with every find request; the open file view takes it (Cmd/Ctrl+F). */
+  findRequest: number;
   loadFolder(path: string): Promise<void>;
   toggle(path: string): void;
   /**
@@ -89,6 +91,7 @@ export const useTree = create<TreeState>((set, get) => {
     error: null,
     diffRequest: null,
     diffShown: {},
+    findRequest: 0,
 
     loadFolder: async (path) => {
       try {

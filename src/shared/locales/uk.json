@@ -662,6 +662,17 @@
       "wasBefore": "Було в останньому коміті:",
       "staged": "Ця правка вже в індексі git, відкотити її звідси не можна."
     },
+    "find": {
+      "label": "Пошук у файлі",
+      "placeholder": "Знайти",
+      "count": "{current} з {total}",
+      "countMore": "{current} з {total}+",
+      "none": "Немає збігів",
+      "matchCase": "Враховувати регістр",
+      "previous": "Попередній збіг (Shift+Enter)",
+      "next": "Наступний збіг (Enter)",
+      "close": "Закрити (Escape)"
+    },
     "preview": {
       "mode": "Показати",
       "source": "Код",

@@ -127,6 +127,10 @@ window.addEventListener('message', (event: MessageEvent<DiffRequest>) => {
   if (message?.type === 'show') void show(message);
   else if (message?.type === 'layout') {
     editor.updateOptions({ renderSideBySide: message.sideBySide });
+  } else if (message?.type === 'find') {
+    const modified = editor.getModifiedEditor();
+    modified.focus();
+    void modified.getAction('actions.find')?.run();
   }
 });
 

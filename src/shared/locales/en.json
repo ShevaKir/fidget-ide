@@ -662,6 +662,17 @@
       "wasBefore": "In the last commit:",
       "staged": "This edit is already in the git index and cannot be reverted from here."
     },
+    "find": {
+      "label": "Find in file",
+      "placeholder": "Find",
+      "count": "{current} of {total}",
+      "countMore": "{current} of {total}+",
+      "none": "No results",
+      "matchCase": "Match case",
+      "previous": "Previous match (Shift+Enter)",
+      "next": "Next match (Enter)",
+      "close": "Close (Escape)"
+    },
     "preview": {
       "mode": "Show",
       "source": "Source",
