@@ -21,6 +21,9 @@
     "terminalIdle": "Відкрито в терміналі"
   },
   "session": {
+    "copyAnswer": "Копіювати відповідь",
+    "copyCode": "Копіювати код",
+    "copied": "Скопійовано",
     "count": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}",
     "stream": "Потік сесії",
     "empty": "Запитай агента про цей проєкт.",

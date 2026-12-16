@@ -100,6 +100,7 @@ const api: FidgetApi = {
     ipcRenderer.invoke(IpcChannel.GetCommitFileVersions, hash, path, oldPath),
   explainCommit: (hash, language) => ipcRenderer.invoke(IpcChannel.ExplainCommit, hash, language),
   copyCommitHash: (hash) => ipcRenderer.invoke(IpcChannel.CopyCommitHash, hash),
+  copyText: (text) => ipcRenderer.invoke(IpcChannel.CopyText, text),
   explainCode: (path, hunk, language) =>
     ipcRenderer.invoke(IpcChannel.ExplainCode, path, hunk, language),
   getLanguageStats: () => ipcRenderer.invoke(IpcChannel.GetLanguageStats),

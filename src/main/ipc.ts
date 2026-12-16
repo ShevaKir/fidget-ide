@@ -218,6 +218,8 @@ function trustedProject(event: IpcMainInvokeEvent): string {
 }
 
 const commitHash = z.string().regex(COMMIT_HASH);
+/** A long answer fits; a renderer cannot fill the clipboard with gigabytes. */
+const copiedText = z.string().max(10_000_000);
 const gitIdentitySchema = z.object({
   name: z.string().trim().min(1).max(200),
   email: z
@@ -470,6 +472,9 @@ export function registerIpc(): void {
   );
   handle(IpcChannel.CopyCommitHash, (_event, hash: unknown) => {
     clipboard.writeText(commitHash.parse(hash));
+  });
+  handle(IpcChannel.CopyText, (_event, text: unknown) => {
+    clipboard.writeText(copiedText.parse(text));
   });
   handle(IpcChannel.ExplainCommit, (event, hash: unknown, language: unknown) =>
     explainCommit(trustedProject(event), commitHash.parse(hash), z.enum(languages).parse(language)),

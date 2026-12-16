@@ -81,6 +81,7 @@ export const IpcChannel = {
   ExplainCommit: 'git:explain-commit',
   ExplainCode: 'changes:explain',
   CopyCommitHash: 'git:copy-hash',
+  CopyText: 'clipboard:copy-text',
   GetLanguageStats: 'files:language-stats',
   OpenTerminal: 'terminal:open',
   WriteTerminal: 'terminal:write',
@@ -347,6 +348,8 @@ export interface FidgetApi {
   /** "What does this code do?" on a hunk: a one-shot answer in Markdown (D-142). */
   explainCode(path: string, hunk: string, language: Language): Promise<string>;
   copyCommitHash(hash: string): Promise<void>;
+  /** Agent output to the clipboard: a whole answer or one code block. */
+  copyText(text: string): Promise<void>;
   /** Bytes per language for the status bar; counted in the background (0.2.8). */
   getLanguageStats(): Promise<LanguageStats>;
   /**

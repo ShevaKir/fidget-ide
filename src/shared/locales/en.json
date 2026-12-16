@@ -21,6 +21,9 @@
     "terminalIdle": "Open in terminal"
   },
   "session": {
+    "copyAnswer": "Copy answer",
+    "copyCode": "Copy code",
+    "copied": "Copied",
     "count": "{count, plural, one {# session} other {# sessions}}",
     "stream": "Session stream",
     "empty": "Ask the agent about this project.",

@@ -42,6 +42,54 @@
   font-size: var(--text-sm);
 }
 
+/* A code block with its copy button in the top right corner. */
+.codeBlock {
+  position: relative;
+  margin: 0 0 10px;
+}
+
+.markdown .codeBlock pre {
+  margin: 0;
+}
+
+.copyCode {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+  color: var(--text-faint);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.codeBlock:hover .copyCode,
+.copyCode:focus-visible,
+.copyCode[data-copied] {
+  opacity: 1;
+}
+
+.copyCode:hover {
+  color: var(--text-primary);
+}
+
+.checkIcon,
+.copyCode[data-copied] .copyIcon {
+  display: none;
+}
+
+.copyCode[data-copied] .checkIcon {
+  display: block;
+  color: var(--status-running);
+}
+
 .markdown pre {
   margin: 0 0 10px;
   padding: 10px 12px;

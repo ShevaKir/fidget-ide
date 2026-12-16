@@ -544,6 +544,12 @@ commands.register({
 });
 
 commands.register({
+  id: 'text.copy',
+  params: z.object({ text: z.string() }),
+  run: ({ text }) => window.fidget.copyText(text),
+});
+
+commands.register({
   id: 'git.copyHash',
   params: z.object({ hash: z.string().regex(COMMIT_HASH) }),
   run: ({ hash }) => void window.fidget.copyCommitHash(hash),

@@ -24,6 +24,19 @@
   padding: 8px 24px;
 }
 
+/* Below an answer, shown while the pointer is over it, so the stream stays quiet. */
+.answerActions {
+  display: flex;
+  height: 24px;
+  margin: 2px 0 -8px -6px;
+  opacity: 0;
+}
+
+.assistant:hover .answerActions,
+.answerActions:focus-within {
+  opacity: 1;
+}
+
 .row[data-kind='tool'],
 .row[data-kind='thinking'] {
   padding-block: 0;
