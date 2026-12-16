@@ -21,6 +21,11 @@
     "terminalIdle": "Відкрито в терміналі"
   },
   "session": {
+    "link": {
+      "open": "Відкрити посилання",
+      "openIn": "Відкрити в {name}",
+      "copy": "Копіювати посилання"
+    },
     "copyCode": "Копіювати код",
     "copied": "Скопійовано",
     "count": "{count, plural, one {# сесія} few {# сесії} many {# сесій} other {# сесії}}",

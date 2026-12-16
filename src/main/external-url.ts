@@ -9,3 +9,13 @@ export function isExternalUrl(value: unknown): value is string {
     return false;
   }
 }
+
+/** A web page, the only kind of link a chosen browser opens. */
+export function isWebUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}

@@ -139,6 +139,8 @@ export const IpcChannel = {
   Remember: 'agent:remember',
   ChangePermissionRule: 'agent:change-permission-rule',
   OpenExternal: 'app:open-external',
+  ListBrowsers: 'app:list-browsers',
+  OpenInBrowser: 'app:open-in-browser',
   ToggleDictation: 'app:toggle-dictation',
   DictationChanged: 'app:dictation-changed',
   AgentEvent: 'agent:event',
@@ -159,6 +161,12 @@ export const IpcChannel = {
 /** Commands the application menu may run in a project window. */
 export const menuCommands = ['terminal.new'] as const;
 export type MenuCommand = (typeof menuCommands)[number];
+
+/** An installed browser; the id means something only to main. */
+export interface Browser {
+  id: string;
+  name: string;
+}
 
 export interface ProjectInfo {
   path: string;
@@ -404,6 +412,10 @@ export interface FidgetApi {
   /** Writes the rule into the chosen settings file; the session rereads its rules. */
   changePermissionRule(sessionId: string, change: RuleChange): Promise<void>;
   openExternal(url: string): void;
+  /** Browsers installed on this computer, for "Open in…" on a link. */
+  listBrowsers(): Promise<Browser[]>;
+  /** An http(s) link in one browser from `listBrowsers`. */
+  openInBrowser(id: string, url: string): Promise<void>;
   /** The OS can take speech into the focused field: only macOS for now (D-152). */
   dictationAvailable: boolean;
   /** Starts the system dictation in the focused field, or stops it; the OS inserts the text. */

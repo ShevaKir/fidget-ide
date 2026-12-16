@@ -1,7 +1,9 @@
 import MarkdownIt from 'markdown-it';
-import { memo, useEffect, useMemo, useRef, type MouseEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { Browser } from '../../../shared/ipc';
 import { commands } from '../commands';
+import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from '../ui';
 import styles from './Markdown.module.css';
 
 // html: false escapes raw HTML, which matters because agent output is untrusted.
@@ -84,12 +86,56 @@ export const Markdown = memo(function Markdown({ text, streaming }: MarkdownProp
     }
   }, [html, streaming]);
 
+  // Right click on a link: open it in a browser of choice or copy it.
+  const [link, setLink] = useState<string | null>(null);
+  const [browsers, setBrowsers] = useState<Browser[]>([]);
+
+  function openMenu(event: MouseEvent<HTMLDivElement>) {
+    const href = (event.target as HTMLElement).closest('a')?.href ?? '';
+    const protocol = /^([a-z]+):/i.exec(href)?.[1]?.toLowerCase();
+    if (!protocol || !['http', 'https', 'mailto'].includes(protocol)) {
+      // Not a link: no menu here.
+      event.preventDefault();
+      return;
+    }
+    setLink(href);
+    if (protocol !== 'mailto') void window.fidget.listBrowsers().then(setBrowsers, () => {});
+  }
+
+  const web = link !== null && /^https?:/i.test(link);
   return (
-    <div
-      ref={ref}
-      className={styles.markdown}
-      onClick={(event) => handleClick(event, t('session.copied'))}
-      dangerouslySetInnerHTML={html}
-    />
+    <ContextMenu
+      trigger={
+        <div
+          ref={ref}
+          className={styles.markdown}
+          onClick={(event) => handleClick(event, t('session.copied'))}
+          onContextMenu={openMenu}
+          dangerouslySetInnerHTML={html}
+        />
+      }
+    >
+      {link !== null && (
+        <>
+          <ContextMenuItem onSelect={() => commands.execute('link.open', { url: link })}>
+            {t('session.link.open')}
+          </ContextMenuItem>
+          {web && browsers.length > 0 && <ContextMenuSeparator />}
+          {web &&
+            browsers.map((browser) => (
+              <ContextMenuItem
+                key={browser.id}
+                onSelect={() => commands.execute('link.openIn', { url: link, browser: browser.id })}
+              >
+                {t('session.link.openIn', { name: browser.name })}
+              </ContextMenuItem>
+            ))}
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => commands.execute('text.copy', { text: link })}>
+            {t('session.link.copy')}
+          </ContextMenuItem>
+        </>
+      )}
+    </ContextMenu>
   );
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   claudeLog,
@@ -158,6 +158,43 @@ test('renders Markdown, colors code and keeps raw HTML inert', async () => {
   expect(colored).toBeGreaterThan(1);
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false);
   expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('a right click on a link opens it in a chosen browser or copies it', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'markdown' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+  const browserLog = path.join(harness.root, 'browser.log');
+
+  await send(page, 'markdown');
+  // Not on a link: no menu.
+  await stream(page).getByRole('heading', { name: 'Result' }).click({ button: 'right' });
+  await expect(page.getByRole('menu')).toBeHidden();
+
+  const link = stream(page).getByRole('link', { name: 'the docs' });
+  await link.click({ button: 'right' });
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'Open link',
+    'Open in Other Browser',
+    'Open in Test Browser',
+    'Copy link',
+  ]);
+  await menu.getByRole('menuitem', { name: 'Open in Test Browser' }).click();
+  await expect
+    .poll(() => (existsSync(browserLog) ? readFileSync(browserLog, 'utf8') : ''))
+    .toBe('https://example.com/docs\n');
+
+  await link.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Copy link' }).click();
+  await expect
+    .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()))
+    .toBe('https://example.com/docs');
+
+  // Only web pages go to a chosen browser.
+  await expect(
+    page.evaluate(() => window.fidget.openInBrowser('Test Browser', 'file:///etc/passwd')),
+  ).rejects.toThrow(/Only http and https/);
   await app.close();
 });
 

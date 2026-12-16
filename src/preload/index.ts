@@ -160,6 +160,8 @@ const api: FidgetApi = {
   changePermissionRule: (sessionId, change) =>
     ipcRenderer.invoke(IpcChannel.ChangePermissionRule, sessionId, change),
   openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
+  listBrowsers: () => ipcRenderer.invoke(IpcChannel.ListBrowsers),
+  openInBrowser: (id, url) => ipcRenderer.invoke(IpcChannel.OpenInBrowser, id, url),
   dictationAvailable: process.platform === 'darwin',
   toggleDictation: () => ipcRenderer.send(IpcChannel.ToggleDictation),
   onDictationChanged: (listener) => {

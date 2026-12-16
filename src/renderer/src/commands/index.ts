@@ -544,6 +544,19 @@ commands.register({
 });
 
 commands.register({
+  id: 'link.open',
+  params: z.object({ url: z.string() }),
+  run: ({ url }) => window.fidget.openExternal(url),
+});
+
+/** A link from the agent in a browser the user picked from the installed ones. */
+commands.register({
+  id: 'link.openIn',
+  params: z.object({ url: z.string(), browser: z.string() }),
+  run: ({ url, browser }) => window.fidget.openInBrowser(browser, url),
+});
+
+commands.register({
   id: 'text.copy',
   params: z.object({ text: z.string() }),
   run: ({ text }) => window.fidget.copyText(text),

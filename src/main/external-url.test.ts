@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isExternalUrl } from './external-url';
+import { isExternalUrl, isWebUrl } from './external-url';
 
 describe('isExternalUrl', () => {
   it('allows web and mail links', () => {
@@ -13,5 +13,15 @@ describe('isExternalUrl', () => {
     expect(isExternalUrl('vscode://file/x')).toBe(false);
     expect(isExternalUrl('not a url')).toBe(false);
     expect(isExternalUrl(1)).toBe(false);
+  });
+});
+
+describe('isWebUrl', () => {
+  it('allows only web pages', () => {
+    expect(isWebUrl('https://example.com')).toBe(true);
+    expect(isWebUrl('http://localhost:3000/x')).toBe(true);
+    expect(isWebUrl('mailto:a@example.com')).toBe(false);
+    expect(isWebUrl('file:///etc/passwd')).toBe(false);
+    expect(isWebUrl(null)).toBe(false);
   });
 });

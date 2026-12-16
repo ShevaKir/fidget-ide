@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const fakeClaude = fileURLToPath(new URL('./fake-claude.mjs', import.meta.url));
+const fakeBrowser = fileURLToPath(new URL('./fake-browser.mjs', import.meta.url));
 
 export interface Harness {
   root: string;
@@ -73,6 +74,12 @@ export async function launch(
       FIDGET_NOTIFICATIONS: 'record',
       // Windows show without taking focus, so tests can run while the user works.
       FIDGET_WINDOWS: 'inactive',
+      // "Open in…" on a link lists two stand-ins that write the link down; no real browser opens.
+      FIDGET_BROWSERS: JSON.stringify([
+        { name: 'Test Browser', command: fakeBrowser },
+        { name: 'Other Browser', command: fakeBrowser },
+      ]),
+      FAKE_BROWSER_LOG: path.join(harness.root, 'browser.log'),
       // Rules saved "for all projects" go here, never into the user's own ~/.claude.
       // The real CLI keeps its login there, so live tests keep the user's folder.
       ...(claudePath === fakeClaude

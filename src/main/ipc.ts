@@ -49,7 +49,8 @@ import {
   setAutocompact,
   writeAgentFile,
 } from './agent/sessions';
-import { isExternalUrl } from './external-url';
+import { listBrowsers, openInBrowser } from './browsers';
+import { isExternalUrl, isWebUrl } from './external-url';
 import { appSettingsSchema } from '../shared/app-settings';
 import { claudeUpdate, currentInstall } from './agent/claude-update';
 import { toggleDictation } from './dictation';
@@ -596,6 +597,11 @@ export function registerIpc(): void {
   );
   listen(IpcChannel.OpenExternal, (_event, url: unknown) => {
     if (isExternalUrl(url)) void shell.openExternal(url);
+  });
+  handle(IpcChannel.ListBrowsers, () => listBrowsers());
+  handle(IpcChannel.OpenInBrowser, (_event, id: unknown, url: unknown) => {
+    if (!isWebUrl(url)) throw new Error('Only http and https links open in a browser');
+    return openInBrowser(z.string().parse(id), url);
   });
   listen(IpcChannel.ToggleDictation, (event) => toggleDictation(event.sender));
   listen(IpcChannel.SetToolPlacement, (event, value: unknown) => {
