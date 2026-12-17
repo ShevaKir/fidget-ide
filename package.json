@@ -38,6 +38,7 @@
     "i18next": "26.7.2",
     "i18next-icu": "2.7.0",
     "intl-messageformat": "12.1.4",
+    "libheif-js": "1.23.7",
     "lucide-react": "1.70.0",
     "markdown-it": "15.0.3",
     "mermaid": "12.3.0",

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
 import {
   claudeLog,
   createHarness,
@@ -1010,6 +1011,60 @@ test.describe('prompt', () => {
     await app.close();
   });
 
+  test('converts a HEIC photo and a too large PNG, rejects other formats (D-166)', async () => {
+    const app = await launch(harness);
+    const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+    const errors = trackPageErrors(page);
+    const input = page.locator('input[type=file]');
+    const attached = page.getByRole('img', { name: 'Attached image' });
+
+    await input.setInputFiles({
+      name: 'photo.tiff',
+      mimeType: 'image/tiff',
+      buffer: Buffer.from('x'),
+    });
+    await expect(page.getByText('Only PNG, JPEG, GIF, WebP and HEIC')).toBeVisible();
+
+    // macOS may report no type for .heic, so the name decides; main checks the bytes.
+    await input.setInputFiles({
+      name: 'IMG_0001.HEIC',
+      mimeType: '',
+      buffer: readFileSync(path.join(import.meta.dirname, '../fixtures/images/gradient.heic')),
+    });
+    await expect(attached).toHaveCount(1);
+    await expect(page.getByText('Only PNG, JPEG')).toBeHidden();
+
+    await input.setInputFiles({
+      name: 'noise.png',
+      mimeType: 'image/png',
+      buffer: noisePng(2000, 1000),
+    });
+    await expect(attached).toHaveCount(2);
+
+    await input.setInputFiles({
+      name: 'broken.heic',
+      mimeType: 'image/heic',
+      buffer: Buffer.from('not a picture at all'),
+    });
+    await expect(page.getByText('Could not convert the image.')).toBeVisible();
+    await expect(attached).toHaveCount(2);
+
+    await send(page, 'what is this');
+    await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
+    const message = claudeLog(harness).find((entry) => entry['event'] === 'message');
+    const content = (message?.['message'] as unknown as { message: { content: unknown[] } }).message
+      .content as { type: string; source?: { media_type: string; data: string } }[];
+    const images = content.filter((part) => part.type === 'image').map((part) => part.source);
+    expect(images.map((image) => image?.media_type)).toEqual(['image/jpeg', 'image/png']);
+    for (const image of images) {
+      expect(Buffer.from(image?.data ?? '', 'base64').length).toBeLessThanOrEqual(5 * 1024 * 1024);
+    }
+    // The 2000 px PNG is scaled to the 1568 px Claude works with.
+    expect(Buffer.from(images[1]?.data ?? '', 'base64').readUInt32BE(16)).toBe(1568);
+    expect(errors).toEqual([]);
+    await app.close();
+  });
+
   test('queues tasks while the agent works', async () => {
     const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'slow' } });
     const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
@@ -1277,3 +1332,28 @@ test('Start over opens a fresh session in the same tab and links the old one', a
   expect(JSON.stringify(sent)).not.toContain('/clear');
   await app.close();
 });
+
+/** A PNG of random pixels: it does not compress, so 2000×1000 is about 6 MB. */
+function noisePng(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  const rows = Buffer.alloc((width * 3 + 1) * height);
+  for (let i = 0; i < rows.length; i++) rows[i] = (Math.random() * 256) | 0;
+  for (let y = 0; y < height; y++) rows[y * (width * 3 + 1)] = 0;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows, { level: 1 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}

@@ -13,7 +13,7 @@ import { agentMention, commands } from '../commands';
 import { useSessions } from '../store/session';
 import { Button, IconButton, Menu, MenuItem, MenuLabel } from '../ui';
 import { mentionSuggestions, shortDescription, sortAgents } from './agents';
-import { imageUrl, isSupportedImage, readImage } from './attachments';
+import { convertImage, IMAGE_ACCEPT, imageRoute, imageUrl, readImage } from './attachments';
 import {
   applyCompletion,
   filterSuggestions,
@@ -58,7 +58,9 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   const [token, setToken] = useState<CompletionToken | null>(null);
   const [selected, setSelected] = useState(0);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
-  const [notice, setNotice] = useState(false);
+  const [notice, setNotice] = useState<'imageRejected' | 'imageFailed' | null>(null);
+  /** HEIC photos and oversized pictures being converted in main (D-166). */
+  const [converting, setConverting] = useState(0);
   const [dictating, setDictating] = useState(false);
 
   // The system dictation can also end by Esc, Fn or silence; main reports it.
@@ -116,11 +118,20 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   }
 
   function attach(files: File[]) {
-    const supported = files.filter(isSupportedImage);
-    setNotice(supported.length < files.length);
-    for (const file of supported) {
-      void readImage(file).then((image) => addImage(sessionId, image));
-    }
+    const routes = files.map(imageRoute);
+    setNotice(routes.includes('reject') ? 'imageRejected' : null);
+    files.forEach((file, index) => {
+      const route = routes[index];
+      if (route === 'read') void readImage(file).then((image) => addImage(sessionId, image));
+      if (route !== 'convert') return;
+      setConverting((count) => count + 1);
+      convertImage(file)
+        .then(
+          (image) => addImage(sessionId, image),
+          () => setNotice('imageFailed'),
+        )
+        .finally(() => setConverting((count) => count - 1));
+    });
   }
 
   function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
@@ -214,7 +225,7 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
     commands.execute('prompt.send', { id: sessionId });
     setHistoryIndex(null);
     setToken(null);
-    setNotice(false);
+    setNotice(null);
   }
 
   return (
@@ -285,7 +296,8 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
         />
-        {notice && <p className={styles.notice}>{t('session.imageRejected')}</p>}
+        {converting > 0 && <p className={styles.pending}>{t('session.imageConverting')}</p>}
+        {notice && <p className={styles.notice}>{t(`session.${notice}`)}</p>}
         <div className={styles.toolbar}>
           <IconButton
             aria-label={t('session.attachImage')}
@@ -296,7 +308,7 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png,image/jpeg,image/gif,image/webp"
+            accept={IMAGE_ACCEPT}
             multiple
             hidden
             aria-label={t('session.attachImage')}

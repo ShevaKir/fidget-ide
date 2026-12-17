@@ -53,6 +53,7 @@ export const IpcChannel = {
   ReadProjectFile: 'files:read',
   GetLineChanges: 'files:line-changes',
   ReadProjectImage: 'files:read-image',
+  PrepareImage: 'images:prepare',
   ReadProjectBinary: 'files:read-binary',
   RenderScad: 'files:render-scad',
   OpenInOpenscad: 'files:open-in-openscad',
@@ -190,6 +191,10 @@ export interface RecentProject {
 }
 
 export const imageTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
+/** Claude's limit for one picture in a request. */
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Largest file main converts (D-166): a HEIC photo, or a PNG/JPEG over the limit. */
+export const MAX_CONVERTED_IMAGE_BYTES = 50 * 1024 * 1024;
 
 export interface ImageAttachment {
   mediaType: (typeof imageTypes)[number];
@@ -309,6 +314,8 @@ export interface FidgetApi {
   getLineChanges(path: string): Promise<LineChange[] | null>;
   /** An image as a data URL, for the preview and for pictures in Markdown. */
   readProjectImage(path: string): Promise<ImageContent>;
+  /** Converts a HEIC photo or a too-large PNG/JPEG into a picture Claude takes (D-166). */
+  prepareImage(bytes: Uint8Array): Promise<ImageAttachment>;
   /** Raw bytes for PDF and 3D models. */
   readProjectBinary(path: string): Promise<BinaryContent>;
   /** Renders a `.scad` file to STL with the user's OpenSCAD. */

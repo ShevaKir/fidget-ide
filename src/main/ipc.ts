@@ -24,9 +24,16 @@ import {
   stopToolRun,
 } from './env/tool-runs';
 import { languages, resolveLanguage, type Language } from '../shared/i18n';
-import { imageTypes, IpcChannel, type RecentProject, type WindowContext } from '../shared/ipc';
+import {
+  imageTypes,
+  IpcChannel,
+  MAX_CONVERTED_IMAGE_BYTES,
+  type RecentProject,
+  type WindowContext,
+} from '../shared/ipc';
 import { layoutSchema, toolPlacementSchema } from '../shared/layout';
 import { agentState } from './agent/agent-state';
+import { prepareImage } from './images/prepare';
 import { claudeProvider } from './agent/claude/provider';
 import {
   closeSession,
@@ -360,6 +367,14 @@ export function registerIpc(): void {
   });
   handle(IpcChannel.ReadProjectImage, (event, file: unknown) =>
     readProjectImage(requireProject(event), relativePath.parse(file)),
+  );
+  handle(IpcChannel.PrepareImage, (_event, bytes: unknown) =>
+    prepareImage(
+      z
+        .instanceof(Uint8Array)
+        .refine((value) => value.length <= MAX_CONVERTED_IMAGE_BYTES)
+        .parse(bytes),
+    ),
   );
   handle(IpcChannel.GetLineChanges, (event, file: unknown) => {
     const root = requireProject(event);
