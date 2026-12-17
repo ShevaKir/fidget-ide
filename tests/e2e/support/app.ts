@@ -42,7 +42,8 @@ export function createHarness(): Harness {
       symlinkSync(target, link);
       return link;
     },
-    cleanup: () => rmSync(root, { recursive: true, force: true }),
+    // The app may still be writing its last files there right after it closes.
+    cleanup: () => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }),
   };
 }
 
