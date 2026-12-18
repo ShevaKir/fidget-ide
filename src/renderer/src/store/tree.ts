@@ -45,6 +45,8 @@ interface TreeState {
   refreshGit(): void;
   /** Reloads changed folders that are on screen; the watcher reports them. */
   changed(paths: string[]): void;
+  /** Reloads every loaded folder and the git status: for changes the watcher missed. */
+  refresh(): Promise<void>;
   setEditing(editing: TreeEditing | null): void;
   commitEditing(name: string): Promise<void>;
   setCopied(path: string | null): void;
@@ -70,8 +72,17 @@ function messageOf(error: unknown): string {
 }
 
 let gitTimer: ReturnType<typeof setTimeout> | undefined;
+/** Latest listing request per folder: an older answer that arrives later is dropped. */
+const loadTokens = new Map<string, number>();
+let nextLoadToken = 0;
 
 export const useTree = create<TreeState>((set, get) => {
+  /** Not loaded yet, or loaded while collapsed and so not watched since. */
+  function isStale(folder: string): boolean {
+    const { children, expanded } = get();
+    return !children[folder] || (folder !== '' && !expanded[folder]);
+  }
+
   async function attempt(action: () => Promise<void>): Promise<void> {
     try {
       await action();
@@ -94,10 +105,15 @@ export const useTree = create<TreeState>((set, get) => {
     findRequest: 0,
 
     loadFolder: async (path) => {
+      nextLoadToken += 1;
+      const token = nextLoadToken;
+      loadTokens.set(path, token);
       try {
         const entries = await window.fidget.listFolder(path);
+        if (loadTokens.get(path) !== token) return;
         set((state) => ({ children: { ...state.children, [path]: entries } }));
       } catch {
+        if (loadTokens.get(path) !== token) return;
         // The folder is gone: drop it, its parent's listing no longer shows it either.
         set((state) => ({
           children: omit(state.children, path),
@@ -107,13 +123,15 @@ export const useTree = create<TreeState>((set, get) => {
     },
 
     toggle: (path) => {
-      const { expanded, children } = get();
+      const { expanded } = get();
       if (expanded[path]) {
         set({ expanded: omit(expanded, path) });
         return;
       }
       set({ expanded: { ...expanded, [path]: true } });
-      if (!children[path]) void get().loadFolder(path);
+      // A collapsed folder is not watched, so its cached listing may be stale: show it at
+      // once and read the folder again.
+      void get().loadFolder(path);
     },
 
     expandAll: async (path) => {
@@ -121,7 +139,7 @@ export const useTree = create<TreeState>((set, get) => {
       const queue = [path];
       while (queue.length > 0 && opened.length < MAX_EXPAND_ALL) {
         const folder = queue.shift() ?? '';
-        if (!get().children[folder]) await get().loadFolder(folder);
+        if (isStale(folder)) await get().loadFolder(folder);
         if (folder !== '') opened.push(folder);
         for (const entry of get().children[folder] ?? []) {
           if (entry.kind === 'folder' && !entry.ignored) queue.push(entry.path);
@@ -146,8 +164,8 @@ export const useTree = create<TreeState>((set, get) => {
       const expanded = { ...get().expanded };
       for (let index = 1; index <= parts.length; index += 1) {
         const folder = parts.slice(0, index).join('/');
+        if (isStale(folder)) await get().loadFolder(folder);
         expanded[folder] = true;
-        if (!get().children[folder]) await get().loadFolder(folder);
       }
       set({ expanded, selected: path });
     },
@@ -165,6 +183,14 @@ export const useTree = create<TreeState>((set, get) => {
       const { children } = get();
       for (const path of paths) if (children[path]) void get().loadFolder(path);
       get().refreshGit();
+    },
+
+    refresh: async () => {
+      const { children, expanded } = get();
+      // Collapsed folders load afresh when expanded again.
+      const shown = Object.keys(children).filter((path) => path === '' || expanded[path]);
+      get().refreshGit();
+      await Promise.all(shown.map((path) => get().loadFolder(path)));
     },
 
     setEditing: (editing) => set({ editing }),

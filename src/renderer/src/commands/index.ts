@@ -430,6 +430,12 @@ commands.register({
 });
 
 commands.register({
+  id: 'projectFile.refresh',
+  params: z.undefined(),
+  run: () => tree().refresh(),
+});
+
+commands.register({
   id: 'projectFile.collapseAll',
   params: z.object({ folder: z.string() }),
   run: ({ folder }) => tree().collapseAll(folder),

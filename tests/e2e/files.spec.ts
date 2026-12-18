@@ -319,6 +319,34 @@ test('follows folders deleted and recreated outside, also after a collapse', asy
   await app.close();
 });
 
+test('shows what was created in a folder while it was collapsed, and refreshes by hand', async () => {
+  const folder = harness.folder('a');
+  mkdirSync(path.join(folder, 'src', 'inner'), { recursive: true });
+  writeFileSync(path.join(folder, 'src', 'inner', 'old.ts'), '');
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openFiles(page);
+
+  // Expanded once, then collapsed: nobody watches it, the agent writes inside meanwhile.
+  await row(page, 'src').click();
+  await row(page, 'inner').click();
+  await expect(row(page, 'old.ts')).toBeVisible();
+  await row(page, 'inner').click();
+  await row(page, 'src').click();
+  await expect(row(page, 'inner')).toBeHidden();
+  mkdirSync(path.join(folder, 'src', 'made-by-agent', 'deep'), { recursive: true });
+  writeFileSync(path.join(folder, 'src', 'inner', 'new.ts'), '');
+  await row(page, 'src').click();
+  await expect(row(page, 'made-by-agent')).toBeVisible();
+  await row(page, 'inner').click();
+  await expect(row(page, 'new.ts')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(row(page, 'new.ts')).toBeVisible();
+  await expect(row(page, 'made-by-agent')).toBeVisible();
+  await app.close();
+});
+
 test('opens a large folder quickly', async () => {
   const folder = harness.folder('big');
   const many = path.join(folder, 'many');

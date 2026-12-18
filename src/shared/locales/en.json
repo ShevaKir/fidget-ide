@@ -653,6 +653,7 @@
     "copyPath": "Copy full path",
     "newFile": "New file",
     "newFolder": "New folder",
+    "refresh": "Refresh",
     "collapseAll": "Collapse all",
     "expandAll": "Expand all inside",
     "collapseInside": "Collapse all inside",

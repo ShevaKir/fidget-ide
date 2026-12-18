@@ -5,6 +5,7 @@ import {
   ChevronsDownUp,
   FilePlus,
   FolderPlus,
+  RefreshCw,
   TriangleAlert,
 } from 'lucide-react';
 import {
@@ -435,6 +436,12 @@ export function FilesWindow() {
             onClick={() => commands.execute('projectFile.create', { folder: '', kind: 'folder' })}
           >
             <FolderPlus size={14} aria-hidden />
+          </IconButton>
+          <IconButton
+            aria-label={t('files.refresh')}
+            onClick={() => commands.execute('projectFile.refresh')}
+          >
+            <RefreshCw size={14} aria-hidden />
           </IconButton>
           <IconButton
             aria-label={t('files.collapseAll')}
