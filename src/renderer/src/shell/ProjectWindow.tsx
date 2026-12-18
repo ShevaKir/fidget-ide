@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ProjectInfo } from '../../../shared/ipc';
 import { connectLayoutPersistence, useLayout } from '../store/layout';
 import { commands } from '../commands';
@@ -35,10 +36,14 @@ function isFind(event: KeyboardEvent): boolean {
 }
 
 export function ProjectWindow({ project }: { project: ProjectInfo }) {
+  const { t } = useTranslation();
   const [trusted, setTrusted] = useState(project.trusted);
 
   useEffect(() => {
-    document.title = project.name;
+    document.title = project.scratch ? t('scratch.title') : project.name;
+  }, [project, t]);
+
+  useEffect(() => {
     useProject.setState({ root: project.path });
     // Windows sit where the user put them; a saved layout opens only what is on each side.
     const placement = placeTools(project.toolPlacement, allToolWindows());
@@ -104,5 +109,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
       />
     );
   }
-  return <AppShell projectName={project.name} projectPath={project.path} />;
+  return (
+    <AppShell projectName={project.name} projectPath={project.path} scratch={project.scratch} />
+  );
 }

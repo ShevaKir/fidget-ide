@@ -7,6 +7,7 @@ import {
 } from 'electron';
 import { createI18n, type Language } from '../shared/i18n';
 import { IpcChannel, type MenuCommand } from '../shared/ipc';
+import { newScratch } from './projects/scratch';
 import { NEW_WINDOW_ARGUMENT, openLauncher, pickAndOpenProject, projectPathFor } from './windows';
 
 /** Project windows only: the launcher has no terminal to open. */
@@ -31,6 +32,11 @@ export async function applyMenu(language: Language): Promise<void> {
           click: () => openLauncher(),
         },
         {
+          label: t('menu.newScratch'),
+          accelerator: 'CmdOrCtrl+Alt+N',
+          click: () => void newScratch(),
+        },
+        {
           label: t('menu.openFolder'),
           accelerator: 'CmdOrCtrl+O',
           click: () => void pickAndOpenProject(BrowserWindow.getFocusedWindow()),
@@ -52,16 +58,21 @@ export async function applyMenu(language: Language): Promise<void> {
     { role: 'windowMenu' },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-  applyIconMenu(t('menu.newWindow'));
+  applyIconMenu(t('menu.newWindow'), t('menu.newScratch'));
 }
 
 /**
  * "New Window" on the app icon: the Dock menu on macOS, the taskbar jump list on Windows.
  * The app keeps one process, so the new window is a launcher in it, not a second copy.
  */
-function applyIconMenu(newWindow: string): void {
+function applyIconMenu(newWindow: string, newScratchLabel: string): void {
   if (process.platform === 'darwin') {
-    app.dock?.setMenu(Menu.buildFromTemplate([{ label: newWindow, click: () => openLauncher() }]));
+    app.dock?.setMenu(
+      Menu.buildFromTemplate([
+        { label: newWindow, click: () => openLauncher() },
+        { label: newScratchLabel, click: () => void newScratch() },
+      ]),
+    );
   } else if (process.platform === 'win32' && app.isPackaged) {
     // The task starts the app again; the running one gets the argument in "second-instance".
     app.setUserTasks([

@@ -419,7 +419,14 @@
       "ready": "Everything a first session needs is in place.",
       "continue": "Continue",
       "skip": "Skip for now"
-    }
+    },
+    "newScratch": "Quick session",
+    "newScratchHint": "Opens a session in a temporary folder. The folder and its history are deleted a day after you last use it.",
+    "scratch": "Quick sessions",
+    "scratchUntitled": "No messages yet",
+    "scratchOpen": "Open now",
+    "scratchDeletes": "Deleted {when}",
+    "scratchDelete": "Delete {name} now"
   },
   "trust": {
     "title": "Do you trust this folder?",
@@ -600,7 +607,8 @@
     "openFolder": "Open Folder…",
     "closeWindow": "Close Window",
     "newTerminal": "New Terminal",
-    "newWindow": "New Window"
+    "newWindow": "New Window",
+    "newScratch": "New Quick Session"
   },
   "editor": {
     "save": "Save",
@@ -889,5 +897,11 @@
     "install": "Install",
     "signIn": "Sign in",
     "recheck": "Check again"
+  },
+  "scratch": {
+    "title": "Quick session",
+    "notice": "Temporary folder: deleted with its history a day after you close this window.",
+    "keep": "Keep",
+    "keepHint": "Keep this folder and add it to recent folders"
   }
 }

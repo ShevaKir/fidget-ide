@@ -100,6 +100,10 @@ export const IpcChannel = {
   RemoveRecent: 'project:remove-recent',
   OpenFolderDialog: 'project:open-folder-dialog',
   OpenProject: 'project:open',
+  NewScratch: 'scratch:new',
+  ListScratch: 'scratch:list',
+  DeleteScratch: 'scratch:delete',
+  KeepScratch: 'scratch:keep',
   TrustProject: 'project:trust',
   SaveLayout: 'layout:save',
   GetClaude: 'agent:get-claude',
@@ -174,6 +178,8 @@ export interface ProjectInfo {
   path: string;
   name: string;
   trusted: boolean;
+  /** A quick-session folder, deleted a day after its last use (D-167). */
+  scratch: boolean;
   layout: Layout | null;
   /** Where the user moved tool windows; null until the first move. */
   toolPlacement: ToolPlacement | null;
@@ -182,6 +188,17 @@ export interface ProjectInfo {
 export type WindowContext = { language: Language } & (
   { kind: 'launcher' } | { kind: 'project'; project: ProjectInfo }
 );
+
+/** A quick-session folder in the launcher (D-167). */
+export interface ScratchProject {
+  path: string;
+  /** The newest session's first message; null before the first one. */
+  title: string | null;
+  lastUsedAt: number;
+  /** Null while its window is open: it is not deleted then. */
+  deletesAt: number | null;
+  open: boolean;
+}
 
 export interface RecentProject {
   path: string;
@@ -265,6 +282,12 @@ export interface FidgetApi {
   removeRecent(path: string): Promise<void>;
   openFolderDialog(): Promise<void>;
   openProject(path: string): Promise<void>;
+  /** Opens a session in a new temporary folder (D-167). */
+  newScratch(): Promise<void>;
+  listScratch(): Promise<ScratchProject[]>;
+  deleteScratch(path: string): Promise<void>;
+  /** Keeps this window's quick-session folder: off the deletion list, into recents. */
+  keepScratch(): Promise<void>;
   trustProject(): Promise<void>;
   saveLayout(layout: Layout): void;
   getClaude(): Promise<ClaudeInstall | null>;

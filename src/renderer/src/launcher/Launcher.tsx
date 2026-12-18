@@ -1,28 +1,39 @@
-import { FolderOpen, Layers, Wrench, X } from 'lucide-react';
+import { FolderOpen, Layers, Timer, Wrench, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { requiredReady } from '../../../shared/environment';
-import type { RecentProject } from '../../../shared/ipc';
+import type { RecentProject, ScratchProject } from '../../../shared/ipc';
 import { StatusBar } from '../shell/StatusBar';
 import { useAppSettings } from '../store/appSettings';
 import { useEnvironment } from '../store/environment';
-import { Button, IconButton, Loading, SectionLabel } from '../ui';
+import { Button, IconButton, Loading, SectionLabel, Tooltip } from '../ui';
 import styles from './Launcher.module.css';
 import { Setup } from './Setup';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 function formatLastOpened(timestamp: number, language: string): string {
   const days = Math.round((timestamp - Date.now()) / DAY_MS);
   return new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(days, 'day');
 }
 
+/** Hours while under a day, so "in 23 hours" rather than "tomorrow". */
+function formatDeletion(timestamp: number, language: string): string {
+  const format = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
+  const left = Math.max(0, timestamp - Date.now());
+  if (left < HOUR_MS) return format.format(Math.max(1, Math.round(left / 60_000)), 'minute');
+  return format.format(Math.round(left / HOUR_MS), 'hour');
+}
+
 export function Launcher() {
   const { t, i18n } = useTranslation();
   const [recents, setRecents] = useState<RecentProject[]>([]);
+  const [scratch, setScratch] = useState<ScratchProject[]>([]);
 
   const refresh = useCallback(() => {
     void window.fidget.listRecents().then(setRecents);
+    void window.fidget.listScratch().then(setScratch);
   }, []);
 
   useEffect(refresh, [refresh]);
@@ -68,6 +79,12 @@ export function Launcher() {
               {t('launcher.environment')}
             </Button>
           )}
+          <Tooltip content={t('launcher.newScratchHint')}>
+            <Button onClick={() => void window.fidget.newScratch()}>
+              <Timer size={14} aria-hidden />
+              {t('launcher.newScratch')}
+            </Button>
+          </Tooltip>
           <Button variant="primary" onClick={() => void window.fidget.openFolderDialog()}>
             <FolderOpen size={14} aria-hidden />
             {t('launcher.openFolder')}
@@ -78,6 +95,42 @@ export function Launcher() {
         {showSetup && <Setup onFinish={finish} />}
         {!deciding && !showSetup ? (
           <>
+            {scratch.length > 0 && (
+              <section className={styles.section}>
+                <SectionLabel>{t('launcher.scratch')}</SectionLabel>
+                <ul className={styles.list}>
+                  {scratch.map((item) => {
+                    const name = item.title ?? t('launcher.scratchUntitled');
+                    return (
+                      <li key={item.path} className={styles.row}>
+                        <button
+                          type="button"
+                          className={styles.project}
+                          onClick={() => void window.fidget.openProject(item.path)}
+                        >
+                          <span className={styles.name}>{name}</span>
+                          <span className={styles.path}>{item.path}</span>
+                        </button>
+                        <span className={styles.meta}>
+                          {item.deletesAt === null
+                            ? t('launcher.scratchOpen')
+                            : t('launcher.scratchDeletes', {
+                                when: formatDeletion(item.deletesAt, i18n.language),
+                              })}
+                        </span>
+                        <IconButton
+                          aria-label={t('launcher.scratchDelete', { name })}
+                          disabled={item.open}
+                          onClick={() => void window.fidget.deleteScratch(item.path).then(refresh)}
+                        >
+                          <X size={14} aria-hidden />
+                        </IconButton>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
             <SectionLabel>{t('launcher.recent')}</SectionLabel>
             {recents.length === 0 && <p className={styles.empty}>{t('launcher.empty')}</p>}
             <ul className={styles.list}>

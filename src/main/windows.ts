@@ -81,7 +81,9 @@ export async function openProject(folder: string): Promise<void> {
   const resolved = await realpath(folder);
   if (!(await stat(resolved)).isDirectory()) throw new Error(`Not a folder: ${resolved}`);
 
-  settings.setRecents(touchRecent(settings.getRecents(), resolved, Date.now()));
+  // A quick session's folder is deleted later, so it stays out of the recent list (D-167).
+  const scratch = resolved in settings.getScratch();
+  if (!scratch) settings.setRecents(touchRecent(settings.getRecents(), resolved, Date.now()));
 
   const existing = projectWindows.get(resolved);
   if (existing) {
@@ -102,10 +104,21 @@ export async function openProject(folder: string): Promise<void> {
     });
     window.on('closed', () => {
       projectWindows.delete(resolved);
+      markScratchUsed(resolved);
       if (!quitting && allWindows().length === 0) openLauncher();
     });
   }
   launcher?.close();
+}
+
+/** A quick session's day starts when its window closes (D-167). */
+function markScratchUsed(folder: string): void {
+  const records = settings.getScratch();
+  if (records[folder]) settings.setScratch({ ...records, [folder]: { lastActiveAt: Date.now() } });
+}
+
+export function isProjectOpen(folder: string): boolean {
+  return projectWindows.has(folder);
 }
 
 export async function pickAndOpenProject(parent: BrowserWindow | null): Promise<void> {
@@ -130,6 +143,7 @@ export function projectInfo(folder: string): ProjectInfo {
     path: folder,
     name: path.basename(folder),
     trusted: record.trusted === true,
+    scratch: folder in settings.getScratch(),
     layout: parseLayout(record.layout),
     toolPlacement: settings.getToolPlacement(),
   };

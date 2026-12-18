@@ -20,6 +20,14 @@
   font-weight: 600;
 }
 
+.scratchNotice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
 .spacer {
   flex: 1;
 }

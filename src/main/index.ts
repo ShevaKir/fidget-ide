@@ -4,6 +4,7 @@ import { stopAllSessions } from './agent/sessions';
 import { loadShellEnv } from './env/load-shell-env';
 import { currentLanguage, registerIpc } from './ipc';
 import { applyMenu } from './menu';
+import { startScratchSweep } from './projects/scratch';
 import { attention } from './notifications/attention';
 import { allWindows, hardenDefaultSession, NEW_WINDOW_ARGUMENT, openLauncher } from './windows';
 
@@ -18,6 +19,7 @@ async function start(): Promise<void> {
   await applyMenu(currentLanguage());
   await attention.start(currentLanguage());
   openLauncher();
+  startScratchSweep();
 
   app.on('before-quit', stopAllSessions);
   app.on('activate', () => {

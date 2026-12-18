@@ -32,6 +32,10 @@
   flex: 1;
 }
 
+.section {
+  margin-bottom: 20px;
+}
+
 .empty {
   color: var(--text-faint);
 }

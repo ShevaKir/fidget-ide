@@ -13,6 +13,7 @@ import type { AgentState } from '../shared/ipc';
 import { parseNotificationSettings, type NotificationSettings } from '../shared/notifications';
 import { parseToolPlacement, type Layout, type ToolPlacement } from '../shared/layout';
 import type { RecentEntry } from './projects/recents';
+import { parseScratch, type ScratchRecords } from './projects/scratch-records';
 
 interface ProjectRecord {
   trusted?: boolean;
@@ -38,6 +39,8 @@ interface Settings {
   terminalFontSize?: unknown;
   terminalShell?: unknown;
   setupDismissed?: unknown;
+  /** Quick-session folders waiting for deletion (D-167); parsed on read. */
+  scratch?: unknown;
 }
 
 // Project keys are file paths, which may contain dots.
@@ -106,6 +109,12 @@ export const settings = {
       : undefined;
   },
   saveAgentState: (state: AgentState) => store.set('agent', state),
+  getScratch: (): ScratchRecords => parseScratch(store.get('scratch')),
+  setScratch: (records: ScratchRecords) => store.set('scratch', records),
+  forgetProject: (path: string) => {
+    const projects = Object.entries(store.get('projects')).filter(([key]) => key !== path);
+    store.set('projects', Object.fromEntries(projects));
+  },
   getProject: (path: string): ProjectRecord => store.get('projects')[path] ?? {},
   trustProject: (path: string) => updateProject(path, { trusted: true }),
   saveLayout: (path: string, layout: Layout) => updateProject(path, { layout }),

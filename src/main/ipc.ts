@@ -115,6 +115,7 @@ import {
   defaultShellLabel,
 } from './terminal/terminals';
 import { removeRecent } from './projects/recents';
+import { deleteScratch, keepScratch, listScratch, newScratch } from './projects/scratch';
 import { autocompactWindowSchema } from '../shared/agent/autocompact';
 import { settings } from './settings';
 import {
@@ -271,6 +272,12 @@ export function registerIpc(): void {
     openProject(z.string().parse(folder)),
   );
   handle(IpcChannel.TrustProject, (event) => settings.trustProject(requireProject(event)));
+  handle(IpcChannel.NewScratch, () => newScratch());
+  handle(IpcChannel.ListScratch, () => listScratch());
+  handle(IpcChannel.DeleteScratch, (_event, folder: unknown) =>
+    deleteScratch(z.string().parse(folder)),
+  );
+  handle(IpcChannel.KeepScratch, (event) => keepScratch(requireProject(event)));
   listen(IpcChannel.SaveLayout, (event, layout: unknown) => {
     settings.saveLayout(requireProject(event), layoutSchema.parse(layout));
   });

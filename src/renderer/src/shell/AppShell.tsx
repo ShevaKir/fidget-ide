@@ -22,9 +22,10 @@ function ColumnPanel({ side }: { side: ToolSide }) {
 interface AppShellProps {
   projectName: string;
   projectPath: string;
+  scratch: boolean;
 }
 
-export function AppShell({ projectName, projectPath }: AppShellProps) {
+export function AppShell({ projectName, projectPath, scratch }: AppShellProps) {
   const openTools = useLayout((state) => state.openTools);
   const leftOpen = openTools.left.length > 0;
   const rightOpen = openTools.right.length > 0;
@@ -42,7 +43,7 @@ export function AppShell({ projectName, projectPath }: AppShellProps) {
 
   return (
     <div className={styles.shell}>
-      <AppHeader projectName={projectName} projectPath={projectPath} />
+      <AppHeader projectName={projectName} projectPath={projectPath} scratch={scratch} />
       <RevertDialog />
       <CloseTerminalDialog />
       <div className={styles.body}>
