@@ -348,10 +348,7 @@ export function fileMention(path: string): string {
 function addToPrompt(text: string): void {
   const id = layout().lastSessionTabId;
   if (!id) return;
-  const sessions = useSessions.getState();
-  const draft = sessions.sessions[id]?.draft ?? '';
-  const gap = draft === '' || /\s$/.test(draft) ? '' : ' ';
-  sessions.setDraft(id, `${draft}${gap}${text} `);
+  useSessions.getState().addToDraft(id, text);
   layout().activateTab(id);
 }
 
@@ -583,6 +580,24 @@ commands.register({
   id: 'link.openIn',
   params: z.object({ url: z.string(), browser: z.string() }),
   run: ({ url, browser }) => window.fidget.openInBrowser(browser, url),
+});
+
+/** The link in the prompt lets the agent read or change the page; the user writes the rest. */
+commands.register({
+  id: 'artifact.addToSession',
+  params: z.object({ url: z.string(), sessionId: z.string().optional() }),
+  run: ({ url, sessionId }) => {
+    const id = sessionId ?? layout().lastSessionTabId ?? useSessions.getState().create();
+    useSessions.getState().addToDraft(id, url);
+    layout().openTab({ id, kind: 'session' });
+  },
+});
+
+/** Shows the confirmation; `artifact.delete` deletes. */
+commands.register({
+  id: 'artifact.askDelete',
+  params: z.object({ url: z.string() }),
+  run: ({ url }) => useArtifacts.getState().askDelete(url),
 });
 
 commands.register({

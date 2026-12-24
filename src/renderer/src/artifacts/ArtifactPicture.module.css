@@ -1,24 +1,12 @@
 .picture {
+  position: relative;
   display: flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  width: 112px;
-  height: 70px;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius);
+  min-height: 72px;
   background: var(--accent-bg);
   color: var(--accent);
-}
-
-.small {
-  grid-row: span 2;
-  align-self: center;
-  width: 58px;
-  height: 36px;
-  border-radius: var(--radius-sm);
 }
 
 .picture[data-deleted='true'] {
@@ -26,18 +14,50 @@
   color: var(--text-faint);
 }
 
+/* Out of the flow: the text decides how high the card is. */
 .picture img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: top;
+  object-position: top left;
 }
 
-button.picture {
-  cursor: zoom-in;
+[data-deleting='true'] > .picture img {
+  opacity: 0.35;
 }
 
-button.picture:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+.version {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+}
+
+.picture .enlarge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  background: var(--bg-app);
+  color: var(--text-secondary);
+}
+
+@container (max-width: 460px) {
+  [data-wide='true']:not([data-deleted='true']) > .picture {
+    min-height: 160px;
+  }
+}
+
+@container (max-width: 260px) {
+  [data-wide='false'] > .picture {
+    min-height: 96px;
+  }
 }

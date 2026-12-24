@@ -64,6 +64,15 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   const [converting, setConverting] = useState(0);
   const [dictating, setDictating] = useState(false);
 
+  const focusAsked = useSessions((state) => state.focusPrompt === sessionId);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!focusAsked || !input) return;
+    useSessions.setState({ focusPrompt: null });
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, [focusAsked]);
+
   // The system dictation can also end by Esc, Fn or silence; main reports it.
   useEffect(
     () =>

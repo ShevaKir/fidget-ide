@@ -66,6 +66,10 @@ interface SessionsState {
   deleteFromHistory(id: string): Promise<void>;
   nextWaiting(currentId: string): string | undefined;
   setDraft(id: string, draft: string): void;
+  /** The session whose prompt takes the focus as soon as it is on screen. */
+  focusPrompt: string | null;
+  /** Adds text to the end of the draft and moves the focus there. */
+  addToDraft(id: string, text: string): void;
   addDraftImage(id: string, image: ImageAttachment): void;
   removeDraftImage(id: string, index: number): void;
   /** Sends the draft, or queues its text while a turn is running. */
@@ -130,6 +134,7 @@ export const useSessions = create<SessionsState>((set, get) => {
     external: {},
     knownCommands: [],
     knownAgents: [],
+    focusPrompt: null,
     promptHistory: [],
     defaultMode: 'manual',
 
@@ -247,6 +252,13 @@ export const useSessions = create<SessionsState>((set, get) => {
     },
 
     setDraft: (id, draft) => update(id, (session) => ({ ...session, draft })),
+    addToDraft: (id, text) => {
+      update(id, (session) => {
+        const gap = session.draft === '' || /\s$/.test(session.draft) ? '' : ' ';
+        return { ...session, draft: `${session.draft}${gap}${text} ` };
+      });
+      set({ focusPrompt: id });
+    },
 
     addDraftImage: (id, image) =>
       update(id, (session) => ({ ...session, draftImages: [...session.draftImages, image] })),

@@ -27,16 +27,25 @@
     "open": "Open on claude.ai",
     "copyLink": "Copy link",
     "openNamed": "Open on claude.ai: {title}",
+    "openSession": "Open the session: {title}",
     "openPicture": "Open the picture: {title}",
     "copyNamed": "Copy link: {title}",
-    "deleteNamed": "Delete: {title}",
-    "version": "version {version}",
     "deleting": "Deleting…",
     "deleteTitle": "Delete the artifact?",
     "deleteBody": "\"{title}\" will be deleted from claude.ai. Its link stops working for everyone, and this cannot be undone. The local file stays.",
     "deleteConfirm": "Delete forever",
     "deleteFailed": "Not deleted: {error}",
-    "hide": "Remove from the list"
+    "hide": "Remove from the list",
+    "openFile": "Open the file: {file}",
+    "enlarge": "Enlarge the picture",
+    "addToSession": "Add to session",
+    "addToSessionNamed": "Add to session: {title}",
+    "moreNamed": "More actions: {title}",
+    "delete": "Delete",
+    "versionShort": "v{version}",
+    "createdAt": "Created {when}",
+    "updatedAt": "Updated {when}",
+    "justNow": "just now"
   },
   "session": {
     "remote": {

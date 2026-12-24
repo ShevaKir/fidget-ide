@@ -27,16 +27,25 @@
     "open": "Відкрити на claude.ai",
     "copyLink": "Скопіювати посилання",
     "openNamed": "Відкрити на claude.ai: {title}",
+    "openSession": "Відкрити сесію: {title}",
     "openPicture": "Відкрити знімок: {title}",
     "copyNamed": "Скопіювати посилання: {title}",
-    "deleteNamed": "Видалити: {title}",
-    "version": "версія {version}",
     "deleting": "Видаляється…",
     "deleteTitle": "Видалити артефакт?",
     "deleteBody": "«{title}» буде видалено з claude.ai. Посилання перестане працювати для всіх, повернути не можна. Локальний файл залишиться.",
     "deleteConfirm": "Видалити назавжди",
     "deleteFailed": "Не видалено: {error}",
-    "hide": "Прибрати зі списку"
+    "hide": "Прибрати зі списку",
+    "openFile": "Відкрити файл: {file}",
+    "enlarge": "Збільшити знімок",
+    "addToSession": "Додати в сесію",
+    "addToSessionNamed": "Додати в сесію: {title}",
+    "moreNamed": "Інші дії: {title}",
+    "delete": "Видалити",
+    "versionShort": "v{version}",
+    "createdAt": "Створено {when}",
+    "updatedAt": "Оновлено {when}",
+    "justNow": "щойно"
   },
   "session": {
     "remote": {

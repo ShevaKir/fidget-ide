@@ -86,7 +86,7 @@ function Item({ item, sessionId, streaming, waiting }: ItemProps) {
     case 'tool':
       return <ToolRow item={item} waiting={waiting} />;
     case 'artifact':
-      return <ArtifactCard item={item} />;
+      return <ArtifactCard item={item} sessionId={sessionId} />;
     case 'permission':
       return <PermissionCard item={item} sessionId={sessionId} />;
     case 'question':

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ArtifactsState } from '../../../shared/ipc';
+import type { ArtifactsState, ProjectArtifact } from '../../../shared/ipc';
 
 interface ArtifactsStore extends ArtifactsState {
   loaded: boolean;
@@ -10,6 +10,10 @@ interface ArtifactsStore extends ArtifactsState {
   deleting: Record<string, true>;
   /** Why the last deletion failed, by link. */
   errors: Record<string, string>;
+  /** Waits for the user to confirm its deletion. */
+  pendingDelete: ProjectArtifact | null;
+  askDelete(url: string): void;
+  cancelDelete(): void;
   refresh(): Promise<void>;
   remove(url: string): Promise<void>;
   hide(url: string): Promise<void>;
@@ -33,6 +37,11 @@ export const useArtifacts = create<ArtifactsStore>((set, get) => ({
   loaded: false,
   deleting: {},
   errors: {},
+  pendingDelete: null,
+
+  askDelete: (url) =>
+    set((state) => ({ pendingDelete: state.artifacts.find((item) => item.url === url) ?? null })),
+  cancelDelete: () => set({ pendingDelete: null }),
 
   refresh: async () => set({ ...(await window.fidget.listArtifacts()), loaded: true }),
 

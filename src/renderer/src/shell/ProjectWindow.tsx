@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ProjectInfo } from '../../../shared/ipc';
 import { connectLayoutPersistence, useLayout } from '../store/layout';
 import { commands } from '../commands';
+import { DeleteArtifactDialog } from '../artifacts/DeleteArtifactDialog';
 import { ImageViewer } from '../session/ImageViewer';
 import { connectArtifacts } from '../store/artifacts';
 import { connectAgentState } from '../store/agent';
@@ -117,6 +118,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     <>
       <AppShell projectName={project.name} projectPath={project.path} scratch={project.scratch} />
       <ImageViewer />
+      <DeleteArtifactDialog />
     </>
   );
 }

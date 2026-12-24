@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import log from 'electron-log/main';
 import type { AgentEvent } from '../../shared/agent/events';
@@ -6,6 +7,7 @@ import { findArtifactEvents } from '../agent/claude/artifact-history';
 import { findProjectFolder } from '../agent/claude/history';
 import { claudeProvider } from '../agent/claude/provider';
 import { historyRoot } from '../agent/sessions';
+import { resolveInside, toRelative } from '../projects/tree';
 import { settings } from '../settings';
 import { allWindows, projectPathFor } from '../windows';
 import { applyArtifactEvent, dropArtifact, isShown, type ArtifactBook } from './records';
@@ -36,16 +38,31 @@ function saveBook(cwd: string, before: ArtifactBook, after: ArtifactBook): boole
   return true;
 }
 
+/** The page's file for the renderer: only one it may open, inside the project. */
+function projectFile(cwd: string, file: string | undefined): string | undefined {
+  if (!file || !existsSync(file)) return undefined;
+  try {
+    return toRelative(cwd, resolveInside(cwd, file));
+  } catch {
+    return undefined;
+  }
+}
+
 function stateOf(cwd: string): ArtifactsState {
   const { artifacts, deleted } = readBook(cwd);
   return {
-    artifacts: artifacts.filter(isShown).map(({ url, title, version, updatedAt, sessionId }) => ({
-      url,
-      title,
-      updatedAt,
-      ...(version === undefined ? {} : { version }),
-      ...(sessionId === undefined ? {} : { sessionId }),
-    })),
+    artifacts: artifacts.filter(isShown).map((record) => {
+      const { url, title, version, updatedAt, sessionId } = record;
+      const file = projectFile(cwd, record.file);
+      return {
+        url,
+        title,
+        updatedAt,
+        ...(version === undefined ? {} : { version }),
+        ...(file === undefined ? {} : { file }),
+        ...(sessionId === undefined ? {} : { sessionId }),
+      };
+    }),
     deleted,
     snapshots: Object.fromEntries(
       artifacts.flatMap(({ url, snapshotAt }) => (snapshotAt ? [[url, snapshotAt]] : [])),

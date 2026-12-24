@@ -789,9 +789,11 @@ test('the real CLI creates an artifact, and Fidget IDE deletes it from its windo
       .getByRole('region', { name: /^Update the artifact/ })
       .getByRole('button', { name: 'Update' })
       .click({ timeout: 60_000 });
-    await expect(cards.last()).toContainText('Artifact updated · version 2', { timeout: 60_000 });
+    await expect(cards.last()).toContainText('Artifact updated', { timeout: 60_000 });
+    await expect(cards.last()).toContainText('v2');
   } finally {
-    await list.getByRole('button', { name: /^Delete: / }).click();
+    await list.getByRole('button', { name: /^More actions: / }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
     await page.getByRole('button', { name: 'Delete forever' }).click();
     await expect(card).toContainText('Artifact deleted', { timeout: 70_000 });
   }

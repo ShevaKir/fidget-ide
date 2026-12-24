@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
 import {
   claudeLog,
   createHarness,
@@ -44,6 +44,12 @@ async function createArtifact(page: Page) {
   await expect(stream(page).getByText('artifact step 1 done')).toBeVisible();
 }
 
+/** Opens the confirmation from the "More actions" menu of a card. */
+async function askDelete(page: Page, card: Locator) {
+  await card.getByRole('button', { name: 'More actions: Test report' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+}
+
 const showWindow = (page: Page) =>
   page
     .getByRole('navigation', { name: 'Right tools' })
@@ -66,7 +72,8 @@ test('asks in plain words and shows a card for a new page and for its update', a
   await expect(update).toContainText('Test report');
   await update.getByRole('button', { name: 'Update' }).click();
   await expect(cards(page)).toHaveCount(2);
-  await expect(cards(page).last()).toContainText('Artifact updated · version 2');
+  await expect(cards(page).last()).toContainText('Artifact updated');
+  await expect(cards(page).last()).toContainText('v2');
   await expect(cards(page).last()).not.toContainText('Only you');
 
   await cards(page).last().getByRole('button', { name: 'Copy link' }).click();
@@ -80,7 +87,10 @@ test('asks in plain words and shows a card for a new page and for its update', a
       (globalThis as { opened?: string }).opened = url;
     };
   });
-  await cards(page).last().getByRole('button', { name: 'Open on claude.ai' }).click();
+  // An empty spot of the card: the whole of it is the link.
+  await cards(page)
+    .last()
+    .click({ position: { x: 20, y: 20 } });
   await expect.poll(() => app.evaluate(() => (globalThis as { opened?: string }).opened)).toBe(URL);
   await page.screenshot({ path: test.info().outputPath('cards.png') });
   await app.close();
@@ -93,7 +103,9 @@ test('lists the artifacts of the project and keeps them after a restart', async 
   await createArtifact(page);
   await expect(list(page).getByRole('listitem')).toHaveCount(1);
   await expect(list(page)).toContainText('Test report');
-  await expect(list(page).getByRole('button', { name: 'make a report' })).toBeVisible();
+  await expect(
+    list(page).getByRole('button', { name: 'Open the session: make a report' }),
+  ).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('window.png') });
   await app.close();
 
@@ -117,23 +129,47 @@ async function reopenLauncher(app: ElectronApplication, project: Page): Promise<
   return launcher;
 }
 
+test('adds the link to the prompt and opens the file of the page', async () => {
+  writeFileSync(path.join(harness.folder('project'), 'report.html'), '<h1>Report</h1>');
+  const [app, page] = await open();
+  await showWindow(page);
+  await createArtifact(page);
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill('Look at');
+  await cards(page).getByRole('button', { name: 'Add to session' }).click();
+  await expect(prompt).toHaveValue(`Look at ${URL} `);
+  await expect(prompt).toBeFocused();
+  await prompt.fill('');
+
+  await list(page).getByRole('button', { name: 'Open the file: report.html' }).click();
+  await expect(page.getByRole('tab', { name: 'report.html' })).toBeVisible();
+  await expect(prompt).toBeHidden();
+  // From a file, the link goes to the session the user last worked in.
+  await list(page).getByRole('button', { name: 'Add to session' }).click();
+  await expect(prompt).toHaveValue(`${URL} `);
+  await expect(prompt).toBeFocused();
+  await page.keyboard.type('explain');
+  await expect(prompt).toHaveValue(`${URL} explain`);
+  await page.screenshot({ path: test.info().outputPath('added.png') });
+  await app.close();
+});
+
 test('deletes only the confirmed artifact and marks its card', async () => {
   const [app, page] = await open();
   await showWindow(page);
   await createArtifact(page);
 
-  await list(page).getByRole('listitem').hover();
   await list(page).getByRole('button', { name: 'Copy link: Test report' }).click();
   await expect(list(page).getByRole('button', { name: 'Copied' })).toBeVisible();
 
-  const remove = list(page).getByRole('button', { name: 'Delete: Test report' });
-  await remove.click();
+  await askDelete(page, list(page));
   const dialog = page.getByRole('dialog', { name: 'Delete the artifact?' });
   await expect(dialog).toContainText('Test report');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(list(page)).toContainText('Test report');
 
-  await remove.click();
+  // The card in the stream deletes too.
+  await askDelete(page, cards(page));
   await dialog.getByRole('button', { name: 'Delete forever' }).click();
   await expect(list(page)).toBeHidden();
   await expect(cards(page)).toContainText('Artifact deleted');
@@ -150,7 +186,7 @@ test('says why a deletion failed and can take the row off the list', async () =>
   const [app, page] = await open({ FAKE_ARTIFACT_DELETE: 'fail' });
   await showWindow(page);
   await createArtifact(page);
-  await list(page).getByRole('button', { name: 'Delete: Test report' }).click();
+  await askDelete(page, list(page));
   await page.getByRole('button', { name: 'Delete forever' }).click();
   await expect(list(page).getByRole('alert')).toContainText(
     'Not deleted: The artifact was not found.',
@@ -225,7 +261,7 @@ test('finds artifacts made in the terminal and opens their session', async () =>
   await showWindow(page);
   await expect(list(page)).toContainText('Old report');
   await expect(list(page)).toContainText('Nov 26, 2026');
-  await list(page).getByRole('button', { name: 'Old question' }).click();
+  await list(page).getByRole('button', { name: 'Open the session: Old question' }).click();
   await expect(page.getByRole('region', { name: 'Artifact: Old report' })).toBeVisible();
   await app.close();
 });
@@ -265,13 +301,25 @@ test('shows a picture of the page, drawn apart from the app and the network', as
   await expect(list(page).getByRole('button', { name: /^Open the picture/ })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('picture.png') });
 
-  const colour = await picture.locator('img').evaluate((image: HTMLImageElement) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
-    const context = canvas.getContext('2d');
-    context?.drawImage(image, image.naturalWidth - 20, image.naturalHeight - 20, 1, 1, 0, 0, 1, 1);
-    return [...(context?.getImageData(0, 0, 1, 1).data ?? [])];
-  });
+  const colour = await cards(page)
+    .locator('img')
+    .evaluate((image: HTMLImageElement) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext('2d');
+      context?.drawImage(
+        image,
+        image.naturalWidth - 20,
+        image.naturalHeight - 20,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+      );
+      return [...(context?.getImageData(0, 0, 1, 1).data ?? [])];
+    });
   expect(colour[0]).toBeLessThan(40);
   expect(colour[1]).toBeGreaterThan(120);
   expect(hits).toEqual([]);
@@ -287,7 +335,7 @@ test('shows a picture of the page, drawn apart from the app and the network', as
   // The picture goes together with the artifact.
   const saved = () => readdirSync(path.join(harness.userData, 'artifact-snapshots'));
   expect(saved()).toHaveLength(1);
-  await list(page).getByRole('button', { name: 'Delete: Test report' }).click();
+  await askDelete(page, list(page));
   await page.getByRole('button', { name: 'Delete forever' }).click();
   await expect(cards(page)).toContainText('Artifact deleted');
   await expect(picture).toBeHidden();

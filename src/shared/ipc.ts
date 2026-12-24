@@ -257,6 +257,8 @@ export interface ProjectArtifact {
   title: string;
   version?: number;
   updatedAt: number;
+  /** Relative to the project, while the file is still there. */
+  file?: string;
   /** The session that saved it last, when known. */
   sessionId?: string;
 }
