@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ProjectInfo } from '../../../shared/ipc';
 import { connectLayoutPersistence, useLayout } from '../store/layout';
 import { commands } from '../commands';
+import { connectArtifacts } from '../store/artifacts';
 import { connectAgentState } from '../store/agent';
 import { useProject } from '../store/project';
 import { connectChanges } from '../store/changes';
@@ -60,6 +61,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     const disconnectLayout = connectLayoutPersistence();
     if (useLayout.getState().tabs.length === 0) commands.execute('session.new');
     connectAgentState();
+    const disconnectArtifacts = connectArtifacts();
     const disconnectTree = connectTree();
     const disconnectChanges = connectChanges();
     const disconnectGit = connectGit();
@@ -89,6 +91,7 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     return () => {
       clearInterval(externalTimer);
       disconnectLayout();
+      disconnectArtifacts();
       disconnectTree();
       disconnectChanges();
       disconnectGit();

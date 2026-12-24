@@ -62,6 +62,17 @@ export interface AgentProvider {
    * for small jobs such as a commit message (D-117). `input` goes to stdin.
    */
   ask(executable: string, request: OneShotRequest): Promise<string>;
+  /**
+   * Deletes one artifact from claude.ai for good, after the user confirmed it (D-169).
+   * Resolves only when the agent reports the deletion.
+   */
+  deleteArtifact(executable: string, target: ArtifactTarget): Promise<void>;
+}
+
+export interface ArtifactTarget {
+  url: string;
+  artifactId?: string | undefined;
+  title: string;
 }
 
 export interface OneShotRequest {

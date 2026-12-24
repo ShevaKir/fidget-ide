@@ -1,0 +1,113 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 2px 7px 8px;
+  border-radius: var(--radius);
+}
+
+.row:hover,
+.row:focus-within {
+  background: var(--bg-selected);
+}
+
+.row[aria-busy='true'] .title {
+  color: var(--text-faint);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title,
+.session {
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  flex: 1;
+  color: var(--text-primary);
+}
+
+.title:hover,
+.session:hover {
+  text-decoration: underline;
+}
+
+/* Stays reachable by keyboard while hidden. */
+.actions {
+  display: flex;
+  flex: none;
+  opacity: 0;
+}
+
+.actions button {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+}
+
+.row:hover .actions,
+.row:focus-within .actions {
+  opacity: 1;
+}
+
+.subtitle {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.session {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--status-error-text);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.dialogActions {
+  display: flex;
+  gap: 8px;
+}

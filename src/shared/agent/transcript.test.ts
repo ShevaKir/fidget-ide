@@ -210,3 +210,31 @@ describe('item ids', () => {
     expect(new Set(ids(state)).size).toBe(state.items.length);
   });
 });
+
+describe('artifacts', () => {
+  const saved = (toolUseId: string, version: number): AgentEvent => ({
+    type: 'artifact_saved',
+    toolUseId,
+    artifact: {
+      url: 'https://claude.ai/artifact/a',
+      title: 'Report',
+      updated: version > 1,
+      version,
+      private: version === 1,
+    },
+  });
+  const cards = (state: typeof running) => state.items.filter((item) => item.kind === 'artifact');
+
+  it('keep one card per turn, at the end, with the latest version', () => {
+    const text: AgentEvent = { type: 'assistant_text', messageId: 'm1', text: 'Better now' };
+    const state = [saved('t1', 1), text, saved('t2', 2)].reduce(applyAgentEvent, running);
+    expect(cards(state)).toMatchObject([{ id: 'artifact-t1', version: 2, updated: false }]);
+    expect(state.items.at(-1)?.kind).toBe('artifact');
+  });
+
+  it('get a new card in the next turn', () => {
+    const first = applyAgentEvent(running, saved('t1', 1));
+    const state = applyAgentEvent(addUserMessage(first, 'u2', 'again'), saved('t2', 2));
+    expect(cards(state)).toMatchObject([{ version: 1 }, { version: 2, updated: true }]);
+  });
+});

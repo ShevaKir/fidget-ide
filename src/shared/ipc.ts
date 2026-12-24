@@ -144,6 +144,10 @@ export const IpcChannel = {
   RevealAgentFile: 'agent:reveal-file',
   Remember: 'agent:remember',
   ChangePermissionRule: 'agent:change-permission-rule',
+  ListArtifacts: 'artifacts:list',
+  DeleteArtifact: 'artifacts:delete',
+  HideArtifact: 'artifacts:hide',
+  ArtifactsChanged: 'artifacts:changed',
   OpenExternal: 'app:open-external',
   ListBrowsers: 'app:list-browsers',
   OpenInBrowser: 'app:open-in-browser',
@@ -246,6 +250,23 @@ export interface SessionEvent {
   event: AgentEvent;
 }
 
+/** An artifact on claude.ai that a session of this project made or changed (D-169). */
+export interface ProjectArtifact {
+  url: string;
+  title: string;
+  version?: number;
+  updatedAt: number;
+  /** The session that saved it last, when known. */
+  sessionId?: string;
+}
+
+export interface ArtifactsState {
+  /** Newest first. */
+  artifacts: ProjectArtifact[];
+  /** Links that no longer work: cards of deleted artifacts say so. */
+  deleted: string[];
+}
+
 export type AgentFileKind = 'instructions' | 'memory' | 'settings' | 'agent' | 'skill';
 
 export interface AgentFile {
@@ -276,6 +297,13 @@ export interface ClaudeInstall {
 }
 
 export interface FidgetApi {
+  /** Artifacts of this project, including ones found in the CLI's history on disk. */
+  listArtifacts(): Promise<ArtifactsState>;
+  /** Deletes it from claude.ai for good; the user has confirmed. */
+  deleteArtifact(url: string): Promise<void>;
+  /** Takes it off the project's list only. */
+  hideArtifact(url: string): Promise<void>;
+  onArtifactsChanged(listener: (state: ArtifactsState) => void): () => void;
   getContext(): Promise<WindowContext>;
   closeWindow(): void;
   listRecents(): Promise<RecentProject[]>;

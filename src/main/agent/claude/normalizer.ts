@@ -13,6 +13,7 @@ import type {
   RateLimitWindow,
 } from '../../../shared/agent/events';
 import { rateLimitWindowIds } from '../../../shared/agent/events';
+import { ArtifactReader } from './artifacts';
 import { clampPercent, toMcpStatus } from './inspector';
 
 const initMessage = z.object({
@@ -192,6 +193,9 @@ const canUseTool = z.object({
     input: z.unknown().optional(),
     description: z.string().optional(),
     permission_suggestions: z.array(permissionSuggestion).nullable().optional(),
+    decision_reason: z.string().optional(),
+    suppress_always_allow_rule: z.boolean().optional(),
+    default_to_no: z.boolean().optional(),
   }),
 });
 
@@ -318,6 +322,7 @@ export class ClaudeNormalizer {
   private readonly asked = new Set<string>();
   private readonly decided = new Set<string>();
   private contextWindow: number | null = null;
+  private readonly artifacts = new ArtifactReader();
 
   takePending(requestId: string): PendingRequest | undefined {
     const request = this.pending.get(requestId);
@@ -457,6 +462,7 @@ export class ClaudeNormalizer {
           return [{ type: 'question_request', requestId, questions: toQuestions(input.data) }];
         }
       }
+      const artifact = this.artifacts.request(request);
       return [
         {
           type: 'permission_request',
@@ -464,9 +470,13 @@ export class ClaudeNormalizer {
             requestId,
             ...(request.tool_use_id === undefined ? {} : { toolUseId: request.tool_use_id }),
             tool: request.tool_name,
-            input: request.input,
+            input: this.artifacts.visibleInput(request.tool_name, request.input),
             ...(request.description === undefined ? {} : { description: request.description }),
-            canAlwaysAllow: suggestions.some((item) => item.type === 'addRules'),
+            canAlwaysAllow:
+              !request.suppress_always_allow_rule &&
+              suggestions.some((item) => item.type === 'addRules'),
+            ...(request.default_to_no ? { dangerous: true } : {}),
+            ...(artifact ? { artifact } : {}),
           },
         },
       ];
@@ -477,6 +487,9 @@ export class ClaudeNormalizer {
       this.pending.delete(cancelled.data.request_id);
       return [{ type: 'request_cancelled', requestId: cancelled.data.request_id }];
     }
+
+    const listed = this.artifacts.listed(message);
+    if (listed) return [listed];
 
     if (compactBoundary.safeParse(message).success) return [{ type: 'context_compacted' }];
 
@@ -511,6 +524,11 @@ export class ClaudeNormalizer {
     if (assistant.success) {
       const { id, content } = assistant.data.message;
       const parent = assistant.data.parent_tool_use_id;
+      for (const block of content) {
+        if (block.type === 'tool_use' && block.id && block.name) {
+          this.artifacts.called(block.id, block.name, block.input);
+        }
+      }
       // A subagent's text and thinking stay inside it; only its tool calls are shown.
       if (parent) {
         return content.flatMap((block): AgentEvent[] =>
@@ -580,9 +598,17 @@ export class ClaudeNormalizer {
     const user = userMessage.safeParse(message);
     if (user.success) {
       const parent = user.data.parent_tool_use_id;
+      const toolData = user.data.tool_use_result ?? user.data.toolUseResult;
       const results = user.data.message.content.flatMap((block): AgentEvent[] => {
         const parsed = toolResultBlock.safeParse(block);
         if (!parsed.success) return [];
+        const artifact = parsed.data.is_error
+          ? null
+          : this.artifacts.finished(
+              parsed.data.tool_use_id,
+              toolOutputText(parsed.data.content),
+              toolData,
+            );
         return [
           {
             type: 'tool_result',
@@ -591,10 +617,10 @@ export class ClaudeNormalizer {
             isError: parsed.data.is_error === true,
             ...(parent ? { parentToolUseId: parent } : {}),
           },
+          ...(artifact ? [artifact] : []),
         ];
       });
       if (parent) return results;
-      const toolData = user.data.tool_use_result ?? user.data.toolUseResult;
       const decisions = (user.data.tool_result_meta ?? []).flatMap((raw) => this.decisionFrom(raw));
       return [...decisions, ...results, ...this.trackTasks(toolData)];
     }

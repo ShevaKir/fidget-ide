@@ -16,6 +16,7 @@ import type {
   PermissionRule,
   Question,
   RequestResponse,
+  SavedArtifact,
   SessionStatus,
   SettingsProblem,
   SkillInfo,
@@ -47,12 +48,19 @@ export interface QuestionItem {
   state: RequestState;
 }
 
+/** One per artifact and turn: later versions of the same turn replace it. */
+export interface ArtifactItem extends SavedArtifact {
+  kind: 'artifact';
+  id: string;
+}
+
 export type TranscriptItem =
   | { kind: 'user'; id: string; text: string; images?: string[] }
   | { kind: 'assistant'; id: string; text: string }
   | { kind: 'thinking'; id: string; text: string; durationMs?: number }
   | { kind: 'error'; id: string; text: string }
   | { kind: 'stopped'; id: string }
+  | ArtifactItem
   /** Pending from the `/compact` message until the CLI reports the result. */
   | { kind: 'compacted'; id: string; pending?: boolean }
   | PermissionItem
@@ -297,12 +305,33 @@ function settledStatus(state: Transcript): SessionStatus {
   return state.backgroundTasks > 0 ? 'running' : 'done';
 }
 
+/** A page the agent keeps improving within one turn stays one card, moved to the end. */
+function saveArtifact(state: Transcript, toolUseId: string, artifact: SavedArtifact): Transcript {
+  const turnStart = state.items.findLastIndex((item) => item.kind === 'user');
+  const index = state.items.findLastIndex(
+    (item, position) =>
+      position > turnStart && item.kind === 'artifact' && item.url === artifact.url,
+  );
+  const old = state.items[index];
+  const item: ArtifactItem =
+    old?.kind === 'artifact'
+      ? { ...artifact, kind: 'artifact', id: old.id, updated: old.updated }
+      : { ...artifact, kind: 'artifact', id: uniqueId(state.items, `artifact-${toolUseId}`) };
+  return { ...state, items: [...state.items.filter((other) => other !== old), item] };
+}
+
 export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcript {
   switch (event.type) {
     case 'session_started':
     case 'commands_changed':
     case 'rate_limits':
+    case 'artifacts_listed':
+    case 'artifact_deleted':
+      // Main keeps the lists of artifacts; a card asks there whether its page still exists.
       return state;
+
+    case 'artifact_saved':
+      return saveArtifact(state, event.toolUseId, event.artifact);
 
     case 'assistant_delta':
       return appendAssistantText(state, event.messageId, (text) => text + event.text);

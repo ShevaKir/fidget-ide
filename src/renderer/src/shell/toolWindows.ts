@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
+import { ArtifactsWindow } from '../artifacts/ArtifactsWindow';
 import { ChangesWindow } from '../files/ChangesWindow';
 import { FilesWindow } from '../files/FilesWindow';
 import { GitWindow } from '../git/GitWindow';
@@ -86,4 +87,10 @@ registerToolWindow({
   version: '0.2',
   component: GitWindow,
 });
-registerToolWindow({ id: 'artifacts', side: 'right', icon: Package, version: '0.4' });
+registerToolWindow({
+  id: 'artifacts',
+  side: 'right',
+  icon: Package,
+  version: '0.4',
+  component: ArtifactsWindow,
+});

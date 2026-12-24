@@ -20,6 +20,22 @@
     "terminalBusy": "Working in terminal",
     "terminalIdle": "Open in terminal"
   },
+  "artifacts": {
+    "project": "This project",
+    "empty": "Artifacts the agent creates in this project appear here.",
+    "open": "Open on claude.ai",
+    "copyLink": "Copy link",
+    "openNamed": "Open on claude.ai: {title}",
+    "copyNamed": "Copy link: {title}",
+    "deleteNamed": "Delete: {title}",
+    "version": "version {version}",
+    "deleting": "Deleting…",
+    "deleteTitle": "Delete the artifact?",
+    "deleteBody": "\"{title}\" will be deleted from claude.ai. Its link stops working for everyone, and this cannot be undone. The local file stays.",
+    "deleteConfirm": "Delete forever",
+    "deleteFailed": "Not deleted: {error}",
+    "hide": "Remove from the list"
+  },
   "session": {
     "remote": {
       "label": "Remote Control",
@@ -63,6 +79,33 @@
     },
     "modeLabel": "Permission mode",
     "modelLabel": "Model",
+    "artifact": {
+      "created": "Artifact created",
+      "updated": "Artifact updated",
+      "deleted": "Artifact deleted",
+      "private": "Only you can see it",
+      "card": "Artifact: {title}",
+      "ask": {
+        "create": "Create an artifact on claude.ai?",
+        "update": "Update the artifact on claude.ai?",
+        "delete": "Delete the artifact forever?"
+      },
+      "note": {
+        "create": "The page is uploaded to claude.ai. At first only you can see it.",
+        "update": "The page on claude.ai is replaced. Everyone it is shared with sees the new version.",
+        "delete": "The link stops working for everyone. This cannot be undone."
+      },
+      "allow": {
+        "create": "Create",
+        "update": "Update",
+        "delete": "Delete forever"
+      },
+      "resolved": {
+        "create": "Create artifact",
+        "update": "Update artifact",
+        "delete": "Delete artifact"
+      }
+    },
     "permission": {
       "title": "Allow {tool}?",
       "allow": "Allow",

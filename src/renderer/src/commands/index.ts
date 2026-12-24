@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { languages } from '../../../shared/i18n';
 import { COMMIT_HASH } from '../../../shared/git';
 import { CHANGES_TAB_PREFIX, useChanges } from '../store/changes';
+import { useArtifacts } from '../store/artifacts';
 import { useLayout } from '../store/layout';
 import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
@@ -581,6 +582,19 @@ commands.register({
   id: 'link.openIn',
   params: z.object({ url: z.string(), browser: z.string() }),
   run: ({ url, browser }) => window.fidget.openInBrowser(browser, url),
+});
+
+commands.register({
+  id: 'artifact.delete',
+  params: z.object({ url: z.string() }),
+  run: ({ url }) => useArtifacts.getState().remove(url),
+});
+
+/** Off the project's list only: for one that claude.ai no longer has. */
+commands.register({
+  id: 'artifact.hide',
+  params: z.object({ url: z.string() }),
+  run: ({ url }) => useArtifacts.getState().hide(url),
 });
 
 commands.register({

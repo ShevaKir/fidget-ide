@@ -19,6 +19,7 @@ import {
   type SessionSummary,
 } from '../../shared/ipc';
 import { SessionCosts } from '../../shared/agent/spend';
+import { noteArtifactEvent } from '../artifacts/artifacts';
 import { shortenHome } from '../env/shorten-home';
 import { attention } from '../notifications/attention';
 import { settings } from '../settings';
@@ -95,7 +96,7 @@ function historyCost(cwd: string, sessionId: string): number {
   return listSessions(folder).find((session) => session.id === sessionId)?.costUsd ?? 0;
 }
 
-function historyRoot(): string | undefined {
+export function historyRoot(): string | undefined {
   return app.isPackaged ? undefined : process.env['FIDGET_CLAUDE_PROJECTS'];
 }
 
@@ -127,6 +128,7 @@ async function startSession(
       if (event.type === 'session_cost') {
         agentState.addSpend(costs.report(sessionId, event.costUsd));
       }
+      noteArtifactEvent(cwd, sessionId, event);
       attention.onEvent(sessionId, event);
       rememberEditable(contents, event);
       if (!contents.isDestroyed()) {

@@ -739,3 +739,43 @@ test('the real CLI turns Remote Control on with a claude.ai link and off again',
   forgetLiveProject(folder);
   harness.cleanup();
 });
+
+test('the real CLI creates an artifact, and Fidget IDE deletes it from its window', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live');
+  writeFileSync(
+    path.join(folder, 'page.html'),
+    '<title>Fidget IDE live test</title>\n<h1>Fidget IDE live test</h1>\n',
+  );
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await page
+    .getByRole('navigation', { name: 'Right tools' })
+    .getByRole('button', { name: 'Artifacts' })
+    .click();
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill('Publish page.html from this folder as an artifact, as it is. Nothing else.');
+  await prompt.press('Enter');
+  // `-p` hides the artifact tools without our environment variable: then nothing is asked here.
+  await page
+    .getByRole('region', { name: /^Create an artifact/ })
+    .getByRole('button', { name: 'Create' })
+    .click({ timeout: 60_000 });
+
+  const card = page.getByRole('region', { name: /^Artifact: / });
+  await expect(card).toContainText('Artifact created', { timeout: 60_000 });
+  await card.getByRole('button', { name: 'Copy link' }).click();
+  const link = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(link).toMatch(/^https:\/\/claude\.ai\//);
+  // If the rest fails, this is the page to delete by hand.
+  console.log(`Live test artifact: ${link}`);
+
+  const list = page.getByRole('list', { name: 'This project' });
+  await list.getByRole('button', { name: /^Delete: / }).click();
+  await page.getByRole('button', { name: 'Delete forever' }).click();
+  await expect(card).toContainText('Artifact deleted', { timeout: 70_000 });
+  await expect(list).toBeHidden();
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});

@@ -75,7 +75,8 @@ if (process.argv[2] === 'update') {
 log({ event: 'spawn', args: process.argv.slice(2), cwd: process.cwd() });
 
 // A one-shot question, such as a commit message (D-117): the prompt and stdin are echoed back.
-if (process.argv.includes('--system-prompt')) {
+// The helper that deletes an artifact talks over stream-json instead, see `artifactHelper`.
+if (process.argv.includes('--system-prompt') && !process.argv.includes('--input-format')) {
   let input = '';
   process.stdin.on('data', (chunk) => (input += chunk));
   process.stdin.on('end', () => {
@@ -399,11 +400,124 @@ if (process.argv.includes('--system-prompt')) {
     costUsd += 0.25;
   }
 
+  /**
+   * Artifacts as CLI 2.1.358 reports them (fixture `artifacts.jsonl`): the first turn uses the
+   * built-in tool, later ones the MCP server. The deleting helper is a process of its own.
+   */
+  const page = { url: 'https://claude.ai/artifact/FakePage', title: 'Test report' };
+  const pageId = '11111111-2222-4333-8444-555555555555';
+  let artifactAsk = null;
+
+  function askArtifact(id, name, input, request, onAllow) {
+    emit({
+      type: 'assistant',
+      message: { id: `msg_${id}`, content: [{ type: 'tool_use', id, name, input }] },
+    });
+    artifactAsk = { id, onAllow };
+    emit({
+      type: 'control_request',
+      request_id: `req-${id}`,
+      request: { subtype: 'can_use_tool', tool_name: name, tool_use_id: id, input, ...request },
+    });
+  }
+
+  function artifactResult(id, content, data, isError = false) {
+    const block = { type: 'tool_result', tool_use_id: id, content, is_error: isError };
+    emit({ type: 'user', message: { content: [block] }, tool_use_result: data });
+  }
+
+  function listArtifacts(artifacts) {
+    emit({ type: 'system', subtype: 'session_metadata', metadata: { artifacts } });
+  }
+
+  function artifactTurn(number) {
+    const file = path.join(process.cwd(), 'report.html');
+    const stamp = { ...page, kind: 'frame', updated_at: new Date().toISOString() };
+    if (number === 1) {
+      const request = {
+        input: {
+          file_path: file,
+          __artifactPublishTarget: null,
+          __artifactRoomJoinDisclosed: false,
+        },
+        description: 'create an artifact from "report.html"',
+        decision_reason: 'Claude wants to publish "report.html". It stays private to you.',
+      };
+      askArtifact('art-1', 'Artifact', { file_path: file }, request, () => {
+        listArtifacts([stamp]);
+        const saved = { ...page, path: file, artifact_id: pageId, updated: false };
+        artifactResult('art-1', 'Published', { ...saved, audience: 'owner', seq: 1 });
+      });
+      return;
+    }
+    if (number === 2) {
+      const tool = 'mcp__claude-artifacts__publish_files';
+      const input = { slug: page.url, files: [{ as: 'index.html', path: file }] };
+      const request = {
+        input: { slug: page.url, files: [{ as: 'index.html', uri: 'artifact-file://x/y' }] },
+        description: 'Updates the artifact "Test report".',
+        permission_suggestions: [{ type: 'addRules', rules: [{ toolName: tool }] }],
+      };
+      askArtifact('art-2', tool, input, request, () => {
+        listArtifacts([stamp]);
+        const text = JSON.stringify({ ...page, slug: pageId, seq: 2, read: 'owner' });
+        artifactResult('art-2', [{ type: 'text', text }], { content: [{ type: 'text', text }] });
+      });
+      return;
+    }
+    const tool = 'mcp__claude-artifacts__delete_artifact';
+    const request = {
+      description: 'Deletes the artifact "Test report".',
+      permission_suggestions: [],
+      suppress_always_allow_rule: true,
+      default_to_no: true,
+    };
+    askArtifact('art-3', tool, { slug: pageId, artifact_title: page.title }, request, () => {
+      listArtifacts(null);
+      const text = JSON.stringify({ deleted: true, slug: pageId });
+      artifactResult('art-3', [{ type: 'text', text }], { content: [{ type: 'text', text }] });
+    });
+  }
+
+  /** First tries another artifact, which must be refused, then the one it was asked about. */
+  function artifactHelper(prompt) {
+    const url = /https:\/\/\S+/.exec(prompt)?.[0];
+    const done = (result) => emit({ type: 'result', is_error: false, subtype: 'success', result });
+    if (process.env['FAKE_ARTIFACT_DELETE'] === 'fail') {
+      done('The artifact was not found.');
+      return;
+    }
+    const other = { action: 'delete', url: 'https://claude.ai/artifact/Other' };
+    askArtifact('del-1', 'Artifact', other, {}, () => log({ event: 'deleted', url: other.url }));
+    artifactAsk.onDeny = () => {
+      const input = { action: 'delete', url };
+      askArtifact('del-2', 'Artifact', input, {}, () => {
+        log({ event: 'deleted', url });
+        artifactResult('del-2', 'Artifact deleted', { artifact_delete: { url, deleted: true } });
+        done('Deleted.');
+      });
+    };
+  }
+
   let turn = 0;
   createInterface({ input: process.stdin }).on('line', (line) => {
     const message = JSON.parse(line);
     const isQuery = message.type === 'control_request' && message.request.subtype in queryAnswers;
     log({ event: isQuery ? 'query' : 'message', message });
+
+    if (message.type === 'control_response' && artifactAsk) {
+      const { id, onAllow, onDeny } = artifactAsk;
+      artifactAsk = null;
+      const { behavior, message: reason } = message.response.response;
+      if (behavior === 'allow') onAllow();
+      else artifactResult(id, reason, `Error: ${reason}`, true);
+      if (onDeny) onDeny();
+      else if (!process.argv.includes('--system-prompt')) {
+        assistantText(`msg_after_${id}`, `artifact step ${turn} done`);
+        emit({ type: 'result', is_error: false, subtype: 'success' });
+      }
+      return;
+    }
 
     if (message.type === 'control_response') {
       const result = message.response.response;
@@ -792,6 +906,11 @@ if (process.argv.includes('--system-prompt')) {
       setTimeout(() => {
         emit({ type: 'system', subtype: 'background_tasks_changed', tasks: [] });
       }, 800);
+      return;
+    }
+    if (mode === 'artifact') {
+      if (process.argv.includes('--system-prompt')) artifactHelper(message.message.content);
+      else artifactTurn(turn);
       return;
     }
     if (mode === 'thinking') {

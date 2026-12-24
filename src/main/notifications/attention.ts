@@ -54,7 +54,11 @@ function focusSession(sessionId: string): void {
 function bodyFor(kind: Kind, event: AgentEvent): string {
   if (kind === 'permission') {
     return event.type === 'permission_request'
-      ? t('notification.permission', { tool: event.request.tool })
+      ? t('notification.permission', {
+          tool: event.request.artifact
+            ? t(`session.artifact.resolved.${event.request.artifact.action}`)
+            : event.request.tool,
+        })
       : t('notification.question');
   }
   if (kind === 'finished') return t('notification.finished');

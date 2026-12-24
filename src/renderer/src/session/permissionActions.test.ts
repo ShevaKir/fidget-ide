@@ -30,4 +30,10 @@ describe('requestPrimaryResponses', () => {
     const withRule = { ...item('pending', 'a'), canAlwaysAllow: true };
     expect(requestPrimaryResponses(withRule).always).toEqual({ kind: 'allowAlways' });
   });
+
+  it('leaves a dangerous request to its own button', () => {
+    const responses = requestPrimaryResponses({ ...item('pending', 'a'), dangerous: true });
+    expect(responses.allow).toBeUndefined();
+    expect(responses.always).toBeUndefined();
+  });
 });

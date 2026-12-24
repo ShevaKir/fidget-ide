@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { readArtifactEvents } from './artifact-history';
+import { deletesArtifact, MCP_DELETE_TOOL } from './artifacts';
+
+const url = 'https://claude.ai/artifact/Mine';
+const target = { url, artifactId: 'id-1' };
+
+describe('deletesArtifact', () => {
+  it('accepts only the confirmed artifact, by link or by id', () => {
+    expect(deletesArtifact('Artifact', { action: 'delete', url }, target)).toBe(true);
+    expect(deletesArtifact(MCP_DELETE_TOOL, { slug: url }, target)).toBe(true);
+    expect(deletesArtifact(MCP_DELETE_TOOL, { slug: 'id-1' }, target)).toBe(true);
+  });
+
+  it('refuses anything else', () => {
+    const other = 'https://claude.ai/artifact/Other';
+    expect(deletesArtifact('Artifact', { action: 'delete', url: other }, target)).toBe(false);
+    expect(deletesArtifact('Artifact', { action: 'publish', url }, target)).toBe(false);
+    expect(deletesArtifact('Artifact', { url }, target)).toBe(false);
+    // With a path the tool deletes one uploaded file.
+    expect(deletesArtifact('Artifact', { action: 'delete', url, path: 'x' }, target)).toBe(false);
+    expect(deletesArtifact('Bash', { action: 'delete', url }, target)).toBe(false);
+    expect(deletesArtifact(MCP_DELETE_TOOL, { slug: 'id-2' }, target)).toBe(false);
+    expect(deletesArtifact(MCP_DELETE_TOOL, {}, { url })).toBe(false);
+    expect(deletesArtifact(MCP_DELETE_TOOL, null, { url })).toBe(false);
+  });
+});
+
+describe('readArtifactEvents', () => {
+  it('finds artifacts in a session file, with the time of each', () => {
+    const timestamp = '2026-11-26T10:00:00.000Z';
+    const lines = [
+      { type: 'user', message: { content: 'Make a report' }, timestamp },
+      {
+        type: 'assistant',
+        timestamp,
+        message: {
+          id: 'm1',
+          content: [
+            { type: 'tool_use', id: 't1', name: 'Artifact', input: { file_path: '/a.html' } },
+          ],
+        },
+      },
+      {
+        type: 'user',
+        timestamp,
+        message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'Published' }] },
+        toolUseResult: { url, title: 'Report', seq: 1, audience: 'owner', path: '/a.html' },
+      },
+    ];
+    const text = `${lines.map((line) => JSON.stringify(line)).join('\n')}\nbroken Artifact line\n`;
+    expect(readArtifactEvents(text, 's1')).toMatchObject([
+      {
+        sessionId: 's1',
+        at: Date.parse(timestamp),
+        event: { type: 'artifact_saved', artifact: { url, title: 'Report', version: 1 } },
+      },
+    ]);
+  });
+});

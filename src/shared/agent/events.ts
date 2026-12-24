@@ -64,6 +64,12 @@ export type AgentEvent =
   | { type: 'memory_saved'; entry: MemoryEntry }
   /** A message sent during a turn reached the agent: inside that turn, or as the start of the next. */
   | { type: 'user_message'; id: string; text: string }
+  /** The agent created an artifact on claude.ai or put a new version there (D-169). */
+  | { type: 'artifact_saved'; toolUseId: string; artifact: SavedArtifact }
+  /** `ref` is the artifact's link or its id: the CLI answers with either. */
+  | { type: 'artifact_deleted'; ref: string }
+  /** What the CLI remembers for this session; also names artifacts no result described. */
+  | { type: 'artifacts_listed'; artifacts: ListedArtifact[] }
   | { type: 'turn_finished'; outcome: 'success' | 'interrupted' | 'error'; message?: string }
   | { type: 'error'; message: string };
 
@@ -239,6 +245,36 @@ export interface RateLimitWindow {
   resetsAt: string | null;
 }
 
+export interface SavedArtifact {
+  url: string;
+  artifactId?: string;
+  title: string;
+  /** A new version of an existing page rather than a new page. */
+  updated: boolean;
+  /** Missing for a page started from a claude.ai type: it has no content yet. */
+  version?: number;
+  /** Known to be open only to the user; the CLI does not promise it for an update. */
+  private: boolean;
+  /** The local file it was made from. */
+  file?: string;
+}
+
+export interface ListedArtifact {
+  url: string;
+  title: string;
+  /** Unix time in milliseconds. */
+  updatedAt: number;
+}
+
+/** What the agent asks to do with an artifact. */
+export interface ArtifactRequest {
+  action: 'create' | 'update' | 'delete';
+  title?: string;
+  file?: string;
+  /** The CLI's own words: they name anything unusual, such as a page that is public. */
+  detail?: string;
+}
+
 export interface PermissionRequest {
   requestId: string;
   toolUseId?: string;
@@ -247,6 +283,9 @@ export interface PermissionRequest {
   description?: string;
   /** Whether a lasting allow rule can be saved (D-020). */
   canAlwaysAllow: boolean;
+  /** Cannot be undone: the answer needs a click, not a key, and "no" comes first. */
+  dangerous?: boolean;
+  artifact?: ArtifactRequest;
 }
 
 export interface Question {

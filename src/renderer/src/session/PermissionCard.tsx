@@ -4,18 +4,12 @@ import type { RequestResponse } from '../../../shared/agent/events';
 import type { PermissionItem } from '../../../shared/agent/transcript';
 import { useSessions } from '../store/session';
 import { Button, Input } from '../ui';
+import { ArtifactRequestCard } from './ArtifactRequestCard';
 import { Markdown } from './Markdown';
-import { DEFAULT_DENY_MESSAGE } from './permissionActions';
+import { DEFAULT_DENY_MESSAGE, permissionKeys, RESOLVED_LABEL } from './permissionActions';
 import { requestPreview, usefulDescription, type RequestPreview } from './requestPreview';
 import styles from './RequestCard.module.css';
 import { summarizeTool } from './toolSummary';
-
-const RESOLVED_LABEL = {
-  allowed: 'session.permission.allowed',
-  denied: 'session.permission.denied',
-  answered: 'session.permission.allowed',
-  cancelled: 'session.permission.cancelled',
-} as const;
 
 function planText(input: unknown): string | null {
   const plan = (input as { plan?: unknown } | null)?.plan;
@@ -49,6 +43,10 @@ export const PermissionCard = memo(function PermissionCard({
   const [comment, setComment] = useState('');
   const { target } = summarizeTool(item.tool, item.input);
   const plan = item.tool === 'ExitPlanMode' ? planText(item.input) : null;
+
+  if (item.artifact) {
+    return <ArtifactRequestCard item={item} request={item.artifact} respond={respond} />;
+  }
 
   if (item.state !== 'pending') {
     return (
@@ -103,9 +101,12 @@ export const PermissionCard = memo(function PermissionCard({
       ) : (
         <>
           <div className={styles.actions}>
-            <Button variant="success" onClick={() => respond(item.id, { kind: 'allow' })}>
+            <Button
+              variant={item.dangerous ? 'danger' : 'success'}
+              onClick={() => respond(item.id, { kind: 'allow' })}
+            >
               {plan === null ? t('session.permission.allow') : t('session.permission.planApprove')}
-              <kbd>Y</kbd>
+              {!item.dangerous && <kbd>Y</kbd>}
             </Button>
             {item.canAlwaysAllow && (
               <Button onClick={() => respond(item.id, { kind: 'allowAlways' })}>
@@ -123,7 +124,7 @@ export const PermissionCard = memo(function PermissionCard({
           </div>
           <small className={styles.hint}>
             {t('session.permission.keyHint', {
-              keys: item.canAlwaysAllow ? 'Y, A, N' : 'Y, N',
+              keys: permissionKeys(item),
             })}
           </small>
         </>

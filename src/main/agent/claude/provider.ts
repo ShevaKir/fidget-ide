@@ -36,6 +36,8 @@ import {
   parseInstructionFiles,
   parseMemoryFolder,
 } from './memory';
+import { deleteArtifact } from './artifact-delete';
+import { ARTIFACT_ENV } from './artifact-env';
 import { locateAgents, locateSkills } from './agent-files';
 import { applyRuleChange, isValidRule, sourceForScope } from './permission-rules';
 import { settingsFileFor } from './settings-files';
@@ -171,6 +173,7 @@ function startSession(executable: string, options: SessionOptions): SessionHandl
   const { cwd, onEvent, onExit } = options;
   const child = execa(executable, buildArgs(options), {
     cwd,
+    env: ARTIFACT_ENV,
     stdin: 'pipe',
     stdout: 'pipe',
     stderr: 'pipe',
@@ -569,4 +572,5 @@ export const claudeProvider: AgentProvider = {
   capabilities: () => CAPABILITIES,
   listLiveSessions: (cwd) => listLiveSessions(cwd, liveSessionsRoot()),
   ask: askOnce,
+  deleteArtifact,
 };

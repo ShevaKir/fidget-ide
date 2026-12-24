@@ -8,6 +8,7 @@ import type { TerminalEvent } from '../shared/terminal';
 import {
   IpcChannel,
   type AgentState,
+  type ArtifactsState,
   type ClaudeChange,
   type FidgetApi,
   type MenuCommand,
@@ -166,6 +167,14 @@ const api: FidgetApi = {
   remember: (sessionId, text) => ipcRenderer.invoke(IpcChannel.Remember, sessionId, text),
   changePermissionRule: (sessionId, change) =>
     ipcRenderer.invoke(IpcChannel.ChangePermissionRule, sessionId, change),
+  listArtifacts: () => ipcRenderer.invoke(IpcChannel.ListArtifacts),
+  deleteArtifact: (url) => ipcRenderer.invoke(IpcChannel.DeleteArtifact, url),
+  hideArtifact: (url) => ipcRenderer.invoke(IpcChannel.HideArtifact, url),
+  onArtifactsChanged: (listener) => {
+    const handler = (_event: unknown, state: ArtifactsState) => listener(state);
+    ipcRenderer.on(IpcChannel.ArtifactsChanged, handler);
+    return () => ipcRenderer.off(IpcChannel.ArtifactsChanged, handler);
+  },
   openExternal: (url) => ipcRenderer.send(IpcChannel.OpenExternal, url),
   listBrowsers: () => ipcRenderer.invoke(IpcChannel.ListBrowsers),
   openInBrowser: (id, url) => ipcRenderer.invoke(IpcChannel.OpenInBrowser, id, url),

@@ -103,3 +103,10 @@
   color: var(--text-faint);
   font-size: var(--text-xs);
 }
+
+.detail {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

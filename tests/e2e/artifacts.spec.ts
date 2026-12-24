@@ -1,0 +1,220 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import {
+  claudeLog,
+  createHarness,
+  launch,
+  openFromLauncher,
+  openTrusted,
+  type Harness,
+} from './support/app';
+
+const URL = 'https://claude.ai/artifact/FakePage';
+
+let harness: Harness;
+test.beforeEach(() => {
+  harness = createHarness();
+});
+test.afterEach(() => harness.cleanup());
+
+const stream = (page: Page) => page.getByRole('log', { name: 'Session stream' });
+const cards = (page: Page) => stream(page).getByRole('region', { name: 'Artifact: Test report' });
+const list = (page: Page) => page.getByRole('list', { name: 'This project' });
+const ask = (page: Page, action: string) =>
+  page.getByRole('region', { name: new RegExp(`^${action} (an|the) artifact`) });
+
+async function send(page: Page, text: string) {
+  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
+  await prompt.fill(text);
+  await prompt.press('Enter');
+}
+
+async function open(env: Record<string, string> = {}): Promise<[ElectronApplication, Page]> {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'artifact', ...env } });
+  return [app, await openTrusted(app, await app.firstWindow(), harness.folder('project'))];
+}
+
+async function createArtifact(page: Page) {
+  await send(page, 'make a report');
+  await ask(page, 'Create').getByRole('button', { name: 'Create' }).click();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(stream(page).getByText('artifact step 1 done')).toBeVisible();
+}
+
+const showWindow = (page: Page) =>
+  page
+    .getByRole('navigation', { name: 'Right tools' })
+    .getByRole('button', { name: 'Artifacts' })
+    .click();
+
+test('asks in plain words and shows a card for a new page and for its update', async () => {
+  const [app, page] = await open();
+  await send(page, 'make a report');
+  const create = ask(page, 'Create');
+  await expect(create).toContainText('report.html');
+  await expect(create).toContainText('At first only you can see it.');
+  await expect(create).not.toContainText('__artifact');
+  await create.getByRole('button', { name: 'Create' }).click();
+  await expect(cards(page)).toContainText('Artifact created · Only you can see it');
+
+  await expect(stream(page).getByText('artifact step 1 done')).toBeVisible();
+  await send(page, 'update it');
+  const update = ask(page, 'Update');
+  await expect(update).toContainText('Test report');
+  await update.getByRole('button', { name: 'Update' }).click();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page).last()).toContainText('Artifact updated · version 2');
+  await expect(cards(page).last()).not.toContainText('Only you');
+
+  await cards(page).last().getByRole('button', { name: 'Copy link' }).click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(URL);
+  await app.evaluate(({ shell }) => {
+    shell.openExternal = async (url) => {
+      (globalThis as { opened?: string }).opened = url;
+    };
+  });
+  await cards(page).last().getByRole('button', { name: 'Open on claude.ai' }).click();
+  await expect.poll(() => app.evaluate(() => (globalThis as { opened?: string }).opened)).toBe(URL);
+  await page.screenshot({ path: test.info().outputPath('cards.png') });
+  await app.close();
+});
+
+test('lists the artifacts of the project and keeps them after a restart', async () => {
+  let [app, page] = await open();
+  await showWindow(page);
+  await expect(page.getByText('Artifacts the agent creates in this project')).toBeVisible();
+  await createArtifact(page);
+  await expect(list(page).getByRole('listitem')).toHaveCount(1);
+  await expect(list(page)).toContainText('Test report');
+  await expect(list(page).getByRole('button', { name: 'make a report' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('window.png') });
+  await app.close();
+
+  app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'artifact' } });
+  const launcher = await app.firstWindow();
+  page = await openFromLauncher(app, launcher, harness.folder('project'));
+  await expect(list(page)).toContainText('Test report');
+
+  // Another project has its own list.
+  const other = await openTrusted(app, await reopenLauncher(app, page), harness.folder('other'));
+  await showWindow(other);
+  await expect(other.getByText('Artifacts the agent creates in this project')).toBeVisible();
+  await app.close();
+});
+
+async function reopenLauncher(app: ElectronApplication, project: Page): Promise<Page> {
+  const [launcher] = await Promise.all([
+    app.waitForEvent('window'),
+    project.evaluate(() => window.fidget.closeWindow()),
+  ]);
+  return launcher;
+}
+
+test('deletes only the confirmed artifact and marks its card', async () => {
+  const [app, page] = await open();
+  await showWindow(page);
+  await createArtifact(page);
+
+  const remove = list(page).getByRole('button', { name: 'Delete: Test report' });
+  await remove.click();
+  const dialog = page.getByRole('dialog', { name: 'Delete the artifact?' });
+  await expect(dialog).toContainText('Test report');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(list(page)).toContainText('Test report');
+
+  await remove.click();
+  await dialog.getByRole('button', { name: 'Delete forever' }).click();
+  await expect(list(page)).toBeHidden();
+  await expect(cards(page)).toContainText('Artifact deleted');
+  await expect(cards(page).getByRole('button')).toHaveCount(0);
+
+  // The fake first asks to delete another artifact: that one must be refused.
+  const deleted = claudeLog(harness).filter((entry) => entry['event'] === 'deleted');
+  expect(deleted.map((entry) => entry['url'])).toEqual([URL]);
+  await app.close();
+});
+
+test('says why a deletion failed and can take the row off the list', async () => {
+  const [app, page] = await open({ FAKE_ARTIFACT_DELETE: 'fail' });
+  await showWindow(page);
+  await createArtifact(page);
+  await list(page).getByRole('button', { name: 'Delete: Test report' }).click();
+  await page.getByRole('button', { name: 'Delete forever' }).click();
+  await expect(list(page).getByRole('alert')).toContainText(
+    'Not deleted: The artifact was not found.',
+  );
+  await expect(cards(page)).toContainText('Artifact created');
+
+  await list(page).getByRole('button', { name: 'Remove from the list' }).click();
+  await expect(list(page)).toBeHidden();
+  await app.close();
+});
+
+test('a deletion asked by the agent takes a click, not a key', async () => {
+  const [app, page] = await open();
+  await showWindow(page);
+  await createArtifact(page);
+  await send(page, 'update it');
+  await ask(page, 'Update').getByRole('button', { name: 'Update' }).click();
+  await expect(stream(page).getByText('artifact step 2 done')).toBeVisible();
+
+  await send(page, 'delete it');
+  const request = ask(page, 'Delete');
+  await expect(request).toContainText('Test report');
+  await expect(request.getByRole('button', { name: /Always/ })).toHaveCount(0);
+  await expect(request.getByRole('button').first()).toHaveText(/Deny/);
+  await page.getByRole('textbox', { name: 'Message to agent' }).blur();
+  await page.keyboard.press('y');
+  await expect(request).toBeVisible();
+
+  await request.getByRole('button', { name: 'Delete forever' }).click();
+  await expect(cards(page).last()).toContainText('Artifact deleted');
+  await expect(list(page)).toBeHidden();
+  await app.close();
+});
+
+test('finds artifacts made in the terminal and opens their session', async () => {
+  const folder = harness.folder('project');
+  const projects = harness.folder('claude-projects');
+  const directory = path.join(projects, folder.replace(/[^a-zA-Z0-9]/g, '-'));
+  mkdirSync(directory, { recursive: true });
+  const timestamp = '2026-11-26T10:00:00.000Z';
+  const input = { file_path: path.join(folder, 'old.html') };
+  const lines = [
+    {
+      type: 'user',
+      cwd: folder,
+      uuid: 'u1',
+      timestamp,
+      message: { role: 'user', content: 'Old question' },
+    },
+    {
+      type: 'assistant',
+      timestamp,
+      message: { id: 'a1', content: [{ type: 'tool_use', id: 't1', name: 'Artifact', input }] },
+    },
+    {
+      type: 'user',
+      uuid: 'u2',
+      timestamp,
+      message: {
+        role: 'user',
+        content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }],
+      },
+      toolUseResult: { url: URL, title: 'Old report', seq: 1, path: input.file_path },
+    },
+  ];
+  writeFileSync(
+    path.join(directory, '11111111-2222-4333-8444-555555555555.jsonl'),
+    lines.map((line) => JSON.stringify(line)).join('\n'),
+  );
+
+  const [app, page] = await open({ FIDGET_CLAUDE_PROJECTS: projects });
+  await showWindow(page);
+  await expect(list(page)).toContainText('Old report');
+  await expect(list(page)).toContainText('Nov 26, 2026');
+  await list(page).getByRole('button', { name: 'Old question' }).click();
+  await expect(page.getByRole('region', { name: 'Artifact: Old report' })).toBeVisible();
+  await app.close();
+});

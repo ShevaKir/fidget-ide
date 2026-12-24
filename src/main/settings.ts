@@ -12,6 +12,7 @@ import type { Language } from '../shared/i18n';
 import type { AgentState } from '../shared/ipc';
 import { parseNotificationSettings, type NotificationSettings } from '../shared/notifications';
 import { parseToolPlacement, type Layout, type ToolPlacement } from '../shared/layout';
+import { parseArtifacts, parseDeletedArtifacts, type ArtifactRecord } from './artifacts/records';
 import type { RecentEntry } from './projects/recents';
 import { parseScratch, type ScratchRecords } from './projects/scratch-records';
 
@@ -23,6 +24,8 @@ interface ProjectRecord {
   autocompact?: unknown;
   /** The permission mode last chosen in this project; parsed on read. */
   mode?: unknown;
+  /** Artifacts made in this project (D-169); parsed on read. */
+  artifacts?: unknown;
 }
 
 interface Settings {
@@ -41,6 +44,8 @@ interface Settings {
   setupDismissed?: unknown;
   /** Quick-session folders waiting for deletion (D-167); parsed on read. */
   scratch?: unknown;
+  /** Links of deleted artifacts; parsed on read. */
+  deletedArtifacts?: unknown;
 }
 
 // Project keys are file paths, which may contain dots.
@@ -111,6 +116,16 @@ export const settings = {
   saveAgentState: (state: AgentState) => store.set('agent', state),
   getScratch: (): ScratchRecords => parseScratch(store.get('scratch')),
   setScratch: (records: ScratchRecords) => store.set('scratch', records),
+  getArtifacts: (path: string): ArtifactRecord[] =>
+    parseArtifacts(store.get('projects')[path]?.artifacts),
+  setArtifacts: (path: string, artifacts: ArtifactRecord[]) => updateProject(path, { artifacts }),
+  /** Projects with artifacts of their own: one page can belong to several. */
+  getArtifactProjects: (): string[] =>
+    Object.entries(store.get('projects')).flatMap(([path, project]) =>
+      project.artifacts ? [path] : [],
+    ),
+  getDeletedArtifacts: (): string[] => parseDeletedArtifacts(store.get('deletedArtifacts')),
+  setDeletedArtifacts: (urls: string[]) => store.set('deletedArtifacts', urls),
   forgetProject: (path: string) => {
     const projects = Object.entries(store.get('projects')).filter(([key]) => key !== path);
     store.set('projects', Object.fromEntries(projects));

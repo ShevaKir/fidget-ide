@@ -9,6 +9,7 @@ import { useSessions } from '../store/session';
 import { Button, StatusDot, TabToolbar } from '../ui';
 import { Markdown } from './Markdown';
 import { PermissionCard } from './PermissionCard';
+import { ArtifactCard } from './ArtifactCard';
 import { ActivityLine } from './ActivityLine';
 import { PromptBox } from './PromptBox';
 import { QuestionCard } from './QuestionCard';
@@ -83,6 +84,8 @@ function Item({ item, sessionId, streaming, waiting }: ItemProps) {
       return <ThinkingRow text={item.text} durationMs={item.durationMs} />;
     case 'tool':
       return <ToolRow item={item} waiting={waiting} />;
+    case 'artifact':
+      return <ArtifactCard item={item} />;
     case 'permission':
       return <PermissionCard item={item} sessionId={sessionId} />;
     case 'question':

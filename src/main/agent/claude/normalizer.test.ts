@@ -24,6 +24,39 @@ describe('ClaudeNormalizer on recorded sessions', () => {
     ]);
   });
 
+  it('reads artifacts from the built-in tool and from the MCP server alike', () => {
+    const events = eventsFrom('artifacts');
+    const url = 'https://claude.ai/artifact/SFyCbMECCggkHTksudrVx8';
+    const id = 'cc8b8380-60d4-440c-a20c-4d2fadf8e2d5';
+    const page = { url, artifactId: id, title: 'Fidget IDE fixture' };
+    const file = '/work/project/fixture.html';
+    expect(
+      events.flatMap((event) => (event.type === 'artifact_saved' ? [event.artifact] : [])),
+    ).toEqual([
+      { ...page, file, updated: false, version: 1, private: true },
+      { ...page, file, updated: true, version: 2, private: false },
+    ]);
+    expect(events.filter((event) => event.type === 'artifact_deleted')).toEqual([
+      { type: 'artifact_deleted', ref: id },
+    ]);
+    // The list after the deletion is null and says nothing.
+    expect(events.filter((event) => event.type === 'artifacts_listed')).toHaveLength(2);
+
+    const requests = events.flatMap((event) =>
+      event.type === 'permission_request' ? [event.request] : [],
+    );
+    expect(requests).toMatchObject([
+      { canAlwaysAllow: false, artifact: { action: 'create', file } },
+      { canAlwaysAllow: true, artifact: { action: 'update', title: page.title, file } },
+      {
+        canAlwaysAllow: false,
+        dangerous: true,
+        artifact: { action: 'delete', title: page.title },
+      },
+    ]);
+    expect(Object.keys(requests[0]?.input as object)).toEqual(['file_path', 'icon']);
+  });
+
   it('streams a simple reply', () => {
     const events = eventsFrom('simple-partial');
     expect(events[0]).toMatchObject({ type: 'session_started' });
