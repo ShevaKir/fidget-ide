@@ -70,4 +70,36 @@ describe('loadTranscript', () => {
     expect(transcript.items[1]).toMatchObject({ name: 'Read', output: 'ok' });
     expect(transcript).toMatchObject({ status: 'idle', turnActive: false });
   });
+  it('keeps pictures and prompts sent into a running turn', () => {
+    const source = { type: 'base64', media_type: 'image/png', data: 'AAAA' };
+    const queued = (commandMode: string, prompt: string) => ({
+      type: 'attachment',
+      uuid: prompt,
+      attachment: { type: 'queued_command', commandMode, prompt },
+    });
+    const content = [
+      { type: 'text', text: 'Look' },
+      { type: 'image', source },
+      { type: 'image', source: { ...source, media_type: 'text/html' } },
+    ];
+    const history = [
+      { type: 'user', uuid: 'u1', message: { role: 'user', content } },
+      { type: 'user', isMeta: true, message: { content: '[Image: source: /tmp/1.png]' } },
+      { type: 'assistant', message: { id: 'a1', content: [{ type: 'text', text: 'Looking' }] } },
+      queued('prompt', 'And this'),
+      queued('task-notification', 'internal'),
+      { type: 'user', uuid: 'u2', message: { content: [{ type: 'image', source }] } },
+    ];
+    writeFileSync(
+      path.join(folder, 'pictures.jsonl'),
+      history.map((line) => JSON.stringify(line)).join('\n'),
+    );
+    const image = 'data:image/png;base64,AAAA';
+    expect(loadTranscript(folder, 'pictures').items).toMatchObject([
+      { kind: 'user', text: 'Look', images: [image] },
+      { kind: 'assistant', text: 'Looking' },
+      { kind: 'user', text: 'And this' },
+      { kind: 'user', text: '', images: [image] },
+    ]);
+  });
 });

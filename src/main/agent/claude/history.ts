@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { z } from 'zod';
 import type { AgentEvent } from '../../../shared/agent/events';
 import {
   addUserMessage,
@@ -8,7 +9,7 @@ import {
   emptyTranscript,
   type Transcript,
 } from '../../../shared/agent/transcript';
-import type { SessionSummary } from '../../../shared/ipc';
+import { imageTypes, type SessionSummary } from '../../../shared/ipc';
 import { ClaudeNormalizer } from './normalizer';
 
 const MAX_SESSIONS = 100;
@@ -61,20 +62,54 @@ export function findProjectFolder(cwd: string, rootOverride?: string): string | 
   return null;
 }
 
+const imageBlock = z.object({
+  type: z.literal('image'),
+  source: z.object({
+    type: z.literal('base64'),
+    media_type: z.enum(imageTypes),
+    data: z.string(),
+  }),
+});
+
+/** A prompt sent into a running turn: the CLI keeps it as an attachment, not as a message. */
+const queuedPrompt = z.object({
+  type: z.literal('attachment'),
+  attachment: z.object({
+    type: z.literal('queued_command'),
+    commandMode: z.literal('prompt'),
+    prompt: z.unknown(),
+  }),
+});
+
+interface Prompt {
+  text: string;
+  /** Data URLs, as the stream shows them. */
+  images: string[];
+}
+
 /** Commands and system reminders are stored as user messages wrapped in tags. */
-function userText(line: HistoryLine): string | null {
-  if (line.isMeta || line.isSidechain) return null;
-  const content = line.message?.content;
+function promptOf(content: unknown): Prompt | null {
   const blocks = Array.isArray(content) ? (content as { type?: string; text?: string }[]) : [];
-  const text =
+  const text = (
     typeof content === 'string'
       ? content
       : blocks
           .filter((block) => block.type === 'text')
           .map((block) => block.text ?? '')
-          .join('\n');
-  const trimmed = text.trim();
-  return trimmed && !trimmed.startsWith('<') ? trimmed : null;
+          .join('\n')
+  ).trim();
+  const images = blocks.flatMap((block) => {
+    const image = imageBlock.safeParse(block);
+    if (!image.success) return [];
+    const { media_type: mediaType, data } = image.data.source;
+    return [`data:${mediaType};base64,${data}`];
+  });
+  return (text || images.length > 0) && !text.startsWith('<') ? { text, images } : null;
+}
+
+function userPrompt(line: HistoryLine): Prompt | null {
+  if (line.type !== 'user' || line.isMeta || line.isSidechain) return null;
+  return promptOf(line.message?.content);
 }
 
 export function listSessions(folder: string): SessionSummary[] {
@@ -90,7 +125,7 @@ export function listSessions(folder: string): SessionSummary[] {
   return files.flatMap(({ file, id, updatedAt }) => {
     const lines = parseLines(readFileSync(file, 'utf8'));
     const first = lines.flatMap((line) => {
-      const text = line.type === 'user' ? userText(line) : null;
+      const text = userPrompt(line)?.text;
       return text ? [text] : [];
     })[0];
     if (!first) return [];
@@ -113,10 +148,23 @@ export function loadTranscript(folder: string, sessionId: string): Transcript {
 
   let transcript = emptyTranscript;
   for (const line of lines) {
-    if (line.isSidechain || (line.type !== 'user' && line.type !== 'assistant')) continue;
+    if (line.isSidechain) continue;
+    const queued = queuedPrompt.safeParse(line);
+    if (queued.success) {
+      const prompt = promptOf(queued.data.attachment.prompt);
+      if (prompt) {
+        const id = line.uuid ?? prompt.text;
+        transcript = addUserMessage(transcript, id, prompt.text, prompt.images);
+      }
+      continue;
+    }
+    if (line.type !== 'user' && line.type !== 'assistant') continue;
 
-    const text = line.type === 'user' ? userText(line) : null;
-    if (text) transcript = addUserMessage(transcript, line.uuid ?? text, text);
+    const prompt = userPrompt(line);
+    if (prompt) {
+      const id = line.uuid ?? prompt.text;
+      transcript = addUserMessage(transcript, id, prompt.text, prompt.images);
+    }
 
     const events: AgentEvent[] = normalizer.normalize(line);
     transcript = events.reduce(applyAgentEvent, transcript);
