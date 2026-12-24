@@ -415,6 +415,34 @@ test('keeps a long stream light and does not fight manual scrolling', async () =
   await app.close();
 });
 
+test('keeps rows apart when one message thinks twice', async () => {
+  const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'thinking' } });
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
+
+  await send(page, 'think');
+  await expect(stream(page).getByText('all steps done')).toBeVisible();
+  // Every rendered row stands for its own item and starts where the one above ends.
+  await expect
+    .poll(() =>
+      stream(page).evaluate((element) => {
+        const rows = [...element.querySelectorAll('[data-index]')]
+          .map((row) => ({
+            index: Number(row.getAttribute('data-index')),
+            top: row.getBoundingClientRect().top,
+            bottom: row.getBoundingClientRect().bottom,
+          }))
+          .sort((a, b) => a.index - b.index);
+        return rows.filter((row, position) => {
+          const above = rows[position - 1];
+          return above && (above.index === row.index || Math.abs(row.top - above.bottom) > 1);
+        }).length;
+      }),
+    )
+    .toBe(0);
+  await page.screenshot({ path: test.info().outputPath('thinking.png') });
+  await app.close();
+});
+
 test.describe('permissions', () => {
   const card = (page: Page) => page.getByRole('region', { name: 'Allow Bash?' });
 

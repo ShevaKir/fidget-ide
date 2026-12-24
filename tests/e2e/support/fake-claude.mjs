@@ -794,6 +794,32 @@ if (process.argv.includes('--system-prompt')) {
       }, 800);
       return;
     }
+    if (mode === 'thinking') {
+      // Like the real CLI: two thinking blocks of one message come as two lines with one id.
+      const steps = 30;
+      const step = (index) => {
+        const id = `msg_think_${index}`;
+        const tool = { type: 'tool_use', id: `t-${index}`, name: 'Bash', input: { command: 'ls' } };
+        for (const block of [
+          { type: 'thinking', thinking: '' },
+          { type: 'thinking', thinking: '' },
+          tool,
+        ]) {
+          emit({
+            type: 'assistant',
+            message: { id, content: [block] },
+            ...(block === tool ? {} : { thinking_duration_ms: 2000 }),
+          });
+        }
+        const result = { type: 'tool_result', tool_use_id: tool.id, content: 'ok' };
+        emit({ type: 'user', message: { content: [result] } });
+        if (index + 1 < steps) return void setTimeout(step, 20, index + 1);
+        assistantText('msg_think_end', 'all steps done');
+        emit({ type: 'result', is_error: false, subtype: 'success' });
+      };
+      step(0);
+      return;
+    }
     if (mode === 'long') {
       for (let index = 0; index < 3000; index++) assistantText(`msg_${index}`, `line ${index}`);
       emit({ type: 'result', is_error: false, subtype: 'success' });

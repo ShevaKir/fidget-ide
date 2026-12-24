@@ -193,3 +193,20 @@ describe('Remote Control', () => {
     });
   });
 });
+
+describe('item ids', () => {
+  const ids = (state: typeof running) => state.items.map((item) => item.id);
+
+  it('differ for thinking blocks of one message', () => {
+    const thinking: AgentEvent = { type: 'thinking', messageId: 'm1', text: '' };
+    const state = [thinking, thinking, thinking].reduce(applyAgentEvent, running);
+    expect(ids(state)).toEqual(['u1', 'thinking-m1', 'thinking-m1-2', 'thinking-m1-3']);
+  });
+
+  it('differ for errors after a failed compaction shortened the list', () => {
+    const error: AgentEvent = { type: 'error', message: 'boom' };
+    const compacting = addUserMessage(emptyTranscript, 'u1', '/compact');
+    const state = [error, error].reduce(applyAgentEvent, compacting);
+    expect(new Set(ids(state)).size).toBe(state.items.length);
+  });
+});

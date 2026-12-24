@@ -269,8 +269,20 @@ export function resolveRequest(
   return withRequestState(state, requestId, resolved[response.kind]);
 }
 
+/**
+ * Ids are React keys of the stream, so a repeated one leaves stale rows on the screen.
+ * One message can hold several thinking blocks, and the list can get shorter, so neither
+ * the message id nor the length is unique by itself.
+ */
+function uniqueId(items: TranscriptItem[], base: string): string {
+  let id = base;
+  for (let copy = 2; items.some((item) => item.id === id); copy++) id = `${base}-${copy}`;
+  return id;
+}
+
 function addError(state: Transcript, text: string): Transcript {
-  const item: TranscriptItem = { kind: 'error', id: `error-${state.items.length}`, text };
+  const id = uniqueId(state.items, `error-${state.items.length}`);
+  const item: TranscriptItem = { kind: 'error', id, text };
   return {
     ...state,
     items: [...cancelPending(state.items), item],
@@ -302,7 +314,7 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
     case 'thinking': {
       const item: TranscriptItem = {
         kind: 'thinking',
-        id: `thinking-${event.messageId}`,
+        id: uniqueId(state.items, `thinking-${event.messageId}`),
         text: event.text,
         ...(event.durationMs === undefined ? {} : { durationMs: event.durationMs }),
       };
@@ -388,7 +400,8 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
         items[index] = { kind: 'compacted', id: state.items[index]?.id ?? `compacted-${index}` };
         return { ...state, items };
       }
-      const item: TranscriptItem = { kind: 'compacted', id: `compacted-${state.items.length}` };
+      const id = uniqueId(state.items, `compacted-${state.items.length}`);
+      const item: TranscriptItem = { kind: 'compacted', id };
       return { ...state, items: [...state.items, item] };
     }
 
@@ -480,7 +493,8 @@ export function applyAgentEvent(state: Transcript, event: AgentEvent): Transcrip
         turnActive: false,
       };
       if (event.outcome === 'success') return { ...finished, status: settledStatus(finished) };
-      const stopped: TranscriptItem = { kind: 'stopped', id: `stopped-${state.items.length}` };
+      const id = uniqueId(state.items, `stopped-${state.items.length}`);
+      const stopped: TranscriptItem = { kind: 'stopped', id };
       return {
         ...finished,
         items: [...finished.items, stopped],
