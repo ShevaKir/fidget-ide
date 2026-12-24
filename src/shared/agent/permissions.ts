@@ -88,6 +88,29 @@ export function sessionProblems(transcript: ProblemSources): Problem[] {
   return [...mcp, ...settings, ...hooks, ...blocked];
 }
 
+/** Names a problem the user can hide. A new block or hook failure has a new id, so it shows again. */
+export function problemKey(problem: Problem): string {
+  switch (problem.kind) {
+    case 'mcp':
+      return `mcp:${problem.server.name}`;
+    case 'settings':
+      return `settings:${problem.error.file}:${problem.error.message}`;
+    case 'hook':
+      return `hook:${problem.run.id}`;
+    case 'blocked':
+      return `blocked:${problem.decision.toolUseId}`;
+  }
+}
+
+/** Problems the user has not closed. */
+export function openProblems(
+  transcript: ProblemSources & { dismissedProblems: string[] },
+): Problem[] {
+  return sessionProblems(transcript).filter(
+    (problem) => !transcript.dismissedProblems.includes(problemKey(problem)),
+  );
+}
+
 /** Same tool, same answer: twenty approved writes read as one line with a count. */
 export function groupDecisions(decisions: PermissionDecision[]): PermissionDecision[][] {
   const groups = new Map<string, { items: PermissionDecision[]; last: number }>();

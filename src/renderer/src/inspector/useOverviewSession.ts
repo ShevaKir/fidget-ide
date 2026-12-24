@@ -1,4 +1,4 @@
-import { sessionProblems } from '../../../shared/agent/permissions';
+import { openProblems } from '../../../shared/agent/permissions';
 import { useLayout } from '../store/layout';
 import { useSessions } from '../store/session';
 
@@ -15,7 +15,7 @@ export function useOverviewIndicator(): 'error' | undefined {
   const sessionId = useOverviewSessionId();
   const count = useSessions((state) => {
     const session = state.sessions[sessionId];
-    return session ? sessionProblems(session).length : 0;
+    return session ? openProblems(session).length : 0;
   });
   return count > 0 ? 'error' : undefined;
 }

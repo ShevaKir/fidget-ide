@@ -264,6 +264,12 @@ commands.register({
 });
 
 commands.register({
+  id: 'problems.dismiss',
+  params: z.object({ id: z.string(), keys: z.array(z.string()) }),
+  run: ({ id, keys }) => sessions().dismissProblems(id, keys),
+});
+
+commands.register({
   id: 'memory.keep',
   params: z.object({ id: z.string() }),
   run: ({ id }) => sessions().keepSavedMemory(id),

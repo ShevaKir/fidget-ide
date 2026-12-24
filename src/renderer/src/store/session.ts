@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AgentInfo, PermissionMode, RequestResponse } from '../../../shared/agent/events';
+import { problemKey, sessionProblems } from '../../../shared/agent/permissions';
 import {
   addUserMessage,
   applyAgentEvent,
@@ -30,6 +31,8 @@ export interface Session extends Transcript {
   sentNow: { id: string; text: string }[];
   /** Opened from history, so the first message resumes it. */
   resume: boolean;
+  /** Keys of problems the user closed in the overview. */
+  dismissedProblems: string[];
 }
 
 interface SessionsState {
@@ -87,6 +90,8 @@ interface SessionsState {
   receive(event: SessionEvent): void;
   /** Hides the card of a memory entry the agent saved; the entry stays. */
   keepSavedMemory(id: string): void;
+  /** Hides problems in the overview; what caused them stays as it is. */
+  dismissProblems(id: string, keys: string[]): void;
   /** Removes the entry from disk and from every session of this window. */
   deleteMemory(path: string): Promise<void>;
   remember(id: string, text: string): Promise<void>;
@@ -103,6 +108,7 @@ function newSession(id: string, transcript: Transcript = emptyTranscript): Sessi
     queue: [],
     sentNow: [],
     resume: false,
+    dismissedProblems: [],
   };
 }
 
@@ -394,6 +400,12 @@ export const useSessions = create<SessionsState>((set, get) => {
 
     keepSavedMemory: (id) => update(id, (session) => ({ ...session, savedMemory: null })),
 
+    dismissProblems: (id, keys) =>
+      update(id, (session) => ({
+        ...session,
+        dismissedProblems: [...new Set([...session.dismissedProblems, ...keys])],
+      })),
+
     deleteMemory: async (path) => {
       await window.fidget.deleteMemory(path);
       set((state) => ({
@@ -417,6 +429,17 @@ export const useSessions = create<SessionsState>((set, get) => {
         if (event.commands.length > 0) set({ knownCommands: event.commands });
       }
       update(sessionId, (session) => ({ ...session, ...applyAgentEvent(session, event) }));
+      // A closed problem that went away and came back is a new one: it shows again.
+      if (event.type === 'mcp_changed' || event.type === 'agent_settings') {
+        update(sessionId, (current) => {
+          if (current.dismissedProblems.length === 0) return current;
+          const present = new Set(sessionProblems(current).map(problemKey));
+          return {
+            ...current,
+            dismissedProblems: current.dismissedProblems.filter((key) => present.has(key)),
+          };
+        });
+      }
       if (event.type === 'user_message') {
         update(sessionId, (current) => ({
           ...current,

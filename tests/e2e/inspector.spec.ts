@@ -327,6 +327,48 @@ test.describe('problems, permissions and tools', () => {
     await app.close();
   });
 
+  test('closes problems one by one and clears the window button', async () => {
+    const { app, page } = await open('problems');
+    await send(page, 'go');
+    await expect(problems(page)).toContainText('Blocked: Bash rm a.txt');
+    await expect(problems(page)).toContainText('Hook PreToolUse:Bash failed');
+    await expect(problems(page)).toContainText('MCP server broken');
+
+    await problems(page).getByRole('button', { name: 'Close: Blocked: Bash rm a.txt' }).click();
+    await expect(problems(page)).not.toContainText('Blocked: Bash rm a.txt');
+    await expect(problems(page)).toContainText('MCP server broken');
+    await expect(overviewButton(page)).toHaveAttribute('data-indicator', 'error');
+
+    await problems(page)
+      .getByRole('button', { name: /^Close: Hook/ })
+      .click();
+    await problems(page)
+      .getByRole('button', { name: /^Close: MCP/ })
+      .click();
+    await expect(problems(page)).toBeHidden();
+    await expect(overviewButton(page)).not.toHaveAttribute('data-indicator', 'error');
+    await app.close();
+  });
+
+  test('wraps a long blocked command inside its box', async () => {
+    const { app, page } = await open('problems');
+    await send(page, 'go');
+    const title = problems(page).getByText('Blocked: Bash rm a.txt');
+    await expect(title).toBeVisible();
+    const size = await title.evaluate((node) => {
+      node.textContent = `Blocked: Bash ${'/very/long/path'.repeat(40)}`;
+      const box = node.closest('li');
+      return {
+        overflow: box ? box.scrollWidth - box.clientWidth : -1,
+        lines: node.clientHeight / parseFloat(getComputedStyle(node).lineHeight),
+      };
+    });
+    expect(size.overflow).toBe(0);
+    expect(size.lines).toBeLessThan(3.5);
+    await page.screenshot({ path: test.info().outputPath('problems.png') });
+    await app.close();
+  });
+
   test('keeps routine decisions in a counter and opens the rule', async () => {
     const { app, page } = await open('problems');
     await send(page, 'go');

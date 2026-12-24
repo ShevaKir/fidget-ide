@@ -17,8 +17,29 @@
   background: var(--status-error-bg);
 }
 
+.problemHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* A blocked command can be a whole script: the tooltip and the decisions tab have all of it. */
 .problemTitle {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
   color: var(--status-error-text);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.problemClose {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
 }
 
 .problemDetail {

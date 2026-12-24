@@ -216,6 +216,8 @@
     "globalInstructionsEmpty": "Глобальні інструкції з’являться після першої сесії.",
     "globalInstructions": "Глобальні інструкції",
     "problems": "Проблеми",
+    "dismiss": "Закрити",
+    "dismissProblem": "Закрити: {title}",
     "problem": {
       "mcp": "MCP-сервер {name} не запустився",
       "settings": "Файл налаштувань {file} пошкоджено",

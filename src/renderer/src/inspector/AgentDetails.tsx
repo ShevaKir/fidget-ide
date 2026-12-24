@@ -19,8 +19,9 @@ import type {
 } from '../../../shared/agent/events';
 import {
   groupDecisions,
+  openProblems,
+  problemKey,
   ruleFor,
-  sessionProblems,
   type Problem,
 } from '../../../shared/agent/permissions';
 import { scopeForSource } from '../../../shared/agent/rule-scopes';
@@ -42,6 +43,8 @@ interface SectionProps {
   sessionId: string;
   className?: string;
 }
+
+const NONE_DISMISSED: string[] = [];
 
 const target = decisionTarget;
 
@@ -76,9 +79,16 @@ function useMcpAction(sessionId: string) {
   return { busy, error, run };
 }
 
+interface ProblemGroup {
+  /** The latest one. */
+  problem: Problem;
+  /** Every problem behind the line, so closing it hides them all. */
+  keys: string[];
+}
+
 /** One line per problem; failures of the same hook share a line. */
-function groupHooks(problems: Problem[]): { problem: Problem; count: number }[] {
-  const groups: { problem: Problem; count: number }[] = [];
+function groupHooks(problems: Problem[]): ProblemGroup[] {
+  const groups: ProblemGroup[] = [];
   for (const problem of problems) {
     const same =
       problem.kind === 'hook'
@@ -87,22 +97,23 @@ function groupHooks(problems: Problem[]): { problem: Problem; count: number }[] 
           )
         : undefined;
     if (same) {
-      same.count += 1;
+      same.keys.push(problemKey(problem));
       same.problem = problem;
     } else {
-      groups.push({ problem, count: 1 });
+      groups.push({ problem, keys: [problemKey(problem)] });
     }
   }
   return groups;
 }
 
 interface ProblemLineProps {
-  problem: Problem;
-  count: number;
+  sessionId: string;
+  group: ProblemGroup;
   mcp: ReturnType<typeof useMcpAction>;
 }
 
-function ProblemLine({ problem, count, mcp }: ProblemLineProps) {
+function ProblemLine({ sessionId, group, mcp }: ProblemLineProps) {
+  const { problem, keys } = group;
   const { t } = useTranslation();
   let title: string;
   let detail: string | undefined;
@@ -148,7 +159,7 @@ function ProblemLine({ problem, count, mcp }: ProblemLineProps) {
       break;
     }
     case 'hook':
-      title = t('inspector.problem.hook', { name: problem.run.name, count });
+      title = t('inspector.problem.hook', { name: problem.run.name, count: keys.length });
       detail = problem.run.message;
       break;
     case 'blocked': {
@@ -171,8 +182,24 @@ function ProblemLine({ problem, count, mcp }: ProblemLineProps) {
   }
   return (
     <li className={styles.problem}>
-      <span className={styles.problemTitle}>{title}</span>
-      {detail && <span className={styles.problemDetail}>{detail}</span>}
+      <span className={styles.problemHeader}>
+        <span className={styles.problemTitle} title={title}>
+          {title}
+        </span>
+        <IconButton
+          className={styles.problemClose}
+          aria-label={t('inspector.dismissProblem', { title })}
+          title={t('inspector.dismiss')}
+          onClick={() => commands.execute('problems.dismiss', { id: sessionId, keys })}
+        >
+          <X size={12} aria-hidden />
+        </IconButton>
+      </span>
+      {detail && (
+        <span className={styles.problemDetail} title={detail}>
+          {detail}
+        </span>
+      )}
       {actions && <span className={styles.problemActions}>{actions}</span>}
     </li>
   );
@@ -184,8 +211,10 @@ export function ProblemsSection({ sessionId, className }: SectionProps) {
   const mcp = useMcpAction(sessionId);
   const sources = useSessions(
     useShallow((state) => {
-      const session = state.sessions[sessionId] ?? emptyTranscript;
+      const opened = state.sessions[sessionId];
+      const session = opened ?? emptyTranscript;
       return {
+        dismissedProblems: opened?.dismissedProblems ?? NONE_DISMISSED,
         mcpServers: session.mcpServers,
         settingsErrors: session.settingsErrors,
         hookRuns: session.hookRuns,
@@ -194,13 +223,13 @@ export function ProblemsSection({ sessionId, className }: SectionProps) {
       };
     }),
   );
-  const problems = sessionProblems(sources);
+  const problems = openProblems(sources);
   if (problems.length === 0) return null;
   return (
     <section aria-label={t('inspector.problems')} className={className}>
       <ul className={styles.problems}>
-        {groupHooks(problems).map(({ problem, count }, index) => (
-          <ProblemLine key={index} problem={problem} count={count} mcp={mcp} />
+        {groupHooks(problems).map((group) => (
+          <ProblemLine key={group.keys[0]} sessionId={sessionId} group={group} mcp={mcp} />
         ))}
       </ul>
     </section>

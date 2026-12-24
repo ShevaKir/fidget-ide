@@ -216,6 +216,8 @@
     "globalInstructionsEmpty": "Global instructions appear after the first session.",
     "globalInstructions": "Global instructions",
     "problems": "Problems",
+    "dismiss": "Close",
+    "dismissProblem": "Close: {title}",
     "problem": {
       "mcp": "MCP server {name} failed to start",
       "settings": "Settings file {file} is broken",

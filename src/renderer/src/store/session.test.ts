@@ -1,3 +1,4 @@
+import type { AgentEvent } from '../../../shared/agent/events';
 import { emptyTranscript } from '../../../shared/agent/transcript';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectWaitingCount, useSessions } from './session';
@@ -39,6 +40,7 @@ function newSessionFor(id: string) {
     queue: [],
     sentNow: [],
     resume: false,
+    dismissedProblems: [],
   };
 }
 
@@ -92,6 +94,7 @@ describe('sessions', () => {
           queue: [],
           sentNow: [],
           resume: true,
+          dismissedProblems: [],
         },
       },
     }));
@@ -286,5 +289,24 @@ describe('permission mode', () => {
     expect(window.fidget.setAgentMode).not.toHaveBeenCalledWith(second, 'auto');
     const next = create();
     expect(useSessions.getState().sessions[next]?.mode).toBe('auto');
+  });
+});
+
+describe('closed problems', () => {
+  const failed: AgentEvent = {
+    type: 'mcp_changed',
+    servers: [{ name: 'broken', status: 'failed' }],
+  };
+  const dismissed = () => useSessions.getState().sessions['a']?.dismissedProblems;
+  const receive = (event: AgentEvent) => useSessions.getState().receive({ sessionId: 'a', event });
+
+  it('stay closed until the server recovers and fails again', () => {
+    useSessions.setState({ sessions: { a: newSessionFor('a') } });
+    receive(failed);
+    useSessions.getState().dismissProblems('a', ['mcp:broken']);
+    receive(failed);
+    expect(dismissed()).toEqual(['mcp:broken']);
+    receive({ type: 'mcp_changed', servers: [{ name: 'broken', status: 'connected' }] });
+    expect(dismissed()).toEqual([]);
   });
 });
