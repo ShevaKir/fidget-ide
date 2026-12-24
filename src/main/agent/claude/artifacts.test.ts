@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readArtifactEvents } from './artifact-history';
-import { deletesArtifact, MCP_DELETE_TOOL } from './artifacts';
+import { ArtifactReader, deletesArtifact, MCP_DELETE_TOOL } from './artifacts';
 
 const url = 'https://claude.ai/artifact/Mine';
 const target = { url, artifactId: 'id-1' };
@@ -23,6 +23,32 @@ describe('deletesArtifact', () => {
     expect(deletesArtifact(MCP_DELETE_TOOL, { slug: 'id-2' }, target)).toBe(false);
     expect(deletesArtifact(MCP_DELETE_TOOL, {}, { url })).toBe(false);
     expect(deletesArtifact(MCP_DELETE_TOOL, null, { url })).toBe(false);
+  });
+});
+
+describe('ArtifactReader', () => {
+  const save = (tool: string, input: unknown) => {
+    const reader = new ArtifactReader();
+    reader.called('t1', `mcp__claude-artifacts__${tool}`, input);
+    return reader.finished('t1', JSON.stringify({ url, title: 'Report', seq: 2 }), null);
+  };
+
+  it('takes the page out of several files', () => {
+    const files = [
+      { as: 'site.css', path: '/w/site.css' },
+      { as: 'index.html', path: '/w/page.html' },
+    ];
+    expect(save('publish_files', { files })).toMatchObject({ artifact: { file: '/w/page.html' } });
+  });
+
+  it('reports a page changed in place or sent as text', () => {
+    expect(save('edit_version', { slug: 'id-1', edits: [] })).toMatchObject({
+      type: 'artifact_saved',
+      artifact: { updated: true, version: 2 },
+    });
+    expect(save('publish_version', { content: '<!DOCTYPE html>' })).toMatchObject({
+      artifact: { updated: false },
+    });
   });
 });
 

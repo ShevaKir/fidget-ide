@@ -58,7 +58,6 @@
   flex-direction: column;
   gap: 6px;
   align-items: flex-start;
-  max-width: 520px;
   margin: 0 24px;
   padding: 10px 12px;
   border: 1px solid var(--status-memory-border);

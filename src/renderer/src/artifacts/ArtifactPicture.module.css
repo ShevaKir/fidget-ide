@@ -1,0 +1,43 @@
+.picture {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 112px;
+  height: 70px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.small {
+  grid-row: span 2;
+  align-self: center;
+  width: 58px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+}
+
+.picture[data-deleted='true'] {
+  background: var(--bg-selected);
+  color: var(--text-faint);
+}
+
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+button.picture {
+  cursor: zoom-in;
+}
+
+button.picture:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

@@ -6,6 +6,7 @@ import { commands } from '../commands';
 import { useArtifacts } from '../store/artifacts';
 import { useSessions } from '../store/session';
 import { Button, CopyIconButton, Dialog, IconButton, SectionLabel } from '../ui';
+import { ArtifactPicture } from './ArtifactPicture';
 import styles from './ArtifactsWindow.module.css';
 
 interface ArtifactRowProps {
@@ -30,6 +31,7 @@ function ArtifactRow({ artifact, onDelete }: ArtifactRowProps) {
 
   return (
     <li className={styles.row} aria-busy={deleting}>
+      <ArtifactPicture url={url} title={title} small />
       <div className={styles.line}>
         <button
           type="button"

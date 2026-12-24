@@ -27,6 +27,7 @@
     "open": "Open on claude.ai",
     "copyLink": "Copy link",
     "openNamed": "Open on claude.ai: {title}",
+    "openPicture": "Open the picture: {title}",
     "copyNamed": "Copy link: {title}",
     "deleteNamed": "Delete: {title}",
     "version": "version {version}",

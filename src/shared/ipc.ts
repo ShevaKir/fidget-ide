@@ -147,6 +147,7 @@ export const IpcChannel = {
   ListArtifacts: 'artifacts:list',
   DeleteArtifact: 'artifacts:delete',
   HideArtifact: 'artifacts:hide',
+  GetArtifactSnapshot: 'artifacts:snapshot',
   ArtifactsChanged: 'artifacts:changed',
   OpenExternal: 'app:open-external',
   ListBrowsers: 'app:list-browsers',
@@ -265,6 +266,8 @@ export interface ArtifactsState {
   artifacts: ProjectArtifact[];
   /** Links that no longer work: cards of deleted artifacts say so. */
   deleted: string[];
+  /** When the picture of each page was taken, by link; a page without a picture is absent. */
+  snapshots: Record<string, number>;
 }
 
 export type AgentFileKind = 'instructions' | 'memory' | 'settings' | 'agent' | 'skill';
@@ -303,6 +306,8 @@ export interface FidgetApi {
   deleteArtifact(url: string): Promise<void>;
   /** Takes it off the project's list only. */
   hideArtifact(url: string): Promise<void>;
+  /** The top of the page as a data URL, or null without a picture. */
+  getArtifactSnapshot(url: string): Promise<string | null>;
   onArtifactsChanged(listener: (state: ArtifactsState) => void): () => void;
   getContext(): Promise<WindowContext>;
   closeWindow(): void;

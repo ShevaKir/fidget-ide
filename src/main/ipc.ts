@@ -115,7 +115,12 @@ import {
   defaultShellLabel,
 } from './terminal/terminals';
 import { removeRecent } from './projects/recents';
-import { deleteProjectArtifact, hideArtifact, listArtifacts } from './artifacts/artifacts';
+import {
+  artifactSnapshot,
+  deleteProjectArtifact,
+  hideArtifact,
+  listArtifacts,
+} from './artifacts/artifacts';
 import { deleteScratch, keepScratch, listScratch, newScratch } from './projects/scratch';
 import { autocompactWindowSchema } from '../shared/agent/autocompact';
 import { settings } from './settings';
@@ -501,6 +506,9 @@ export function registerIpc(): void {
   handle(IpcChannel.ListArtifacts, (event) => listArtifacts(requireProject(event)));
   handle(IpcChannel.DeleteArtifact, (event, url: unknown) =>
     deleteProjectArtifact(trustedProject(event), z.string().max(2000).parse(url)),
+  );
+  handle(IpcChannel.GetArtifactSnapshot, (event, url: unknown) =>
+    artifactSnapshot(requireProject(event), z.string().max(2000).parse(url)),
   );
   handle(IpcChannel.HideArtifact, (event, url: unknown) =>
     hideArtifact(requireProject(event), z.string().max(2000).parse(url)),

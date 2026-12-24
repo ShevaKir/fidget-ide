@@ -741,6 +741,7 @@ test('the real CLI turns Remote Control on with a claude.ai link and off again',
 });
 
 test('the real CLI creates an artifact, and Fidget IDE deletes it from its window', async () => {
+  test.setTimeout(240_000);
   const harness = createHarness();
   const folder = harness.folder('live');
   writeFileSync(
@@ -762,7 +763,8 @@ test('the real CLI creates an artifact, and Fidget IDE deletes it from its windo
     .getByRole('button', { name: 'Create' })
     .click({ timeout: 60_000 });
 
-  const card = page.getByRole('region', { name: /^Artifact: / });
+  const cards = page.getByRole('region', { name: /^Artifact: / });
+  const card = cards.first();
   await expect(card).toContainText('Artifact created', { timeout: 60_000 });
   await card.getByRole('button', { name: 'Copy link' }).click();
   const link = await app.evaluate(({ clipboard }) => clipboard.readText());
@@ -770,10 +772,29 @@ test('the real CLI creates an artifact, and Fidget IDE deletes it from its windo
   // If the rest fails, this is the page to delete by hand.
   console.log(`Live test artifact: ${link}`);
 
+  await expect(card.getByRole('button', { name: /^Open the picture/ })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  // Whatever happens to the update, the page does not stay in the account.
   const list = page.getByRole('list', { name: 'This project' });
-  await list.getByRole('button', { name: /^Delete: / }).click();
-  await page.getByRole('button', { name: 'Delete forever' }).click();
-  await expect(card).toContainText('Artifact deleted', { timeout: 70_000 });
+  try {
+    // Usually replaces a piece of the page in place, without a file.
+    await prompt.fill(
+      'Change the heading of that artifact to "Second" and publish it to the same link. ' +
+        'Leave the local file as it is.',
+    );
+    await prompt.press('Enter');
+    await page
+      .getByRole('region', { name: /^Update the artifact/ })
+      .getByRole('button', { name: 'Update' })
+      .click({ timeout: 60_000 });
+    await expect(cards.last()).toContainText('Artifact updated · version 2', { timeout: 60_000 });
+  } finally {
+    await list.getByRole('button', { name: /^Delete: / }).click();
+    await page.getByRole('button', { name: 'Delete forever' }).click();
+    await expect(card).toContainText('Artifact deleted', { timeout: 70_000 });
+  }
   await expect(list).toBeHidden();
   await app.close();
   forgetLiveProject(folder);

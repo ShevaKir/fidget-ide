@@ -3,6 +3,9 @@ import type { ArtifactsState } from '../../../shared/ipc';
 
 interface ArtifactsStore extends ArtifactsState {
   loaded: boolean;
+  /** Pictures read so far, by link, with the time each was taken. */
+  pictures: Record<string, { at: number; image: string }>;
+  loadPicture(url: string): Promise<void>;
   /** Being deleted now, by link: it takes a few seconds. */
   deleting: Record<string, true>;
   /** Why the last deletion failed, by link. */
@@ -25,11 +28,20 @@ function errorText(error: unknown): string {
 export const useArtifacts = create<ArtifactsStore>((set, get) => ({
   artifacts: [],
   deleted: [],
+  snapshots: {},
+  pictures: {},
   loaded: false,
   deleting: {},
   errors: {},
 
   refresh: async () => set({ ...(await window.fidget.listArtifacts()), loaded: true }),
+
+  loadPicture: async (url) => {
+    const at = get().snapshots[url];
+    if (at === undefined || get().pictures[url]?.at === at) return;
+    const image = await window.fidget.getArtifactSnapshot(url);
+    if (image) set((state) => ({ pictures: { ...state.pictures, [url]: { at, image } } }));
+  },
 
   remove: async (url) => {
     if (get().deleting[url]) return;

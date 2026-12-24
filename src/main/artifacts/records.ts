@@ -9,6 +9,8 @@ const artifactRecord = z.object({
   file: z.string().optional(),
   sessionId: z.string().optional(),
   updatedAt: z.number(),
+  /** When the picture of its page was taken; the picture is a file of its own. */
+  snapshotAt: z.number().optional(),
   /** When the user took it off the list; a newer version brings it back. */
   hiddenAt: z.number().optional(),
 });

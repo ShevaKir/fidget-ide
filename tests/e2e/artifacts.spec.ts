@@ -1,4 +1,6 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import {
@@ -226,4 +228,70 @@ test('finds artifacts made in the terminal and opens their session', async () =>
   await list(page).getByRole('button', { name: 'Old question' }).click();
   await expect(page.getByRole('region', { name: 'Artifact: Old report' })).toBeVisible();
   await app.close();
+});
+
+test('shows a picture of the page, drawn apart from the app and the network', async () => {
+  const hits: string[] = [];
+  const server = createServer((request, response) => {
+    hits.push(request.url ?? '');
+    response.end('ok');
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const outside = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+  const folder = harness.folder('project');
+  writeFileSync(path.join(folder, '.secret.json'), '{}');
+  writeFileSync(path.join(folder, 'report.css'), 'body { background: rgb(0, 160, 80); }');
+  // Red means that something the page must not have was there.
+  writeFileSync(
+    path.join(folder, 'report.html'),
+    `<!DOCTYPE html><title>Report</title><link rel="stylesheet" href="report.css">
+    <img src="${outside}/image"><h1></h1><script>
+      const bad = () => (document.body.style.background = 'rgb(255, 0, 0)');
+      if (window.fidget || window.require || window.process) bad();
+      fetch('${outside}/fetch').then(bad, () => {});
+      fetch('.secret.json').then((r) => r.ok && bad(), () => {});
+      window.open('${outside}/open');
+      document.querySelector('h1').textContent = 'Drawn by a script';
+      setTimeout(() => (location.href = '${outside}/go'), 100);
+    </script>`,
+  );
+
+  const [app, page] = await open();
+  await showWindow(page);
+  await createArtifact(page);
+  const picture = cards(page).getByRole('button', { name: 'Open the picture: Test report' });
+  await expect(picture).toBeVisible();
+  await expect(list(page).getByRole('button', { name: /^Open the picture/ })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('picture.png') });
+
+  const colour = await picture.locator('img').evaluate((image: HTMLImageElement) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d');
+    context?.drawImage(image, image.naturalWidth - 20, image.naturalHeight - 20, 1, 1, 0, 0, 1, 1);
+    return [...(context?.getImageData(0, 0, 1, 1).data ?? [])];
+  });
+  expect(colour[0]).toBeLessThan(40);
+  expect(colour[1]).toBeGreaterThan(120);
+  expect(hits).toEqual([]);
+  // The window that drew the page is gone.
+  expect(app.windows()).toHaveLength(1);
+
+  await picture.click();
+  const viewer = page.getByRole('dialog', { name: 'Test report' });
+  await expect(viewer.locator('img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+
+  // The picture goes together with the artifact.
+  const saved = () => readdirSync(path.join(harness.userData, 'artifact-snapshots'));
+  expect(saved()).toHaveLength(1);
+  await list(page).getByRole('button', { name: 'Delete: Test report' }).click();
+  await page.getByRole('button', { name: 'Delete forever' }).click();
+  await expect(cards(page)).toContainText('Artifact deleted');
+  await expect(picture).toBeHidden();
+  await expect.poll(saved).toHaveLength(0);
+  await app.close();
+  server.close();
 });

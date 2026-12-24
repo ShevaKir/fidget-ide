@@ -10,6 +10,7 @@ import styles from './ImageViewer.module.css';
 export function ImageViewer() {
   const { t } = useTranslation();
   const url = useImageViewer((state) => state.url);
+  const title = useImageViewer((state) => state.title);
   const close = useImageViewer((state) => state.close);
   return (
     // modal={false} skips the scroll lock, whose inline <style> the CSP blocks.
@@ -17,7 +18,7 @@ export function ImageViewer() {
       <RadixDialog.Portal>
         <RadixDialog.Content className={styles.viewer} aria-describedby={undefined} onClick={close}>
           <RadixDialog.Title className={styles.title}>
-            {t('session.attachedImage')}
+            {title ?? t('session.attachedImage')}
           </RadixDialog.Title>
           {url !== null && <img className={styles.image} src={url} alt="" />}
           <IconButton className={styles.close} aria-label={t('common.close')} onClick={close}>

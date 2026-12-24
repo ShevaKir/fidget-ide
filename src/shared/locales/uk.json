@@ -27,6 +27,7 @@
     "open": "Відкрити на claude.ai",
     "copyLink": "Скопіювати посилання",
     "openNamed": "Відкрити на claude.ai: {title}",
+    "openPicture": "Відкрити знімок: {title}",
     "copyNamed": "Скопіювати посилання: {title}",
     "deleteNamed": "Видалити: {title}",
     "version": "версія {version}",

@@ -20,10 +20,10 @@
 }
 
 .row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 5px 2px 7px 8px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  padding: 6px 2px 6px 6px;
   border-radius: var(--radius);
 }
 
@@ -98,6 +98,7 @@
 }
 
 .error {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;

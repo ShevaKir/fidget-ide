@@ -170,6 +170,7 @@ const api: FidgetApi = {
   listArtifacts: () => ipcRenderer.invoke(IpcChannel.ListArtifacts),
   deleteArtifact: (url) => ipcRenderer.invoke(IpcChannel.DeleteArtifact, url),
   hideArtifact: (url) => ipcRenderer.invoke(IpcChannel.HideArtifact, url),
+  getArtifactSnapshot: (url) => ipcRenderer.invoke(IpcChannel.GetArtifactSnapshot, url),
   onArtifactsChanged: (listener) => {
     const handler = (_event: unknown, state: ArtifactsState) => listener(state);
     ipcRenderer.on(IpcChannel.ArtifactsChanged, handler);

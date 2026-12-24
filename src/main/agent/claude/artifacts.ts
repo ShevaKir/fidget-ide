@@ -9,6 +9,8 @@ export const ARTIFACT_TOOL = 'Artifact';
 const MCP_PREFIX = 'mcp__claude-artifacts__';
 export const MCP_DELETE_TOOL = `${MCP_PREFIX}delete_artifact`;
 const MCP_PUBLISH_TOOL = `${MCP_PREFIX}publish_files`;
+const MCP_VERSION_TOOL = `${MCP_PREFIX}publish_version`;
+const MCP_EDIT_TOOL = `${MCP_PREFIX}edit_version`;
 const MCP_CREATE_TOOL = `${MCP_PREFIX}create_from_type`;
 
 const artifactUrl = z.string().regex(/^https:\/\/claude\.ai\/\S+$/);
@@ -31,7 +33,7 @@ const toolInput = z.object({
 });
 type ToolInput = z.infer<typeof toolInput>;
 
-const mcpFiles = z.array(z.object({ path: z.string() })).min(1);
+const mcpFiles = z.array(z.object({ as: z.string().optional(), path: z.string() })).min(1);
 
 const builtinSaved = z.object({
   url: artifactUrl,
@@ -76,7 +78,9 @@ function isArtifactTool(name: string): boolean {
 function actionOf(name: string, input: ToolInput): ArtifactRequest['action'] | null {
   if (name === MCP_DELETE_TOOL) return 'delete';
   if (name === MCP_CREATE_TOOL) return 'create';
-  if (name === MCP_PUBLISH_TOOL) return input.slug ? 'update' : 'create';
+  if (name === MCP_EDIT_TOOL) return 'update';
+  if (name === MCP_PUBLISH_TOOL || name === MCP_VERSION_TOOL)
+    return input.slug ? 'update' : 'create';
   if (name !== ARTIFACT_TOOL) return null;
   // With a path `delete` removes one uploaded file, and with `asset` `publish` adds one.
   if (input.action === 'delete') return input.path ? null : 'delete';
@@ -84,9 +88,11 @@ function actionOf(name: string, input: ToolInput): ArtifactRequest['action'] | n
   return input.url || input.__artifactPublishTarget ? 'update' : 'create';
 }
 
-function firstFile(input: ToolInput): string | undefined {
-  const files = mcpFiles.safeParse(input.files);
-  return input.file_path ?? (files.success ? files.data[0]?.path : undefined);
+/** The page itself, when several files are sent. */
+function mainFile(input: ToolInput): string | undefined {
+  const parsed = mcpFiles.safeParse(input.files);
+  const files = parsed.success ? parsed.data : [];
+  return input.file_path ?? (files.find((file) => file.as === 'index.html') ?? files[0])?.path;
 }
 
 /** The MCP server answers with JSON on a line of its own, followed by notes for the model. */
@@ -106,7 +112,7 @@ function savedByMcp(input: ToolInput, updated: boolean, output: string): SavedAr
     const saved = mcpSaved.safeParse(value);
     if (!saved.success) continue;
     const { url, title, slug, seq, read } = saved.data;
-    const file = firstFile(input);
+    const file = mainFile(input);
     return {
       url,
       title,
@@ -213,7 +219,7 @@ export class ArtifactReader {
       this.titles.get(ref) ??
       input.title ??
       input.artifact_title;
-    const file = firstFile(call);
+    const file = mainFile(call);
     const detail = raw.decision_reason ?? raw.description;
     return {
       action,

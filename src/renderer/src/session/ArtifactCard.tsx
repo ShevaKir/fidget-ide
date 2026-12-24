@@ -1,7 +1,8 @@
-import { ExternalLink, Package } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ArtifactItem } from '../../../shared/agent/transcript';
+import { ArtifactPicture } from '../artifacts/ArtifactPicture';
 import { commands } from '../commands';
 import { useArtifacts } from '../store/artifacts';
 import { Button, CopyIconButton } from '../ui';
@@ -26,9 +27,7 @@ export const ArtifactCard = memo(function ArtifactCard({ item }: { item: Artifac
       data-deleted={deleted}
       aria-label={t('session.artifact.card', { title: item.title })}
     >
-      <span className={styles.icon}>
-        <Package size={18} aria-hidden />
-      </span>
+      <ArtifactPicture url={item.url} title={item.title} deleted={deleted} />
       <div className={styles.text}>
         <span className={styles.title}>{item.title}</span>
         <span className={styles.facts}>{facts.join(' · ')}</span>

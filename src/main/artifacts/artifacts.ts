@@ -1,3 +1,4 @@
+import { stat } from 'node:fs/promises';
 import log from 'electron-log/main';
 import type { AgentEvent } from '../../shared/agent/events';
 import { IpcChannel, type ArtifactsState } from '../../shared/ipc';
@@ -8,6 +9,7 @@ import { historyRoot } from '../agent/sessions';
 import { settings } from '../settings';
 import { allWindows, projectPathFor } from '../windows';
 import { applyArtifactEvent, dropArtifact, isShown, type ArtifactBook } from './records';
+import { dropSnapshot, readSnapshot, takeSnapshot } from './snapshot';
 
 function readBook(cwd: string): ArtifactBook {
   return { artifacts: settings.getArtifacts(cwd), deleted: settings.getDeletedArtifacts() };
@@ -28,6 +30,8 @@ function saveBook(cwd: string, before: ArtifactBook, after: ArtifactBook): boole
       const left = list.filter((record) => !gone.has(record.url));
       if (left.length !== list.length) settings.setArtifacts(project, left);
     }
+    const known = new Set(before.deleted);
+    for (const url of gone) if (!known.has(url)) void dropSnapshot(url);
   }
   return true;
 }
@@ -43,6 +47,9 @@ function stateOf(cwd: string): ArtifactsState {
       ...(sessionId === undefined ? {} : { sessionId }),
     })),
     deleted,
+    snapshots: Object.fromEntries(
+      artifacts.flatMap(({ url, snapshotAt }) => (snapshotAt ? [[url, snapshotAt]] : [])),
+    ),
   };
 }
 
@@ -52,6 +59,48 @@ function broadcast(): void {
     const cwd = projectPathFor(window.webContents);
     if (cwd) window.webContents.send(IpcChannel.ArtifactsChanged, stateOf(cwd));
   }
+}
+
+/** Takes the picture of a page and tells the windows; without one the card keeps its icon. */
+async function picture(cwd: string, url: string, file: string): Promise<void> {
+  try {
+    if (!(await takeSnapshot(url, file))) return;
+  } catch (error) {
+    log.warn('Cannot draw an artifact:', error);
+    return;
+  }
+  // Read again: drawing takes a second or more, and the artifact may be deleted by now.
+  const artifacts = settings.getArtifacts(cwd);
+  if (!artifacts.some((record) => record.url === url)) {
+    await dropSnapshot(url);
+    return;
+  }
+  settings.setArtifacts(
+    cwd,
+    artifacts.map((record) =>
+      record.url === url ? { ...record, snapshotAt: Date.now() } : record,
+    ),
+  );
+  broadcast();
+}
+
+/** Tried once per launch, so a page that cannot be drawn is not drawn again and again. */
+const tried = new Set<string>();
+
+/** Pictures for artifacts from before: only while the file is still what was sent. */
+async function pictureOld(cwd: string): Promise<void> {
+  if (!settings.getProject(cwd).trusted) return;
+  for (const { url, file, snapshotAt, updatedAt } of settings.getArtifacts(cwd)) {
+    if (!file || snapshotAt || tried.has(url)) continue;
+    tried.add(url);
+    const info = await stat(file).catch(() => null);
+    if (info && info.mtimeMs <= updatedAt) await picture(cwd, url, file);
+  }
+}
+
+export async function artifactSnapshot(cwd: string, url: string): Promise<string | null> {
+  const known = settings.getArtifacts(cwd).some((record) => record.url === url);
+  return known ? readSnapshot(url) : null;
 }
 
 export function noteArtifactEvent(cwd: string, sessionId: string, event: AgentEvent): void {
@@ -65,6 +114,10 @@ export function noteArtifactEvent(cwd: string, sessionId: string, event: AgentEv
   const before = readBook(cwd);
   const after = applyArtifactEvent(before, event, { sessionId, at: Date.now() });
   if (saveBook(cwd, before, after)) broadcast();
+  if (event.type === 'artifact_saved' && event.artifact.file) {
+    tried.add(event.artifact.url);
+    void picture(cwd, event.artifact.url, event.artifact.file);
+  }
 }
 
 /**
@@ -86,6 +139,7 @@ export async function listArtifacts(cwd: string): Promise<ArtifactsState> {
       log.warn('Cannot read artifacts from history:', error);
     }
   }
+  void pictureOld(cwd);
   return stateOf(cwd);
 }
 

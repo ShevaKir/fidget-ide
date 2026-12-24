@@ -61,8 +61,15 @@ function createWindow(options: Electron.BrowserWindowConstructorOptions): Browse
   return window;
 }
 
+/** Windows the user never sees, such as the one that draws an artifact's picture. */
+const hidden = new WeakSet<BrowserWindow>();
+
+export function hideFromWindows(window: BrowserWindow): void {
+  hidden.add(window);
+}
+
 export function allWindows(): BrowserWindow[] {
-  return BrowserWindow.getAllWindows();
+  return BrowserWindow.getAllWindows().filter((window) => !hidden.has(window));
 }
 
 export function openLauncher(): void {

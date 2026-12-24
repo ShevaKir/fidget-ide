@@ -600,8 +600,8 @@ commands.register({
 
 commands.register({
   id: 'image.view',
-  params: z.object({ url: z.string().startsWith('data:image/') }),
-  run: ({ url }) => useImageViewer.getState().show(url),
+  params: z.object({ url: z.string().startsWith('data:image/'), title: z.string().optional() }),
+  run: ({ url, title }) => useImageViewer.getState().show(url, title),
 });
 
 commands.register({

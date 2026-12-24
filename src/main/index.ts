@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron';
+import { app } from 'electron';
 import log from 'electron-log/main';
 import { stopAllSessions } from './agent/sessions';
 import { loadShellEnv } from './env/load-shell-env';
@@ -33,7 +33,7 @@ if (app.requestSingleInstanceLock()) {
       openLauncher();
       return;
     }
-    const [window] = BrowserWindow.getAllWindows();
+    const [window] = allWindows();
     if (window) window.focus();
     else openLauncher();
   });
