@@ -1,5 +1,6 @@
 export { Button, type ButtonVariant } from './Button';
 export { ContextMenu, ContextMenuItem, ContextMenuSeparator } from './ContextMenu';
+export { COPIED_MS, CopyButton, CopyIconButton } from './CopyButton';
 export { Dialog } from './Dialog';
 export { Input, Textarea } from './Field';
 export { IconButton } from './IconButton';

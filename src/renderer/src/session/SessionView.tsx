@@ -11,6 +11,7 @@ import { Markdown } from './Markdown';
 import { PermissionCard } from './PermissionCard';
 import { ArtifactCard } from './ArtifactCard';
 import { ActivityLine } from './ActivityLine';
+import { ImageThumbnail } from './ImageViewer';
 import { PromptBox } from './PromptBox';
 import { QuestionCard } from './QuestionCard';
 import { RemoteControlButton } from './RemoteControlButton';
@@ -73,7 +74,7 @@ function Item({ item, sessionId, streaming, waiting }: ItemProps) {
       return (
         <div className={styles.user}>
           {item.images?.map((url) => (
-            <img key={url.slice(-32)} className={styles.image} src={url} alt="" />
+            <ImageThumbnail key={url.slice(-32)} className={styles.image} url={url} />
           ))}
           {item.text}
         </div>

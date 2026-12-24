@@ -69,6 +69,10 @@ test('asks in plain words and shows a card for a new page and for its update', a
 
   await cards(page).last().getByRole('button', { name: 'Copy link' }).click();
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(URL);
+  // The button says so for a moment, then offers the copy again.
+  await expect(cards(page).last().getByRole('button', { name: 'Copied' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('copied.png') });
+  await expect(cards(page).last().getByRole('button', { name: 'Copy link' })).toBeVisible();
   await app.evaluate(({ shell }) => {
     shell.openExternal = async (url) => {
       (globalThis as { opened?: string }).opened = url;
@@ -116,6 +120,10 @@ test('deletes only the confirmed artifact and marks its card', async () => {
   await showWindow(page);
   await createArtifact(page);
 
+  await list(page).getByRole('listitem').hover();
+  await list(page).getByRole('button', { name: 'Copy link: Test report' }).click();
+  await expect(list(page).getByRole('button', { name: 'Copied' })).toBeVisible();
+
   const remove = list(page).getByRole('button', { name: 'Delete: Test report' });
   await remove.click();
   const dialog = page.getByRole('dialog', { name: 'Delete the artifact?' });
@@ -128,6 +136,7 @@ test('deletes only the confirmed artifact and marks its card', async () => {
   await expect(list(page)).toBeHidden();
   await expect(cards(page)).toContainText('Artifact deleted');
   await expect(cards(page).getByRole('button')).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath('deleted.png') });
 
   // The fake first asks to delete another artifact: that one must be refused.
   const deleted = claudeLog(harness).filter((entry) => entry['event'] === 'deleted');

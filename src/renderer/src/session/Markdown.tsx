@@ -3,14 +3,11 @@ import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from 'rea
 import { useTranslation } from 'react-i18next';
 import type { Browser } from '../../../shared/ipc';
 import { commands } from '../commands';
-import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from '../ui';
+import { COPIED_MS, ContextMenu, ContextMenuItem, ContextMenuSeparator } from '../ui';
 import styles from './Markdown.module.css';
 
 // html: false escapes raw HTML, which matters because agent output is untrusted.
 const markdown = new MarkdownIt({ html: false, linkify: true });
-
-/** How long the check mark stays after a copy. */
-const COPIED_MS = 1500;
 
 /** Lucide's "copy" and "check": the block's HTML is a string, so no React icons here. */
 const icon = (body: string, name: string) =>
@@ -109,7 +106,7 @@ export const Markdown = memo(function Markdown({ text, streaming }: MarkdownProp
         <div
           ref={ref}
           className={styles.markdown}
-          onClick={(event) => handleClick(event, t('session.copied'))}
+          onClick={(event) => handleClick(event, t('common.copied'))}
           onContextMenu={openMenu}
           dangerouslySetInnerHTML={html}
         />

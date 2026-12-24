@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { runKey, type ToolRun, type ToolRunPhase } from '../../../shared/environment';
 import { TerminalView } from '../terminal/TerminalView';
 import { isActive, useToolRuns } from '../store/toolRuns';
-import { Button, Input, StatusDot, type Status } from '../ui';
+import { Button, CopyButton, Input, StatusDot, type Status } from '../ui';
 import styles from './ToolRunCard.module.css';
 
 const dotOf: Record<ToolRunPhase, Status> = {
@@ -23,7 +23,6 @@ const dotOf: Record<ToolRunPhase, Status> = {
 export function ToolRunCard({ run, name }: { run: ToolRun; name: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [code, setCode] = useState('');
   const active = isActive(run);
   const typing = run.wait === 'password' || run.wait === 'input';
@@ -80,15 +79,10 @@ export function ToolRunCard({ run, name }: { run: ToolRun; name: string }) {
           <p className={styles.notice}>{t('settings.run.deviceCode')}</p>
           <div className={styles.answerRow}>
             <code className={styles.code}>{run.deviceCode}</code>
-            <Button
-              size="sm"
-              onClick={() => {
-                window.fidget.copyToolRunCode(run.id);
-                setCopied(true);
-              }}
-            >
-              {copied ? t('settings.run.copied') : t('settings.run.copy')}
-            </Button>
+            <CopyButton
+              label={t('settings.run.copy')}
+              onCopy={async () => window.fidget.copyToolRunCode(run.id)}
+            />
             {run.wait === 'deviceCode' && (
               <Button
                 size="sm"

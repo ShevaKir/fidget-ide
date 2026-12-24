@@ -1,8 +1,8 @@
-import { Copy, ExternalLink, Smartphone } from 'lucide-react';
+import { ExternalLink, Smartphone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { commands } from '../commands';
 import { useSessions } from '../store/session';
-import { Button, IconButton, StatusDot, Tooltip, type Status } from '../ui';
+import { Button, CopyIconButton, IconButton, StatusDot, Tooltip, type Status } from '../ui';
 import styles from './RemoteControlButton.module.css';
 
 const DOT: Record<string, Status> = {
@@ -51,15 +51,11 @@ export function RemoteControlButton({ sessionId }: { sessionId: string }) {
               <ExternalLink size={13} aria-hidden />
             </IconButton>
           </Tooltip>
-          <Tooltip content={t('session.remote.copy')}>
-            <IconButton
-              aria-label={t('session.remote.copy')}
-              className={styles.icon}
-              onClick={() => commands.execute('text.copy', { text: remote.url ?? '' })}
-            >
-              <Copy size={13} aria-hidden />
-            </IconButton>
-          </Tooltip>
+          <CopyIconButton
+            label={t('session.remote.copy')}
+            className={styles.icon}
+            onCopy={() => commands.executeAsync('text.copy', { text: remote.url ?? '' })}
+          />
         </>
       )}
     </span>

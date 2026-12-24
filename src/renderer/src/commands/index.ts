@@ -3,6 +3,7 @@ import { languages } from '../../../shared/i18n';
 import { COMMIT_HASH } from '../../../shared/git';
 import { CHANGES_TAB_PREFIX, useChanges } from '../store/changes';
 import { useArtifacts } from '../store/artifacts';
+import { useImageViewer } from '../store/imageViewer';
 import { useLayout } from '../store/layout';
 import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
@@ -598,6 +599,12 @@ commands.register({
 });
 
 commands.register({
+  id: 'image.view',
+  params: z.object({ url: z.string().startsWith('data:image/') }),
+  run: ({ url }) => useImageViewer.getState().show(url),
+});
+
+commands.register({
   id: 'text.copy',
   params: z.object({ text: z.string() }),
   run: ({ text }) => window.fidget.copyText(text),
@@ -606,7 +613,7 @@ commands.register({
 commands.register({
   id: 'git.copyHash',
   params: z.object({ hash: z.string().regex(COMMIT_HASH) }),
-  run: ({ hash }) => void window.fidget.copyCommitHash(hash),
+  run: ({ hash }) => window.fidget.copyCommitHash(hash),
 });
 
 /** A shell in the project folder, in a new center tab (D-126). Also Ctrl+` from the menu. */

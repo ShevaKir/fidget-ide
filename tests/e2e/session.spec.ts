@@ -1024,9 +1024,20 @@ test.describe('prompt', () => {
       buffer: Buffer.from(png, 'base64'),
     });
     await expect(page.getByRole('img', { name: 'Attached image' })).toBeVisible();
+    const viewer = page.getByRole('dialog', { name: 'Attached image' });
+    await page.getByRole('button', { name: 'Open the image' }).click();
+    await expect(viewer.locator('img')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+
     await send(page, 'what is this');
     await expect(stream(page).getByText('pong', { exact: false })).toBeVisible();
     await expect(stream(page).locator('img')).toHaveCount(1);
+    await stream(page).getByRole('button', { name: 'Open the image' }).click();
+    await expect(viewer.locator('img')).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('viewer.png') });
+    await viewer.getByRole('button', { name: 'Close' }).click();
+    await expect(viewer).toBeHidden();
 
     const message = claudeLog(harness).find((entry) => entry['event'] === 'message');
     const content = (message?.['message'] as unknown as { message: { content: unknown[] } }).message

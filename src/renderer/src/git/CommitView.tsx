@@ -1,4 +1,4 @@
-import { Copy, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CommitDetails, CommitFile } from '../../../shared/git';
@@ -7,7 +7,7 @@ import { AgentAnswer, useAgentAnswer } from '../explain/AgentAnswer';
 import { answerLanguage } from '../explain/language';
 import { Counts } from '../files/FileChangesView';
 import { DiffView } from '../files/DiffView';
-import { Button, IconButton, Loading, Segmented, TabToolbar, Tooltip } from '../ui';
+import { Button, CopyIconButton, Loading, Segmented, TabToolbar } from '../ui';
 import styles from './CommitView.module.css';
 
 type DiffLayout = 'sideBySide' | 'unified';
@@ -121,14 +121,11 @@ export function CommitView({ hash }: { hash: string }) {
           <dt>{t('commit.hash')}</dt>
           <dd className={styles.hashRow}>
             <span className={styles.mono}>{commit.hash}</span>
-            <Tooltip content={t('commit.copyHash')}>
-              <IconButton
-                aria-label={t('commit.copyHash')}
-                onClick={() => commands.execute('git.copyHash', { hash: commit.hash })}
-              >
-                <Copy size={12} aria-hidden />
-              </IconButton>
-            </Tooltip>
+            <CopyIconButton
+              label={t('commit.copyHash')}
+              size={12}
+              onCopy={() => commands.executeAsync('git.copyHash', { hash: commit.hash })}
+            />
           </dd>
           <dt>{t('commit.parents')}</dt>
           <dd className={commit.parents.length > 0 ? styles.mono : undefined}>

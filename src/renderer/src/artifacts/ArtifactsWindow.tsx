@@ -1,11 +1,11 @@
-import { Copy, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProjectArtifact } from '../../../shared/ipc';
 import { commands } from '../commands';
 import { useArtifacts } from '../store/artifacts';
 import { useSessions } from '../store/session';
-import { Button, Dialog, IconButton, SectionLabel } from '../ui';
+import { Button, CopyIconButton, Dialog, IconButton, SectionLabel } from '../ui';
 import styles from './ArtifactsWindow.module.css';
 
 interface ArtifactRowProps {
@@ -40,13 +40,11 @@ function ArtifactRow({ artifact, onDelete }: ArtifactRowProps) {
           {title}
         </button>
         <div className={styles.actions}>
-          <IconButton
-            aria-label={t('artifacts.copyNamed', { title })}
-            title={t('artifacts.copyLink')}
-            onClick={() => commands.execute('text.copy', { text: url })}
-          >
-            <Copy size={13} aria-hidden />
-          </IconButton>
+          <CopyIconButton
+            label={t('artifacts.copyNamed', { title })}
+            hint={t('artifacts.copyLink')}
+            onCopy={() => commands.executeAsync('text.copy', { text: url })}
+          />
           <IconButton
             aria-label={t('artifacts.deleteNamed', { title })}
             disabled={deleting}

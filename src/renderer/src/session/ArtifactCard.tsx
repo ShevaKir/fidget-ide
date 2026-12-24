@@ -1,10 +1,10 @@
-import { Copy, ExternalLink, Package } from 'lucide-react';
+import { ExternalLink, Package } from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ArtifactItem } from '../../../shared/agent/transcript';
 import { commands } from '../commands';
 import { useArtifacts } from '../store/artifacts';
-import { Button } from '../ui';
+import { Button, CopyIconButton } from '../ui';
 import styles from './ArtifactCard.module.css';
 
 /** Says in the stream that the agent put a page on claude.ai (D-169). */
@@ -26,7 +26,9 @@ export const ArtifactCard = memo(function ArtifactCard({ item }: { item: Artifac
       data-deleted={deleted}
       aria-label={t('session.artifact.card', { title: item.title })}
     >
-      <Package size={18} aria-hidden className={styles.icon} />
+      <span className={styles.icon}>
+        <Package size={18} aria-hidden />
+      </span>
       <div className={styles.text}>
         <span className={styles.title}>{item.title}</span>
         <span className={styles.facts}>{facts.join(' · ')}</span>
@@ -37,14 +39,10 @@ export const ArtifactCard = memo(function ArtifactCard({ item }: { item: Artifac
             <ExternalLink size={12} aria-hidden />
             {t('artifacts.open')}
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => commands.execute('text.copy', { text: item.url })}
-          >
-            <Copy size={12} aria-hidden />
-            {t('artifacts.copyLink')}
-          </Button>
+          <CopyIconButton
+            label={t('artifacts.copyLink')}
+            onCopy={() => commands.executeAsync('text.copy', { text: item.url })}
+          />
         </div>
       )}
     </section>

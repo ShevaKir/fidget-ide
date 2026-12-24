@@ -21,6 +21,7 @@ import {
   type CompletionToken,
 } from './completion';
 import { MENTION_TYPE } from '../files/mentionDrag';
+import { ImageThumbnail } from './ImageViewer';
 import styles from './PromptBox.module.css';
 import { QueueBar } from './QueueBar';
 import { SessionControls } from './SessionControls';
@@ -273,7 +274,7 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
           <div className={styles.images}>
             {images.map((image, index) => (
               <div key={image.data.slice(-32) + index} className={styles.image}>
-                <img src={imageUrl(image)} alt={t('session.attachedImage')} />
+                <ImageThumbnail url={imageUrl(image)} />
                 <button
                   type="button"
                   aria-label={t('session.removeImage')}

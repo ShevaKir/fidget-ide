@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ProjectInfo } from '../../../shared/ipc';
 import { connectLayoutPersistence, useLayout } from '../store/layout';
 import { commands } from '../commands';
+import { ImageViewer } from '../session/ImageViewer';
 import { connectArtifacts } from '../store/artifacts';
 import { connectAgentState } from '../store/agent';
 import { useProject } from '../store/project';
@@ -113,6 +114,9 @@ export function ProjectWindow({ project }: { project: ProjectInfo }) {
     );
   }
   return (
-    <AppShell projectName={project.name} projectPath={project.path} scratch={project.scratch} />
+    <>
+      <AppShell projectName={project.name} projectPath={project.path} scratch={project.scratch} />
+      <ImageViewer />
+    </>
   );
 }

@@ -1,0 +1,17 @@
+/* Both texts share one cell, so the button keeps its width when the text changes. */
+.label {
+  display: grid;
+  text-align: start;
+}
+
+.label > span {
+  grid-area: 1 / 1;
+}
+
+.label > [data-shown='false'] {
+  visibility: hidden;
+}
+
+.done {
+  color: var(--status-running-text);
+}

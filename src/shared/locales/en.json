@@ -8,7 +8,8 @@
     "confirm": "Confirm",
     "language": "Language",
     "loading": "Loading…",
-    "save": "Save"
+    "save": "Save",
+    "copied": "Copied"
   },
   "status": {
     "running": "Running",
@@ -52,7 +53,6 @@
       "copy": "Copy link"
     },
     "copyCode": "Copy code",
-    "copied": "Copied",
     "count": "{count, plural, one {# session} other {# sessions}}",
     "stream": "Session stream",
     "empty": "Ask the agent about this project.",
@@ -158,6 +158,7 @@
     "deleteBody": "“{title}” will be removed from Claude Code history on this computer. This cannot be undone.",
     "deleteConfirm": "Delete",
     "suggestions": "Suggestions",
+    "openImage": "Open the image",
     "attachedImage": "Attached image",
     "removeImage": "Remove image",
     "attachImage": "Attach an image",
@@ -594,7 +595,6 @@
       "details": "Details",
       "deviceCode": "Copy this code, then enter it on the GitHub page.",
       "copy": "Copy",
-      "copied": "Copied",
       "openGitHub": "Open GitHub",
       "browser": "Finish signing in on the page in your browser. If the page shows a code, paste it here.",
       "openPage": "Open the sign-in page",
