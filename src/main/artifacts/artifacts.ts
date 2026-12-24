@@ -1,16 +1,30 @@
 import { existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
+import path from 'node:path';
 import log from 'electron-log/main';
 import type { AgentEvent } from '../../shared/agent/events';
-import { IpcChannel, type ArtifactsState } from '../../shared/ipc';
-import { findArtifactEvents } from '../agent/claude/artifact-history';
+import {
+  IpcChannel,
+  type ArtifactsState,
+  type OtherArtifacts,
+  type ProjectArtifact,
+} from '../../shared/ipc';
+import { findAllArtifactEvents, findArtifactEvents } from '../agent/claude/artifact-history';
 import { findProjectFolder } from '../agent/claude/history';
 import { claudeProvider } from '../agent/claude/provider';
 import { historyRoot } from '../agent/sessions';
 import { resolveInside, toRelative } from '../projects/tree';
 import { settings } from '../settings';
 import { allWindows, projectPathFor } from '../windows';
-import { applyArtifactEvent, dropArtifact, isShown, type ArtifactBook } from './records';
+import { collectOthers, type OtherRecord } from './others';
+import {
+  applyArtifactEvent,
+  dropArtifact,
+  isShown,
+  upsertArtifact,
+  type ArtifactBook,
+  type ArtifactRecord,
+} from './records';
 import { dropSnapshot, readSnapshot, takeSnapshot } from './snapshot';
 
 function readBook(cwd: string): ArtifactBook {
@@ -48,24 +62,30 @@ function projectFile(cwd: string, file: string | undefined): string | undefined 
   }
 }
 
+function describe(cwd: string, record: ArtifactRecord): ProjectArtifact {
+  const { url, title, version, updatedAt, sessionId, kind } = record;
+  const file = projectFile(cwd, record.file);
+  return {
+    url,
+    title,
+    updatedAt,
+    ...(version === undefined ? {} : { version }),
+    ...(file === undefined ? {} : { file }),
+    ...(sessionId === undefined ? {} : { sessionId }),
+    ...(kind === undefined ? {} : { kind }),
+  };
+}
+
 function stateOf(cwd: string): ArtifactsState {
   const { artifacts, deleted } = readBook(cwd);
   return {
-    artifacts: artifacts.filter(isShown).map((record) => {
-      const { url, title, version, updatedAt, sessionId } = record;
-      const file = projectFile(cwd, record.file);
-      return {
-        url,
-        title,
-        updatedAt,
-        ...(version === undefined ? {} : { version }),
-        ...(file === undefined ? {} : { file }),
-        ...(sessionId === undefined ? {} : { sessionId }),
-      };
-    }),
+    artifacts: artifacts.filter(isShown).map((record) => describe(cwd, record)),
     deleted,
     snapshots: Object.fromEntries(
-      artifacts.flatMap(({ url, snapshotAt }) => (snapshotAt ? [[url, snapshotAt]] : [])),
+      settings
+        .getArtifactProjects()
+        .flatMap(settings.getArtifacts)
+        .flatMap(({ url, snapshotAt }) => (snapshotAt ? [[url, snapshotAt]] : [])),
     ),
   };
 }
@@ -115,8 +135,10 @@ async function pictureOld(cwd: string): Promise<void> {
   }
 }
 
-export async function artifactSnapshot(cwd: string, url: string): Promise<string | null> {
-  const known = settings.getArtifacts(cwd).some((record) => record.url === url);
+export async function artifactSnapshot(url: string): Promise<string | null> {
+  const known = settings
+    .getArtifactProjects()
+    .some((project) => settings.getArtifacts(project).some((record) => record.url === url));
   return known ? readSnapshot(url) : null;
 }
 
@@ -160,9 +182,74 @@ export async function listArtifacts(cwd: string): Promise<ArtifactsState> {
   return stateOf(cwd);
 }
 
+async function othersOf(cwd: string): Promise<OtherRecord[]> {
+  return collectOthers({
+    cwd,
+    own: settings.getArtifacts(cwd),
+    projects: settings
+      .getArtifactProjects()
+      .filter((project) => project !== cwd)
+      .map((project) => ({ path: project, artifacts: settings.getArtifacts(project) })),
+    events: await findAllArtifactEvents(historyRoot()),
+    account: settings.getAccountArtifacts(),
+    deleted: settings.getDeletedArtifacts(),
+  });
+}
+
+async function findOther(cwd: string, url: string): Promise<OtherRecord> {
+  const record = (await othersOf(cwd)).find((item) => item.url === url);
+  if (!record) throw new Error('This artifact is not on the lists');
+  return record;
+}
+
+/** Artifacts of other projects and of the account, without asking claude.ai. */
+export async function listOtherArtifacts(cwd: string): Promise<OtherArtifacts> {
+  const scratch = settings.getScratch();
+  const refreshedAt = settings.getAccountArtifacts()?.at;
+  return {
+    artifacts: (await othersOf(cwd)).map(({ project, ...record }) => ({
+      ...describe(cwd, record),
+      // The folder of a quick session has a name nobody chose (D-167).
+      ...(project === undefined || project in scratch ? {} : { project: path.basename(project) }),
+    })),
+    ...(refreshedAt === undefined ? {} : { refreshedAt }),
+  };
+}
+
+export async function refreshAccountArtifacts(cwd: string): Promise<OtherArtifacts> {
+  const install = await claudeProvider.detect();
+  if (!install) throw new Error('Claude Code is not installed');
+  const artifacts = await claudeProvider.listAccountArtifacts(install.path);
+  settings.setAccountArtifacts({ at: Date.now(), artifacts });
+  return listOtherArtifacts(cwd);
+}
+
+/** Only Fidget IDE knows which project a page belongs to: nothing changes on claude.ai. */
+export async function addArtifact(cwd: string, url: string): Promise<void> {
+  const record: OtherRecord = { ...(await findOther(cwd, url)) };
+  delete record.project;
+  delete record.hiddenAt;
+  delete record.removedAt;
+  const rest = settings.getArtifacts(cwd).filter((item) => item.url !== url);
+  settings.setArtifacts(cwd, upsertArtifact(rest, record));
+  broadcast();
+}
+
+export function removeArtifact(cwd: string, url: string): void {
+  // A page changed on a faster clock must not come straight back.
+  const mark = (record: ArtifactRecord) => Math.max(Date.now(), record.updatedAt);
+  settings.setArtifacts(
+    cwd,
+    settings
+      .getArtifacts(cwd)
+      .map((record) => (record.url === url ? { ...record, removedAt: mark(record) } : record)),
+  );
+  broadcast();
+}
+
 export async function deleteProjectArtifact(cwd: string, url: string): Promise<void> {
-  const record = settings.getArtifacts(cwd).find((item) => item.url === url);
-  if (!record) throw new Error('This artifact is not in the project');
+  const record =
+    settings.getArtifacts(cwd).find((item) => item.url === url) ?? (await findOther(cwd, url));
   const install = await claudeProvider.detect();
   if (!install) throw new Error('Claude Code is not installed');
   await claudeProvider.deleteArtifact(install.path, record);
@@ -172,10 +259,17 @@ export async function deleteProjectArtifact(cwd: string, url: string): Promise<v
   broadcast();
 }
 
-export function hideArtifact(cwd: string, url: string): void {
-  const artifacts = settings
-    .getArtifacts(cwd)
-    .map((record) => (record.url === url ? { ...record, hiddenAt: Date.now() } : record));
-  settings.setArtifacts(cwd, artifacts);
+/** Off every list here: the user saw that claude.ai no longer has it. */
+export async function hideArtifact(cwd: string, url: string): Promise<void> {
+  const artifacts = settings.getArtifacts(cwd);
+  const known = artifacts.find((record) => record.url === url) ?? (await findOther(cwd, url));
+  const record: OtherRecord = { ...known, hiddenAt: Math.max(Date.now(), known.updatedAt) };
+  delete record.project;
+  settings.setArtifacts(cwd, [...artifacts.filter((item) => item.url !== url), record]);
+  const account = settings.getAccountArtifacts();
+  if (account) {
+    const left = account.artifacts.filter((item) => item.url !== url);
+    settings.setAccountArtifacts({ ...account, artifacts: left });
+  }
   broadcast();
 }

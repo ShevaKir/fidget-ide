@@ -116,10 +116,14 @@ import {
 } from './terminal/terminals';
 import { removeRecent } from './projects/recents';
 import {
+  addArtifact,
   artifactSnapshot,
   deleteProjectArtifact,
   hideArtifact,
   listArtifacts,
+  listOtherArtifacts,
+  refreshAccountArtifacts,
+  removeArtifact,
 } from './artifacts/artifacts';
 import { deleteScratch, keepScratch, listScratch, newScratch } from './projects/scratch';
 import { autocompactWindowSchema } from '../shared/agent/autocompact';
@@ -507,8 +511,18 @@ export function registerIpc(): void {
   handle(IpcChannel.DeleteArtifact, (event, url: unknown) =>
     deleteProjectArtifact(trustedProject(event), z.string().max(2000).parse(url)),
   );
-  handle(IpcChannel.GetArtifactSnapshot, (event, url: unknown) =>
-    artifactSnapshot(requireProject(event), z.string().max(2000).parse(url)),
+  handle(IpcChannel.ListOtherArtifacts, (event) => listOtherArtifacts(requireProject(event)));
+  handle(IpcChannel.RefreshAccountArtifacts, (event) =>
+    refreshAccountArtifacts(trustedProject(event)),
+  );
+  handle(IpcChannel.AddArtifact, (event, url: unknown) =>
+    addArtifact(requireProject(event), z.string().max(2000).parse(url)),
+  );
+  handle(IpcChannel.RemoveArtifact, (event, url: unknown) =>
+    removeArtifact(requireProject(event), z.string().max(2000).parse(url)),
+  );
+  handle(IpcChannel.GetArtifactSnapshot, (_event, url: unknown) =>
+    artifactSnapshot(z.string().max(2000).parse(url)),
   );
   handle(IpcChannel.HideArtifact, (event, url: unknown) =>
     hideArtifact(requireProject(event), z.string().max(2000).parse(url)),

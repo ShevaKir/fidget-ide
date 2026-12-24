@@ -221,8 +221,9 @@ test('a deletion asked by the agent takes a click, not a key', async () => {
   await app.close();
 });
 
-test('finds artifacts made in the terminal and opens their session', async () => {
-  const folder = harness.folder('project');
+/** A session file as a terminal session in this project would leave it. */
+function writeTerminalSession(project: string): string {
+  const folder = harness.folder(project);
   const projects = harness.folder('claude-projects');
   const directory = path.join(projects, folder.replace(/[^a-zA-Z0-9]/g, '-'));
   mkdirSync(directory, { recursive: true });
@@ -256,13 +257,89 @@ test('finds artifacts made in the terminal and opens their session', async () =>
     path.join(directory, '11111111-2222-4333-8444-555555555555.jsonl'),
     lines.map((line) => JSON.stringify(line)).join('\n'),
   );
+  return projects;
+}
 
+test('finds artifacts made in the terminal and opens their session', async () => {
+  const projects = writeTerminalSession('project');
   const [app, page] = await open({ FIDGET_CLAUDE_PROJECTS: projects });
   await showWindow(page);
   await expect(list(page)).toContainText('Old report');
   await expect(list(page)).toContainText('Nov 26, 2026');
   await list(page).getByRole('button', { name: 'Open the session: Old question' }).click();
   await expect(page.getByRole('region', { name: 'Artifact: Old report' })).toBeVisible();
+  await app.close();
+});
+
+test('shows artifacts of other projects and moves one here and back', async () => {
+  const projects = writeTerminalSession('elsewhere');
+  const env = { FIDGET_CLAUDE_PROJECTS: projects, FAKE_ARTIFACT_KNOWN: URL };
+  let [app, page] = await open(env);
+  await showWindow(page);
+  await expect(page.getByText('Artifacts the agent creates in this project')).toBeVisible();
+  const others = (window: Page) => window.getByRole('region', { name: 'Other artifacts' });
+  const rows = others(page).getByRole('listitem');
+  await others(page).getByRole('button', { name: 'Other artifacts' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Old report');
+  await expect(rows).toContainText('elsewhere');
+  // Nothing asks claude.ai until the user does.
+  const asked = () => claudeLog(harness).filter((entry) => entry['event'] === 'listed').length;
+  expect(asked()).toBe(0);
+
+  await others(page).getByRole('button', { name: 'Refresh' }).click();
+  await expect(others(page)).toContainText('Account list: just now');
+  expect(asked()).toBe(1);
+  await expect(rows).toHaveCount(10);
+  await expect(rows.first()).toContainText('elsewhere');
+  await expect(rows.nth(1)).toContainText('Account page 12');
+  await expect(rows.nth(1)).toContainText('Docs');
+  await page.screenshot({ path: test.info().outputPath('others.png') });
+  await others(page).getByRole('button', { name: 'Show more (3)' }).click();
+  await expect(rows).toHaveCount(13);
+  await expect(others(page)).not.toContainText('Not mine');
+
+  await rows
+    .first()
+    .getByRole('button', { name: /^More actions/ })
+    .click();
+  await page.getByRole('menuitem', { name: 'Add to project' }).click();
+  await expect(list(page)).toContainText('Old report');
+  await expect(rows).toHaveCount(12);
+  await app.close();
+
+  app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'artifact', ...env } });
+  page = await openFromLauncher(app, await app.firstWindow(), harness.folder('project'));
+  await expect(list(page)).toContainText('Old report');
+  await others(page).getByRole('button', { name: 'Other artifacts' }).click();
+  await expect(others(page)).toContainText('Account list:');
+  await expect(others(page)).not.toContainText('Old report');
+  await list(page)
+    .getByRole('button', { name: /^More actions/ })
+    .click();
+  await page.getByRole('menuitem', { name: 'Remove from project' }).click();
+  await expect(list(page)).toBeHidden();
+  await expect(others(page)).toContainText('Old report');
+
+  // One from the account can be deleted without adding it first.
+  const row = others(page).getByRole('listitem').filter({ hasText: 'Account page 12' });
+  await row.getByRole('button', { name: /^More actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete forever' }).click();
+  await expect(row).toBeHidden();
+  const deleted = claudeLog(harness).filter((entry) => entry['event'] === 'deleted');
+  expect(deleted.map((entry) => entry['url'])).toEqual(['https://claude.ai/artifact/Account12']);
+  await app.close();
+});
+
+test('says why the account list did not refresh', async () => {
+  const [app, page] = await open({ FAKE_ARTIFACT_LIST: 'fail' });
+  await showWindow(page);
+  const others = page.getByRole('region', { name: 'Other artifacts' });
+  await others.getByRole('button', { name: 'Other artifacts' }).click();
+  await others.getByRole('button', { name: 'Refresh' }).click();
+  await expect(others.getByRole('alert')).toContainText('Not signed in.');
+  await expect(others.getByRole('button', { name: 'Refresh' })).toBeEnabled();
   await app.close();
 });
 

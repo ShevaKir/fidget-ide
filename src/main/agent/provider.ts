@@ -1,6 +1,7 @@
 import type { AgentCapabilities } from '../../shared/agent/capabilities';
 import type { AutocompactWindow } from '../../shared/agent/autocompact';
 import type {
+  AccountArtifact,
   AgentEvent,
   McpAction,
   PermissionMode,
@@ -67,6 +68,8 @@ export interface AgentProvider {
    * Resolves only when the agent reports the deletion.
    */
   deleteArtifact(executable: string, target: ArtifactTarget): Promise<void>;
+  /** The user's own artifacts on claude.ai; asks a model, so only at the user's request. */
+  listAccountArtifacts(executable: string): Promise<AccountArtifact[]>;
 }
 
 export interface ArtifactTarget {

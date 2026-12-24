@@ -36,7 +36,7 @@ import {
   parseInstructionFiles,
   parseMemoryFolder,
 } from './memory';
-import { deleteArtifact } from './artifact-delete';
+import { deleteArtifact, listAccountArtifacts } from './artifact-helper';
 import { ARTIFACT_ENV } from './artifact-env';
 import { locateAgents, locateSkills } from './agent-files';
 import { applyRuleChange, isValidRule, sourceForScope } from './permission-rules';
@@ -573,4 +573,5 @@ export const claudeProvider: AgentProvider = {
   listLiveSessions: (cwd) => listLiveSessions(cwd, liveSessionsRoot()),
   ask: askOnce,
   deleteArtifact,
+  listAccountArtifacts,
 };

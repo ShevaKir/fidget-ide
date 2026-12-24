@@ -24,7 +24,6 @@
   "artifacts": {
     "project": "Цей проєкт",
     "empty": "Тут зʼявляться артефакти, які агент створить у цьому проєкті.",
-    "open": "Відкрити на claude.ai",
     "copyLink": "Скопіювати посилання",
     "openNamed": "Відкрити на claude.ai: {title}",
     "openSession": "Відкрити сесію: {title}",
@@ -45,7 +44,18 @@
     "versionShort": "v{version}",
     "createdAt": "Створено {when}",
     "updatedAt": "Оновлено {when}",
-    "justNow": "щойно"
+    "justNow": "щойно",
+    "others": "Інші артефакти",
+    "othersEmpty": "Поза цим проєктом артефактів немає. «Оновити» запитає в claude.ai весь акаунт.",
+    "refresh": "Оновити",
+    "refreshing": "Запитую claude.ai…",
+    "refreshHint": "Запитує в claude.ai твої артефакти коротким запитом до Haiku",
+    "refreshedAt": "Список акаунта: {when}",
+    "neverRefreshed": "Знайдено на цьому компʼютері",
+    "refreshFailed": "Список не оновлено: {error}",
+    "more": "Показати ще ({count})",
+    "addToProject": "Додати в проєкт",
+    "removeFromProject": "Прибрати з проєкту"
   },
   "session": {
     "remote": {

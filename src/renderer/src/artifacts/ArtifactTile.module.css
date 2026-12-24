@@ -87,13 +87,18 @@
   content: '';
 }
 
+/* The name of a project: a line like the links, but nothing to click. */
+span.link {
+  color: var(--text-muted);
+}
+
 .open:hover span,
-.link:hover span {
+button.link:hover span {
   text-decoration: underline;
 }
 
 .open:hover svg,
-.link:hover svg {
+button.link:hover svg {
   color: var(--accent);
 }
 

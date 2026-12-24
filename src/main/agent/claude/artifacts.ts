@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import type { AgentEvent, ArtifactRequest, SavedArtifact } from '../../../shared/agent/events';
+import type {
+  AccountArtifact,
+  AgentEvent,
+  ArtifactRequest,
+  SavedArtifact,
+} from '../../../shared/agent/events';
 
 /**
  * The CLI has two ways to the same artifacts and swaps them within a session: the built-in
@@ -150,6 +155,100 @@ function deletedRef(name: string, output: string, data: unknown): string | null 
   for (const value of jsonIn(output)) {
     const deleted = mcpDeleted.safeParse(value);
     if (deleted.success) return deleted.data.slug;
+  }
+  return null;
+}
+
+const builtinList = z.object({
+  artifacts: z.array(
+    z.object({
+      url: artifactUrl,
+      title: z.string(),
+      updatedAt: z.string(),
+      listedKind: text,
+    }),
+  ),
+});
+
+const mcpList = z.object({
+  artifacts: z.array(
+    z.object({
+      url: artifactUrl,
+      title: z.string(),
+      updated_at: z.string(),
+      slug: text,
+      rel: text,
+      type_title: text,
+      soft_deleted: z.boolean().optional().catch(undefined),
+    }),
+  ),
+});
+
+const listResult = z.object({
+  type: z.literal('user'),
+  message: z.object({
+    content: z.array(
+      z.object({
+        type: z.literal('tool_result'),
+        content: z.union([
+          z.string(),
+          z.array(z.object({ text })).transform((parts) => parts.map((p) => p.text).join('\n')),
+        ]),
+      }),
+    ),
+  }),
+  tool_use_result: z.unknown(),
+});
+
+function accountArtifact(
+  url: string,
+  title: string,
+  updated: string,
+  extra: { artifactId?: string | undefined; kind?: string | undefined },
+): AccountArtifact[] {
+  const updatedAt = Date.parse(updated);
+  if (Number.isNaN(updatedAt)) return [];
+  const { artifactId, kind } = extra;
+  return [
+    {
+      url,
+      title,
+      updatedAt,
+      ...(artifactId === undefined ? {} : { artifactId }),
+      ...(kind === undefined ? {} : { kind }),
+    },
+  ];
+}
+
+/** The answer to a request to list, from either tool; null for any other message. */
+export function accountArtifactsIn(message: unknown): AccountArtifact[] | null {
+  const result = listResult.safeParse(message);
+  if (!result.success) return null;
+  const output = result.data.message.content.map((block) => block.content).join('\n');
+
+  const builtin = builtinList.safeParse(result.data.tool_use_result);
+  if (builtin.success) {
+    // Only the text says whose each one is: "- (mine, Docs) Title — link — …".
+    const others = output.split('\n').filter((line) => /^- \((?!mine\b)/.test(line));
+    return builtin.data.artifacts
+      .filter(({ url }) => !others.some((line) => line.includes(url)))
+      .flatMap(({ url, title, updatedAt, listedKind }) =>
+        accountArtifact(url, title, updatedAt, {
+          kind: listedKind?.startsWith('web page') ? undefined : listedKind,
+        }),
+      );
+  }
+  for (const value of jsonIn(output)) {
+    const list = mcpList.safeParse(value);
+    if (!list.success) continue;
+    return list.data.artifacts
+      .filter((item) => (item.rel ?? 'mine') === 'mine' && !item.soft_deleted)
+      .flatMap((item) =>
+        accountArtifact(item.url, item.title, item.updated_at, {
+          artifactId: item.slug,
+          kind: item.type_title,
+        }),
+      );
   }
   return null;
 }

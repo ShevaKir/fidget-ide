@@ -13,6 +13,10 @@ const artifactRecord = z.object({
   snapshotAt: z.number().optional(),
   /** When the user took it off the list; a newer version brings it back. */
   hiddenAt: z.number().optional(),
+  /** When the user moved it out of the project; it stays among the other artifacts. */
+  removedAt: z.number().optional(),
+  /** What claude.ai calls it, such as "Docs"; absent for a plain page. */
+  kind: z.string().optional(),
 });
 export type ArtifactRecord = z.infer<typeof artifactRecord>;
 
@@ -41,8 +45,14 @@ export function upsertArtifact(list: ArtifactRecord[], next: ArtifactRecord): Ar
   );
 }
 
+export function isHidden(record: ArtifactRecord): boolean {
+  return record.hiddenAt !== undefined && record.updatedAt <= record.hiddenAt;
+}
+
+/** In the project's own list; a newer version brings a hidden or removed one back. */
 export function isShown(record: ArtifactRecord): boolean {
-  return record.hiddenAt === undefined || record.updatedAt > record.hiddenAt;
+  const removed = record.removedAt !== undefined && record.updatedAt <= record.removedAt;
+  return !removed && !isHidden(record);
 }
 
 export interface ArtifactBook {

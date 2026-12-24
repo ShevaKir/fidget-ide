@@ -148,6 +148,10 @@ export const IpcChannel = {
   DeleteArtifact: 'artifacts:delete',
   HideArtifact: 'artifacts:hide',
   GetArtifactSnapshot: 'artifacts:snapshot',
+  ListOtherArtifacts: 'artifacts:others',
+  RefreshAccountArtifacts: 'artifacts:refresh-account',
+  AddArtifact: 'artifacts:add',
+  RemoveArtifact: 'artifacts:remove',
   ArtifactsChanged: 'artifacts:changed',
   OpenExternal: 'app:open-external',
   ListBrowsers: 'app:list-browsers',
@@ -261,6 +265,17 @@ export interface ProjectArtifact {
   file?: string;
   /** The session that saved it last, when known. */
   sessionId?: string;
+  /** What claude.ai calls it, such as "Docs"; absent for a plain page. */
+  kind?: string;
+  /** The name of the other project it was made in, when known. */
+  project?: string;
+}
+
+/** Artifacts outside this project: from other projects and from the claude.ai account. */
+export interface OtherArtifacts {
+  artifacts: ProjectArtifact[];
+  /** When the account was last asked; absent before the first time. */
+  refreshedAt?: number;
 }
 
 export interface ArtifactsState {
@@ -306,7 +321,15 @@ export interface FidgetApi {
   listArtifacts(): Promise<ArtifactsState>;
   /** Deletes it from claude.ai for good; the user has confirmed. */
   deleteArtifact(url: string): Promise<void>;
-  /** Takes it off the project's list only. */
+  /** Read from disk only. */
+  listOtherArtifacts(): Promise<OtherArtifacts>;
+  /** Asks claude.ai through a short run of the cheapest model. */
+  refreshAccountArtifacts(): Promise<OtherArtifacts>;
+  /** Puts one of the other artifacts on this project's list; claude.ai knows nothing of it. */
+  addArtifact(url: string): Promise<void>;
+  /** The way back: from this project's list to the other artifacts. */
+  removeArtifact(url: string): Promise<void>;
+  /** Takes it off every list here: for one that claude.ai no longer has. */
   hideArtifact(url: string): Promise<void>;
   /** The top of the page as a data URL, or null without a picture. */
   getArtifactSnapshot(url: string): Promise<string | null>;

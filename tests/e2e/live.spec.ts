@@ -802,3 +802,24 @@ test('the real CLI creates an artifact, and Fidget IDE deletes it from its windo
   forgetLiveProject(folder);
   harness.cleanup();
 });
+
+test('the real CLI lists the artifacts of the account without a permission', async () => {
+  const harness = createHarness();
+  const folder = harness.folder('live');
+  const app = await launchLive(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await page
+    .getByRole('navigation', { name: 'Right tools' })
+    .getByRole('button', { name: 'Artifacts' })
+    .click();
+  const others = page.getByRole('region', { name: 'Other artifacts' });
+  await others.getByRole('button', { name: 'Other artifacts' }).click();
+  await others.getByRole('button', { name: 'Refresh' }).click({ timeout: 30_000 });
+  // An error would show instead when the CLI changes the shape of its list.
+  await expect(others).toContainText('Account list: just now', { timeout: 60_000 });
+  await expect(others.getByRole('alert')).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath('account.png') });
+  await app.close();
+  forgetLiveProject(folder);
+  harness.cleanup();
+});

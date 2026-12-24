@@ -169,6 +169,10 @@ const api: FidgetApi = {
     ipcRenderer.invoke(IpcChannel.ChangePermissionRule, sessionId, change),
   listArtifacts: () => ipcRenderer.invoke(IpcChannel.ListArtifacts),
   deleteArtifact: (url) => ipcRenderer.invoke(IpcChannel.DeleteArtifact, url),
+  listOtherArtifacts: () => ipcRenderer.invoke(IpcChannel.ListOtherArtifacts),
+  refreshAccountArtifacts: () => ipcRenderer.invoke(IpcChannel.RefreshAccountArtifacts),
+  addArtifact: (url) => ipcRenderer.invoke(IpcChannel.AddArtifact, url),
+  removeArtifact: (url) => ipcRenderer.invoke(IpcChannel.RemoveArtifact, url),
   hideArtifact: (url) => ipcRenderer.invoke(IpcChannel.HideArtifact, url),
   getArtifactSnapshot: (url) => ipcRenderer.invoke(IpcChannel.GetArtifactSnapshot, url),
   onArtifactsChanged: (listener) => {

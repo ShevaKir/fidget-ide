@@ -1,8 +1,17 @@
 import { create } from 'zustand';
-import type { ArtifactsState, ProjectArtifact } from '../../../shared/ipc';
+import type { ArtifactsState, OtherArtifacts, ProjectArtifact } from '../../../shared/ipc';
 
 interface ArtifactsStore extends ArtifactsState {
   loaded: boolean;
+  /** Null until the user opens that part of the window: reading it takes a while. */
+  others: OtherArtifacts | null;
+  othersOpen: boolean;
+  toggleOthers(): void;
+  loadOthers(): Promise<void>;
+  /** The account's list is being asked from claude.ai. */
+  refreshing: boolean;
+  refreshError: string | null;
+  refreshAccount(): Promise<void>;
   /** Pictures read so far, by link, with the time each was taken. */
   pictures: Record<string, { at: number; image: string }>;
   loadPicture(url: string): Promise<void>;
@@ -29,6 +38,15 @@ function errorText(error: unknown): string {
   return message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 }
 
+/** Looks in both parts of the window. */
+export function findArtifact(
+  state: Pick<ArtifactsStore, 'artifacts' | 'others'>,
+  url: string,
+): ProjectArtifact | undefined {
+  const same = (item: ProjectArtifact) => item.url === url;
+  return state.artifacts.find(same) ?? state.others?.artifacts.find(same);
+}
+
 export const useArtifacts = create<ArtifactsStore>((set, get) => ({
   artifacts: [],
   deleted: [],
@@ -39,9 +57,31 @@ export const useArtifacts = create<ArtifactsStore>((set, get) => ({
   errors: {},
   pendingDelete: null,
 
-  askDelete: (url) =>
-    set((state) => ({ pendingDelete: state.artifacts.find((item) => item.url === url) ?? null })),
+  askDelete: (url) => set((state) => ({ pendingDelete: findArtifact(state, url) ?? null })),
   cancelDelete: () => set({ pendingDelete: null }),
+
+  others: null,
+  othersOpen: false,
+  refreshing: false,
+  refreshError: null,
+
+  toggleOthers: () => {
+    const othersOpen = !get().othersOpen;
+    set({ othersOpen });
+    if (othersOpen) void get().loadOthers();
+  },
+  loadOthers: async () => set({ others: await window.fidget.listOtherArtifacts() }),
+  refreshAccount: async () => {
+    if (get().refreshing) return;
+    set({ refreshing: true, refreshError: null });
+    try {
+      set({ others: await window.fidget.refreshAccountArtifacts() });
+    } catch (error) {
+      set({ refreshError: errorText(error) });
+    } finally {
+      set({ refreshing: false });
+    }
+  },
 
   refresh: async () => set({ ...(await window.fidget.listArtifacts()), loaded: true }),
 
@@ -74,7 +114,11 @@ export const useArtifacts = create<ArtifactsStore>((set, get) => ({
 }));
 
 export function connectArtifacts(): () => void {
-  const disconnect = window.fidget.onArtifactsChanged((state) => useArtifacts.setState(state));
+  const disconnect = window.fidget.onArtifactsChanged((state) => {
+    useArtifacts.setState(state);
+    // An artifact moves from one part to the other, or is gone from both.
+    if (useArtifacts.getState().others) void useArtifacts.getState().loadOthers();
+  });
   // Cards of a reopened session ask it whether their page still exists.
   void useArtifacts.getState().refresh();
   return disconnect;

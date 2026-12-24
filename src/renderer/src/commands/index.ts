@@ -606,7 +606,33 @@ commands.register({
   run: ({ url }) => useArtifacts.getState().remove(url),
 });
 
-/** Off the project's list only: for one that claude.ai no longer has. */
+/** Opens or closes the part with artifacts of other projects. */
+commands.register({
+  id: 'artifact.toggleOthers',
+  params: z.undefined(),
+  run: () => useArtifacts.getState().toggleOthers(),
+});
+
+/** Asks claude.ai for the account's list; costs a short run of the cheapest model. */
+commands.register({
+  id: 'artifact.refreshAccount',
+  params: z.undefined(),
+  run: () => useArtifacts.getState().refreshAccount(),
+});
+
+commands.register({
+  id: 'artifact.addToProject',
+  params: z.object({ url: z.string() }),
+  run: ({ url }) => window.fidget.addArtifact(url),
+});
+
+commands.register({
+  id: 'artifact.removeFromProject',
+  params: z.object({ url: z.string() }),
+  run: ({ url }) => window.fidget.removeArtifact(url),
+});
+
+/** Off the lists here only: for one that claude.ai no longer has. */
 commands.register({
   id: 'artifact.hide',
   params: z.object({ url: z.string() }),

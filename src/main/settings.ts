@@ -12,6 +12,7 @@ import type { Language } from '../shared/i18n';
 import type { AgentState } from '../shared/ipc';
 import { parseNotificationSettings, type NotificationSettings } from '../shared/notifications';
 import { parseToolPlacement, type Layout, type ToolPlacement } from '../shared/layout';
+import { parseAccountList, type AccountList } from './artifacts/others';
 import { parseArtifacts, parseDeletedArtifacts, type ArtifactRecord } from './artifacts/records';
 import type { RecentEntry } from './projects/recents';
 import { parseScratch, type ScratchRecords } from './projects/scratch-records';
@@ -46,6 +47,8 @@ interface Settings {
   scratch?: unknown;
   /** Links of deleted artifacts; parsed on read. */
   deletedArtifacts?: unknown;
+  /** The last list of the account's artifacts; parsed on read. */
+  accountArtifacts?: unknown;
 }
 
 // Project keys are file paths, which may contain dots.
@@ -125,6 +128,8 @@ export const settings = {
       project.artifacts ? [path] : [],
     ),
   getDeletedArtifacts: (): string[] => parseDeletedArtifacts(store.get('deletedArtifacts')),
+  getAccountArtifacts: (): AccountList | null => parseAccountList(store.get('accountArtifacts')),
+  setAccountArtifacts: (list: AccountList) => store.set('accountArtifacts', list),
   setDeletedArtifacts: (urls: string[]) => store.set('deletedArtifacts', urls),
   forgetProject: (path: string) => {
     const projects = Object.entries(store.get('projects')).filter(([key]) => key !== path);

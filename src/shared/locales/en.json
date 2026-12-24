@@ -24,7 +24,6 @@
   "artifacts": {
     "project": "This project",
     "empty": "Artifacts the agent creates in this project appear here.",
-    "open": "Open on claude.ai",
     "copyLink": "Copy link",
     "openNamed": "Open on claude.ai: {title}",
     "openSession": "Open the session: {title}",
@@ -45,7 +44,18 @@
     "versionShort": "v{version}",
     "createdAt": "Created {when}",
     "updatedAt": "Updated {when}",
-    "justNow": "just now"
+    "justNow": "just now",
+    "others": "Other artifacts",
+    "othersEmpty": "No artifacts outside this project. Refresh asks claude.ai for the whole account.",
+    "refresh": "Refresh",
+    "refreshing": "Asking claude.ai…",
+    "refreshHint": "Asks claude.ai for your artifacts with a short Haiku request",
+    "refreshedAt": "Account list: {when}",
+    "neverRefreshed": "Found on this computer",
+    "refreshFailed": "The list was not refreshed: {error}",
+    "more": "Show more ({count})",
+    "addToProject": "Add to project",
+    "removeFromProject": "Remove from project"
   },
   "session": {
     "remote": {

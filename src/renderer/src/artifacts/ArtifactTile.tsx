@@ -1,7 +1,14 @@
-import { Ellipsis, ExternalLink, FileCode, MessageSquare, MessageSquarePlus } from 'lucide-react';
+import {
+  Ellipsis,
+  ExternalLink,
+  FileCode,
+  Folder,
+  MessageSquare,
+  MessageSquarePlus,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { commands } from '../commands';
-import { useArtifacts } from '../store/artifacts';
+import { findArtifact, useArtifacts } from '../store/artifacts';
 import { useSessions } from '../store/session';
 import { Button, CopyIconButton, IconButton, Menu, MenuItem, Tooltip } from '../ui';
 import { ArtifactPicture } from './ArtifactPicture';
@@ -35,7 +42,8 @@ export function ArtifactTile({
 }: ArtifactTileProps) {
   const { t } = useTranslation();
   // Absent for a deleted page and for one taken off the list.
-  const record = useArtifacts((state) => state.artifacts.find((item) => item.url === url));
+  const record = useArtifacts((state) => findArtifact(state, url));
+  const inProject = useArtifacts((state) => state.artifacts.some((item) => item.url === url));
   const deleting = useArtifacts((state) => state.deleting[url] === true);
   const error = useArtifacts((state) => state.errors[url]);
   // Null once the session is deleted from history: then there is nothing to open.
@@ -64,7 +72,7 @@ export function ArtifactTile({
               <span>{title}</span>
             </span>
           ) : (
-            <Tooltip content={t('artifacts.open')}>
+            <Tooltip content={t('artifacts.openNamed', { title })}>
               <button
                 type="button"
                 className={`${styles.title} ${styles.open}`}
@@ -95,6 +103,12 @@ export function ArtifactTile({
                 <span>{file.slice(file.lastIndexOf('/') + 1)}</span>
               </button>
             </Tooltip>
+          )}
+          {record?.project && (
+            <span className={styles.link}>
+              <Folder size={12} aria-hidden />
+              <span>{record.project}</span>
+            </span>
           )}
           {madeIn && sessionTitle && (
             <Tooltip content={t('artifacts.openSession', { title: sessionTitle })}>
@@ -154,6 +168,16 @@ export function ArtifactTile({
                     </IconButton>
                   }
                 >
+                  <MenuItem
+                    onSelect={() =>
+                      void commands.executeAsync(
+                        inProject ? 'artifact.removeFromProject' : 'artifact.addToProject',
+                        { url },
+                      )
+                    }
+                  >
+                    {t(inProject ? 'artifacts.removeFromProject' : 'artifacts.addToProject')}
+                  </MenuItem>
                   <MenuItem onSelect={() => commands.execute('artifact.askDelete', { url })}>
                     {t('artifacts.delete')}
                   </MenuItem>

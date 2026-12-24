@@ -266,6 +266,13 @@ export interface ListedArtifact {
   updatedAt: number;
 }
 
+/** One of the user's artifacts on claude.ai, whatever made it. */
+export interface AccountArtifact extends ListedArtifact {
+  artifactId?: string;
+  /** What claude.ai calls it, such as "Docs" or "Design"; absent for a plain page. */
+  kind?: string;
+}
+
 /** What the agent asks to do with an artifact. */
 export interface ArtifactRequest {
   action: 'create' | 'update' | 'delete';

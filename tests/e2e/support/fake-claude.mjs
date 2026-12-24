@@ -481,6 +481,35 @@ if (process.argv.includes('--system-prompt') && !process.argv.includes('--input-
 
   /** First tries another artifact, which must be refused, then the one it was asked about. */
   function artifactHelper(prompt) {
+    if (prompt.startsWith('List')) {
+      log({ event: 'listed' });
+      if (process.env['FAKE_ARTIFACT_LIST'] === 'fail') {
+        emit({ type: 'result', is_error: false, subtype: 'success', result: 'Not signed in.' });
+        return;
+      }
+      const day = (n) => new Date(Date.UTC(2026, 10, n)).toISOString();
+      const item = (n, extra) => ({
+        slug: `account-${n}`,
+        title: `Account page ${n}`,
+        rel: 'mine',
+        updated_at: day(n),
+        url: `https://claude.ai/artifact/Account${n}`,
+        ...extra,
+      });
+      const artifacts = Array.from({ length: 12 }, (_, i) => item(12 - i));
+      artifacts[0] = item(12, { type_title: 'Docs', made_from_type: true });
+      artifacts.push(item(20, { title: 'Not mine', rel: 'shared' }));
+      if (process.env['FAKE_ARTIFACT_KNOWN']) {
+        artifacts.push(item(21, { url: process.env['FAKE_ARTIFACT_KNOWN'], title: 'Old report' }));
+      }
+      const input = { limit: 500 };
+      const name = 'mcp__claude-artifacts__list_artifacts';
+      const content = [{ type: 'tool_use', id: 'list-1', name, input }];
+      emit({ type: 'assistant', message: { id: 'msg_list', content } });
+      const text = JSON.stringify({ artifacts });
+      artifactResult('list-1', [{ type: 'text', text }], { content: [{ type: 'text', text }] });
+      return;
+    }
     const url = /https:\/\/\S+/.exec(prompt)?.[0];
     const done = (result) => emit({ type: 'result', is_error: false, subtype: 'success', result });
     if (process.env['FAKE_ARTIFACT_DELETE'] === 'fail') {
