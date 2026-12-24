@@ -16,6 +16,13 @@ function scratchFolders(): string[] {
   return existsSync(root) ? readdirSync(root).map((name) => path.join(root, name)) : [];
 }
 
+/** The folder of the one quick session a test has started. */
+function scratchFolder(): string {
+  const [folder] = scratchFolders();
+  if (!folder) throw new Error('No quick session folder was created');
+  return folder;
+}
+
 async function openScratch(app: ElectronApplication, launcher: Page): Promise<Page> {
   const [project] = await Promise.all([
     app.waitForEvent('window'),
@@ -35,7 +42,7 @@ async function closeToLauncher(app: ElectronApplication, project: Page): Promise
 }
 
 /** What the CLI would leave behind for a session in `cwd`. */
-function claudeData(cwd: string): string[] {
+function claudeData(cwd: string): [project: string, history: string, env: string] {
   const config = path.join(harness.root, 'claude-config');
   const project = path.join(config, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'));
   mkdirSync(project, { recursive: true });
@@ -71,8 +78,8 @@ test('names a quick session by its first message and deletes it on request', asy
   let app = await launch(harness);
   await openScratch(app, await app.firstWindow());
   await app.close();
-  const [folder] = scratchFolders();
-  const leftovers = claudeData(folder!);
+  const folder = scratchFolder();
+  const leftovers = claudeData(folder);
 
   app = await launch(harness);
   const launcher = await app.firstWindow();
@@ -80,7 +87,7 @@ test('names a quick session by its first message and deletes it on request', asy
   await launcher.getByRole('button', { name: 'Delete Rename the photos now' }).click();
 
   await expect(launcher.getByText('Quick sessions')).toBeHidden();
-  expect(existsSync(folder!)).toBe(false);
+  expect(existsSync(folder)).toBe(false);
   for (const item of leftovers) expect(existsSync(item)).toBe(false);
   await app.close();
 });
@@ -89,37 +96,37 @@ test('deletes an expired folder and its CLI data when the app starts', async () 
   let app = await launch(harness);
   await openScratch(app, await app.firstWindow());
   await app.close();
-  const [folder] = scratchFolders();
-  const leftovers = claudeData(folder!);
+  const folder = scratchFolder();
+  const leftovers = claudeData(folder);
   const other = claudeData(harness.folder('kept'));
 
   app = await launch(harness, { env: { FIDGET_SCRATCH_TTL_MS: '0' } });
-  await expect.poll(() => existsSync(folder!)).toBe(false);
+  await expect.poll(() => existsSync(folder)).toBe(false);
   for (const item of leftovers) await expect.poll(() => existsSync(item)).toBe(false);
   // Another folder's history shares nothing with it and stays.
-  expect(existsSync(other[0]!)).toBe(true);
+  expect(existsSync(other[0])).toBe(true);
   await app.close();
 });
 
 test('keeps an open quick session and moves a kept one to recent folders', async () => {
   let app = await launch(harness, { env: { FIDGET_SCRATCH_TTL_MS: '0' } });
   const project = await openScratch(app, await app.firstWindow());
-  const [folder] = scratchFolders();
+  const folder = scratchFolder();
 
   // Open windows are never swept, even past their time.
   await project.getByRole('button', { name: 'Keep' }).click();
   await expect(project.getByText('Quick session', { exact: true })).toBeHidden();
-  await expect(project.getByText(path.basename(folder!))).toBeVisible();
+  await expect(project.getByText(path.basename(folder))).toBeVisible();
 
   const launcher = await closeToLauncher(app, project);
   await expect(launcher.getByText('Quick sessions')).toBeHidden();
   await expect(
-    launcher.getByRole('button', { name: new RegExp(`^${path.basename(folder!)}`) }),
+    launcher.getByRole('button', { name: new RegExp(`^${path.basename(folder)}`) }),
   ).toBeVisible();
   await app.close();
 
   app = await launch(harness, { env: { FIDGET_SCRATCH_TTL_MS: '0' } });
   await (await app.firstWindow()).getByText('Recent').waitFor();
-  expect(existsSync(folder!)).toBe(true);
+  expect(existsSync(folder)).toBe(true);
   await app.close();
 });
