@@ -96,6 +96,8 @@ test("opens the diff editor's own find in the diff", async () => {
   const app = await launch(harness);
   const page = await openTrusted(app, await app.firstWindow(), folder);
   await openFile(page, 'notes.txt');
+  // The file opens as itself; its diff is a switch away (D-173).
+  await page.getByRole('radio', { name: 'Changes', exact: true }).click();
   const frame = page.frameLocator('iframe[title="Changes in notes.txt"]');
   await expect(frame.getByText('second line').first()).toBeVisible();
 
