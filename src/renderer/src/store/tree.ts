@@ -12,6 +12,8 @@ const MAX_EXPAND_ALL = 300;
 export type TreeEditing =
   { kind: 'create'; folder: string; entry: TreeEntry['kind'] } | { kind: 'rename'; path: string };
 
+export type ViewMode = 'preview' | 'source' | 'diff';
+
 interface TreeState {
   /** Folder listings by path, `''` for the project folder. Missing until expanded. */
   children: Record<string, TreeEntry[]>;
@@ -24,8 +26,8 @@ interface TreeState {
   /** Asked before moving to the trash. */
   pendingDelete: TreeEntry | null;
   error: string | null;
-  /** A view should open on its diff: set by the Changes window, taken by the view (0.2.5). */
-  diffRequest: string | null;
+  /** What each file view shows; a file without an entry shows its preview (D-173). */
+  viewModes: Record<string, ViewMode>;
   /** File views that show their diff now; their tab shows it too. */
   diffShown: Record<string, boolean>;
   /** Grows with every find request; the open file view takes it (Cmd/Ctrl+F). */
@@ -42,6 +44,7 @@ interface TreeState {
   /** Expands every folder above a path, so it shows in the tree. */
   reveal(path: string): Promise<void>;
   select(path: string | null): void;
+  setViewMode(path: string, mode: ViewMode): void;
   refreshGit(): void;
   /** Reloads changed folders that are on screen; the watcher reports them. */
   changed(paths: string[]): void;
@@ -100,7 +103,7 @@ export const useTree = create<TreeState>((set, get) => {
     editing: null,
     pendingDelete: null,
     error: null,
-    diffRequest: null,
+    viewModes: {},
     diffShown: {},
     findRequest: 0,
 
@@ -171,6 +174,8 @@ export const useTree = create<TreeState>((set, get) => {
     },
 
     select: (path) => set({ selected: path }),
+    setViewMode: (path, mode) =>
+      set((state) => ({ viewModes: { ...state.viewModes, [path]: mode } })),
 
     refreshGit: () => {
       clearTimeout(gitTimer);

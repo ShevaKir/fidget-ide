@@ -1,5 +1,5 @@
 import { CircleHelp, Columns2, FolderOpen, Undo2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DiffHunk } from '../../../shared/files';
 import { commands } from '../commands';
@@ -7,6 +7,8 @@ import { AgentAnswer, useAgentAnswer } from '../explain/AgentAnswer';
 import { answerLanguage } from '../explain/language';
 import { useChanges } from '../store/changes';
 import { Button, Dialog, IconButton, TabToolbar, Tooltip } from '../ui';
+import { BinaryPreview } from './BinaryPreview';
+import { hasDiff } from './preview';
 import styles from './FileChangesView.module.css';
 
 /** Longer diffs are cut; the full diff tab shows the rest. */
@@ -94,8 +96,20 @@ export function FileChangesView({ path }: { path: string }) {
   const hunks = useChanges((state) => state.hunks[path]);
   const tracked = file?.status !== 'untracked';
   const slash = path.lastIndexOf('/');
+  // A picture, a PDF or a model has no lines to review: the file itself shows instead (D-173).
+  const previewed = file !== undefined && file.status !== 'deleted' && !hasDiff(path);
+  const [version, setVersion] = useState(0);
+  const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => useChanges.getState().watch(path), [path]);
+  useEffect(
+    () =>
+      window.fidget.onFilesChanged(({ paths }) => {
+        const parent = slash > 0 ? path.slice(0, slash) : '';
+        if (paths.includes(path) || paths.includes(parent)) setVersion((value) => value + 1);
+      }),
+    [path, slash],
+  );
 
   const total = (hunks ?? []).reduce((sum, hunk) => sum + hunk.lines.length, 0);
   const shown = (hunks ?? []).map((hunk, index, all) => {
@@ -123,40 +137,49 @@ export function FileChangesView({ path }: { path: string }) {
             {t('changes.revert')}
           </Button>
         )}
-        <Tooltip content={t('changes.openDiff')}>
-          <IconButton
-            aria-label={t('changes.openDiff')}
-            onClick={() => commands.execute('projectFile.diff', { path })}
-          >
-            <Columns2 size={13} aria-hidden />
-          </IconButton>
-        </Tooltip>
-      </TabToolbar>
-      <div className={styles.body}>
-        {!file && <p className={styles.note}>{t('changes.none')}</p>}
-        {file?.binary && <p className={styles.note}>{t('changes.binary')}</p>}
-        {file?.pending && hunks?.length === 0 && !file.binary && (
-          <p className={styles.note}>{t('changes.noText')}</p>
+        {hasDiff(path) && (
+          <Tooltip content={t('changes.openDiff')}>
+            <IconButton
+              aria-label={t('changes.openDiff')}
+              onClick={() => commands.execute('projectFile.diff', { path })}
+            >
+              <Columns2 size={13} aria-hidden />
+            </IconButton>
+          </Tooltip>
         )}
-        {file && !file.pending && <p className={styles.note}>{t('changes.allStaged')}</p>}
-        {shown
-          .filter(({ lines }) => lines.length > 0)
-          .map(({ hunk, lines }, index) => (
-            <Hunk
-              key={hunk.header + index}
-              path={path}
-              hunk={hunk}
-              lines={lines}
-              tracked={tracked}
-            />
-          ))}
-        {total > MAX_LINES && <p className={styles.note}>{t('changes.cut')}</p>}
-      </div>
+      </TabToolbar>
+      {previewed ? (
+        <div className={styles.preview}>
+          <BinaryPreview path={path} version={version} onInfo={setInfo} />
+        </div>
+      ) : (
+        <div className={styles.body}>
+          {!file && <p className={styles.note}>{t('changes.none')}</p>}
+          {file?.binary && <p className={styles.note}>{t('changes.binary')}</p>}
+          {file?.pending && hunks?.length === 0 && !file.binary && (
+            <p className={styles.note}>{t('changes.noText')}</p>
+          )}
+          {file && !file.pending && <p className={styles.note}>{t('changes.allStaged')}</p>}
+          {shown
+            .filter(({ lines }) => lines.length > 0)
+            .map(({ hunk, lines }, index) => (
+              <Hunk
+                key={hunk.header + index}
+                path={path}
+                hunk={hunk}
+                lines={lines}
+                tracked={tracked}
+              />
+            ))}
+          {total > MAX_LINES && <p className={styles.note}>{t('changes.cut')}</p>}
+        </div>
+      )}
       <div className={styles.footer}>
         <span className={styles.path} title={path}>
           {slash > 0 && <span className={styles.folder}>{path.slice(0, slash + 1)}</span>}
           <span className={styles.fileName}>{path.slice(slash + 1)}</span>
         </span>
+        {previewed && info && <span className={styles.faint}>{info}</span>}
         <Tooltip content={t('files.reveal')}>
           <IconButton
             className={styles.reveal}

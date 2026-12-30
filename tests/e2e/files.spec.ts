@@ -72,10 +72,9 @@ test('shows everything, hidden and ignored files and .git too, ignored ones dimm
   await app.close();
 });
 
-test('a file with uncommitted edits opens on its diff, whoever made them', async () => {
+test('a file with uncommitted edits opens as itself, with its diff one click away', async () => {
   const folder = harness.folder('a');
   gitRepo(folder);
-  // Edited outside any session, as in an editor or a terminal (D-144).
   writeFileSync(path.join(folder, 'notes.md'), 'first line\nedited by hand\n');
   const app = await launch(harness);
   const page = await openTrusted(app, await app.firstWindow(), folder);
@@ -83,11 +82,18 @@ test('a file with uncommitted edits opens on its diff, whoever made them', async
 
   await expect(row(page, 'notes.md')).toHaveAttribute('data-git', 'modified');
   await row(page, 'notes.md').dblclick();
-  await expect(page.getByRole('radio', { name: 'Changes', exact: true })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Preview', exact: true })).toBeChecked();
+  await page.getByRole('radio', { name: 'Changes', exact: true }).click();
   await expect(page.getByText(/^Changed by/)).toHaveCount(0);
   await row(page, 'src').click();
   await row(page, 'main.ts').dblclick();
   await expect(page.getByRole('radio', { name: 'Changes', exact: true })).toHaveCount(0);
+
+  // The tab keeps its diff while another one is active; a click in the tree shows the file.
+  await page.getByRole('tab', { name: 'notes.md' }).click();
+  await expect(page.getByRole('radio', { name: 'Changes', exact: true })).toBeChecked();
+  await row(page, 'notes.md').click();
+  await expect(page.getByRole('radio', { name: 'Preview', exact: true })).toBeChecked();
   await app.close();
 });
 
@@ -138,7 +144,7 @@ test('opens a file read-only in one temporary tab, double click keeps it', async
   await row(page, '.gitignore').dblclick();
   await row(page, 'notes.md').click();
   await expect(tabs).toHaveCount(before + 2);
-  // Opened unchanged, it stays on the file when an edit comes (D-144).
+  // Opened unchanged, it stays on the file when an edit comes.
   await expect(page.getByText('second line')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Preview' })).toBeChecked();
 
@@ -171,9 +177,6 @@ test('marks lines changed since the last commit, staged ones too', async () => {
 
   await row(page, 'src').click();
   await row(page, 'fresh.ts').click();
-  // A new file opens on its diff (D-144); the bars are next to its source.
-  await expect(page.getByRole('radio', { name: 'Changes', exact: true })).toBeChecked();
-  await page.getByRole('radio', { name: 'Source' }).click();
   await expect(page.getByRole('button', { name: 'Lines 1–2 added' })).toBeVisible();
 
   await row(page, 'build').click();

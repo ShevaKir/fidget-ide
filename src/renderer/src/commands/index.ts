@@ -356,6 +356,8 @@ commands.register({
   id: 'projectFile.view',
   params: projectPath,
   run: ({ path }) => {
+    // The file itself, even when its tab shows the diff now (D-173).
+    if (tree().viewModes[path] === 'diff') tree().setViewMode(path, 'preview');
     tree().select(path);
     layout().openPreview({ id: `${VIEW_TAB_PREFIX}${path}`, kind: 'view' });
   },
@@ -455,8 +457,8 @@ commands.register({
   id: 'projectFile.diff',
   params: projectPath,
   run: ({ path }) => {
-    useTree.setState({ diffRequest: path });
     commands.execute('projectFile.view', { path });
+    tree().setViewMode(path, 'diff');
   },
 });
 

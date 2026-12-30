@@ -3,12 +3,12 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from 'react-i18next';
 import type { DiffHunk, FileContent, LineChange } from '../../../shared/files';
 import { commands } from '../commands';
-import { useTree } from '../store/tree';
+import { useTree, type ViewMode } from '../store/tree';
 import { Button, IconButton, Loading, Segmented, TabToolbar, Tooltip } from '../ui';
+import { BinaryPreview } from './BinaryPreview';
 import { Code } from './CodeView';
 import { DiffView } from './DiffView';
 import { FindBar } from './FindBar';
-import { ImagePreview } from './ImagePreview';
 import { MarkdownPreview } from './MarkdownPreview';
 import { formatJson, hasDiff, hasSource, hasSourceSwitch, previewKind } from './preview';
 import { indexStatus, statusOf } from './status';
@@ -16,27 +16,11 @@ import { TablePreview } from './TablePreview';
 import styles from './FileView.module.css';
 type Loaded = FileContent | { kind: 'missing' } | null;
 
-// Heavy panels load only when such a tab opens: pdf.js and three.js are large.
-const PdfPreview = lazy(() =>
-  import('./PdfPreview').then((module) => ({ default: module.PdfPreview })),
-);
-const ModelPreview = lazy(() =>
-  import('./ModelPreview').then((module) => ({ default: module.ModelPreview })),
-);
-const DocumentPreview = lazy(() =>
-  import('./DocumentPreview').then((module) => ({ default: module.DocumentPreview })),
-);
-const SheetPreview = lazy(() =>
-  import('./SheetPreview').then((module) => ({ default: module.SheetPreview })),
-);
-const SlidesPreview = lazy(() =>
-  import('./SlidesPreview').then((module) => ({ default: module.SlidesPreview })),
-);
+// Loads only when such a tab opens: three.js is large.
 const ScadPreview = lazy(() =>
   import('./ScadPreview').then((module) => ({ default: module.ScadPreview })),
 );
 
-type Mode = 'preview' | 'source' | 'diff';
 type DiffLayout = 'sideBySide' | 'unified';
 
 /**
@@ -49,31 +33,17 @@ export function FileView({ path }: { path: string }) {
   const git = useTree((state) => state.git);
   const gitStatus = useMemo(() => statusOf(indexStatus(git), path, 'file'), [git, path]);
   const canDiff = gitStatus !== undefined && hasDiff(path);
-  // A file with uncommitted edits opens on its diff, whoever made them; the file itself is
-  // one click away (D-105, D-144). The choice waits for the view's own first diff of the
-  // file, then holds: later edits do not switch a view the user is reading. The Changes
-  // window asks for the diff through the tree store.
-  const [chosen, setMode] = useState<Mode | null>(() =>
-    useTree.getState().diffRequest === path ? 'diff' : null,
-  );
-  const mode: Mode = chosen ?? 'preview';
-
-  useEffect(() => {
-    if (useTree.getState().diffRequest === path) useTree.setState({ diffRequest: null });
-    // A view that is already open switches when the request comes.
-    return useTree.subscribe((state) => {
-      if (state.diffRequest !== path) return;
-      setMode('diff');
-      useTree.setState({ diffRequest: null });
-    });
-  }, [path]);
+  // The file opens as itself, edited or not; its diff is one click away (D-173). The mode
+  // lives in the store: a view is unmounted while another tab is active.
+  const mode = useTree((state) => state.viewModes[path] ?? 'preview');
+  const setMode = (value: ViewMode) => useTree.getState().setViewMode(path, value);
   const [diffLayout, setDiffLayout] = useState<DiffLayout>('sideBySide');
   const [content, setContent] = useState<Loaded>(null);
   const [changes, setChanges] = useState<LineChange[]>([]);
   const [hunks, setHunks] = useState<DiffHunk[]>([]);
   const [version, setVersion] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
-  const needsText = kind !== 'image' || hasSource(path);
+  const needsText = hasSource(path);
   const bodyRef = useRef<HTMLDivElement>(null);
   // Find in the file (Cmd/Ctrl+F): a count of requests since the view opened, 0 for closed.
   const [finding, setFinding] = useState(0);
@@ -89,15 +59,8 @@ export function FileView({ path }: { path: string }) {
     );
     if (needsText) {
       window.fidget.getPendingHunks(path).then(
-        (pending) => {
-          setHunks(pending ?? []);
-          const edited = (pending?.length ?? 0) > 0 && hasDiff(path);
-          setMode((current) => current ?? (edited ? 'diff' : 'preview'));
-        },
-        () => {
-          setHunks([]);
-          setMode((current) => current ?? 'preview');
-        },
+        (pending) => setHunks(pending ?? []),
+        () => setHunks([]),
       );
     }
   }, [path, needsText]);
@@ -121,7 +84,7 @@ export function FileView({ path }: { path: string }) {
       maximumFractionDigits: 0,
     }).format(bytes / 1024);
   // Back to the file once the diff is gone, after a commit or a revert.
-  const shownMode: Mode = mode === 'diff' && !canDiff ? 'preview' : mode;
+  const shownMode: ViewMode = mode === 'diff' && !canDiff ? 'preview' : mode;
   const preview = kind !== null && shownMode === 'preview';
 
   useEffect(() => {
@@ -142,7 +105,7 @@ export function FileView({ path }: { path: string }) {
     [inDiff],
   );
   const text = content?.kind === 'text' ? content.text : null;
-  const modes: { value: Mode; label: string }[] = [
+  const modes: { value: ViewMode; label: string }[] = [
     {
       value: 'preview',
       label: kind !== null ? t(`files.preview.kind.${kind}`) : t('files.preview.source'),
@@ -154,7 +117,6 @@ export function FileView({ path }: { path: string }) {
   ];
 
   function body() {
-    if (chosen === null && needsText) return <Loading />;
     if (shownMode === 'diff') {
       return (
         <DiffView
@@ -165,14 +127,9 @@ export function FileView({ path }: { path: string }) {
         />
       );
     }
-    if (preview && kind === 'image') {
-      return <ImagePreview path={path} version={version} onInfo={setInfo} />;
+    if (!needsText || (preview && kind === 'image')) {
+      return <BinaryPreview path={path} version={version} onInfo={setInfo} />;
     }
-    if (kind === 'pdf') return <PdfPreview path={path} version={version} />;
-    if (kind === 'model') return <ModelPreview path={path} version={version} />;
-    if (kind === 'document') return <DocumentPreview path={path} version={version} />;
-    if (kind === 'sheet') return <SheetPreview path={path} version={version} />;
-    if (kind === 'slides') return <SlidesPreview path={path} version={version} />;
     if (kind === 'scad' && text !== null) {
       return <ScadPreview path={path} text={text} changes={changes} version={version} />;
     }
@@ -213,7 +170,7 @@ export function FileView({ path }: { path: string }) {
 
   return (
     <div className={styles.view}>
-      {(chosen !== null || !needsText) && (shownMode === 'diff' || modes.length > 1) && (
+      {(shownMode === 'diff' || modes.length > 1) && (
         <TabToolbar label={path.slice(slash + 1)}>
           {shownMode === 'diff' && (
             <Segmented<DiffLayout>
@@ -227,7 +184,7 @@ export function FileView({ path }: { path: string }) {
             />
           )}
           {modes.length > 1 && (
-            <Segmented<Mode>
+            <Segmented<ViewMode>
               label={t('files.preview.mode')}
               value={shownMode}
               options={modes}

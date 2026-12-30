@@ -1,7 +1,8 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { claudeLog, createHarness, launch, openTrusted, type Harness } from './support/app';
 
 let harness: Harness;
@@ -98,6 +99,24 @@ test('shows what the session changed and reverts it with a confirmation', async 
   // The staged version stays: the file is only in the Staged list again.
   await expect(fileRow(page, 'notes.md')).toBeHidden();
   await expect(fileRow(page, 'notes.md', staged(page))).toBeVisible();
+  await app.close();
+});
+
+test('the review of a changed picture or document shows its preview', async () => {
+  const folder = harness.folder('a');
+  gitRepo(folder);
+  const sample = new URL('../../samples/preview/images/gradient.webp', import.meta.url);
+  copyFileSync(fileURLToPath(sample), path.join(folder, 'gradient.webp'));
+  const app = await launch(harness);
+  const page = await openTrusted(app, await app.firstWindow(), folder);
+  await openChanges(page);
+
+  await fileRow(page, 'gradient.webp').click();
+  await expect(page.getByRole('tab', { name: 'Changes: gradient.webp' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'gradient.webp' })).toBeVisible();
+  await expect(page.getByText('320 × 200 px', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Revert', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open the full diff' })).toHaveCount(0);
   await app.close();
 });
 

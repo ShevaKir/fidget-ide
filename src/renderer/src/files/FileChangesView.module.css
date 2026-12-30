@@ -74,6 +74,13 @@
   overflow: auto;
 }
 
+.preview {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
 .hunk {
   flex: none;
   overflow: hidden;
