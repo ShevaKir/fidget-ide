@@ -16,8 +16,9 @@
     "test": "vitest run",
     "test:e2e": "electron-vite build && playwright test",
     "test:e2e:live": "electron-vite build && FIDGET_LIVE=1 playwright test live",
-    "dist": "electron-vite build && electron-builder",
-    "postinstall": "node scripts/node-pty-helper.mjs"
+    "dist": "npm run speech-model && electron-vite build && electron-builder",
+    "speech-model": "node scripts/speech-model.mjs",
+    "postinstall": "node scripts/node-pty-helper.mjs && npm run speech-model"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.0",

@@ -1,4 +1,4 @@
-import { ArrowUp, Bot, ImagePlus, Mic, Square, Terminal, X } from 'lucide-react';
+import { ArrowUp, Bot, ImagePlus, Square, Terminal, X } from 'lucide-react';
 import {
   Fragment,
   useEffect,
@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { agentMention, commands } from '../commands';
+import { useDictation } from '../store/dictation';
 import { useSessions } from '../store/session';
 import { Button, IconButton, Menu, MenuItem, MenuLabel } from '../ui';
 import { mentionSuggestions, shortDescription, sortAgents } from './agents';
@@ -18,9 +19,11 @@ import {
   applyCompletion,
   filterSuggestions,
   findCompletionToken,
+  insertText,
   type CompletionToken,
 } from './completion';
 import { MENTION_TYPE } from '../files/mentionDrag';
+import { DictationControls } from './DictationControls';
 import { ImageThumbnail } from './ImageViewer';
 import styles from './PromptBox.module.css';
 import { QueueBar } from './QueueBar';
@@ -62,7 +65,11 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   const [notice, setNotice] = useState<'imageRejected' | 'imageFailed' | null>(null);
   /** HEIC photos and oversized pictures being converted in main (D-166). */
   const [converting, setConverting] = useState(0);
-  const [dictating, setDictating] = useState(false);
+  const dictating = useDictation((state) => state.sessionId === sessionId);
+  const dictationNotice = useDictation((state) =>
+    state.notice?.sessionId === sessionId ? state.notice.kind : null,
+  );
+  const touched = useRef(false);
 
   const focusAsked = useSessions((state) => state.focusPrompt === sessionId);
   useEffect(() => {
@@ -73,14 +80,25 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
     input.setSelectionRange(input.value.length, input.value.length);
   }, [focusAsked]);
 
-  // The system dictation can also end by Esc, Fn or silence; main reports it.
-  useEffect(
-    () =>
-      window.fidget.onDictationChanged((active) => {
-        if (!active) setDictating(false);
-      }),
-    [],
-  );
+  // The microphone must not listen on behind a tab where its button is not visible.
+  useEffect(() => () => useDictation.getState().stop(sessionId), [sessionId]);
+
+  const dictated = useDictation((state) => state.result?.sessionId === sessionId);
+  useEffect(() => {
+    const { result } = useDictation.getState();
+    const input = inputRef.current;
+    if (!dictated || !result || !input) return;
+    useDictation.setState({ result: null });
+    const draft = useSessions.getState().sessions[sessionId]?.draft ?? '';
+    // In a box nobody has touched yet the caret stands before the text.
+    const caret = touched.current ? input.selectionStart : draft.length;
+    const next = insertText(draft, caret, result.text);
+    setDraft(sessionId, next.text);
+    requestAnimationFrame(() => {
+      input.focus();
+      input.setSelectionRange(next.caret, next.caret);
+    });
+  }, [dictated, sessionId, setDraft]);
 
   useEffect(() => {
     if (token?.kind === 'file' && files === null) {
@@ -165,15 +183,11 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   function insertAtCaret(value: string) {
     const input = inputRef.current;
     const caret = input?.selectionStart ?? text.length;
-    const before = text.slice(0, caret);
-    const after = text.slice(caret);
-    const gap = before === '' || /\s$/.test(before) ? '' : ' ';
-    const next = `${before}${gap}${value} ${after.replace(/^ /, '')}`;
-    setDraft(sessionId, next);
-    const position = before.length + gap.length + value.length + 1;
+    const next = insertText(text, caret, value);
+    setDraft(sessionId, next.text);
     requestAnimationFrame(() => {
       input?.focus();
-      input?.setSelectionRange(position, position);
+      input?.setSelectionRange(next.caret, next.caret);
     });
   }
 
@@ -231,11 +245,17 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   }
 
   function send() {
+    // Enter ends the dictation first: its text still has to come and be read.
+    if (dictating) {
+      useDictation.getState().stop(sessionId);
+      return;
+    }
     if (!canSend) return;
     commands.execute('prompt.send', { id: sessionId });
     setHistoryIndex(null);
     setToken(null);
     setNotice(null);
+    useDictation.getState().clearNotice();
   }
 
   return (
@@ -303,11 +323,15 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
           aria-label={t('session.promptLabel')}
           placeholder={t('session.promptPlaceholder')}
           onChange={(event) => updateText(event.target.value, event.target.selectionStart)}
+          onSelect={() => {
+            touched.current = true;
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
         />
         {converting > 0 && <p className={styles.pending}>{t('session.imageConverting')}</p>}
         {notice && <p className={styles.notice}>{t(`session.${notice}`)}</p>}
+        {dictationNotice && <p className={styles.notice}>{t(`session.${dictationNotice}`)}</p>}
         <div className={styles.toolbar}>
           <IconButton
             aria-label={t('session.attachImage')}
@@ -365,22 +389,7 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
               ])
             )}
           </Menu>
-          {window.fidget.dictationAvailable && (
-            <IconButton
-              aria-label={t(dictating ? 'session.stopDictation' : 'session.dictate')}
-              className={`${styles.dictate} ${dictating ? styles.dictating : ''}`}
-              // The OS writes into the focused field, so the click must not take the focus.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                inputRef.current?.focus();
-                setDictating(!dictating);
-                commands.execute('prompt.dictate');
-              }}
-            >
-              <Mic size={15} aria-hidden className={styles.mic} />
-              <Square size={11} aria-hidden className={styles.stopIcon} />
-            </IconButton>
-          )}
+          <DictationControls sessionId={sessionId} />
           <SessionControls sessionId={sessionId} />
           {busy ? (
             <Button variant="danger" size="sm" onClick={onStop}>

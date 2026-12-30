@@ -8,6 +8,7 @@ import { useLayout } from '../store/layout';
 import { useFiles } from '../store/files';
 import { useSessions } from '../store/session';
 import { settingsSections, useAppSettings } from '../store/appSettings';
+import { useDictation } from '../store/dictation';
 import { useTree, VIEW_TAB_PREFIX } from '../store/tree';
 import { commitPrompt } from '../files/commitPrompt';
 import { sideOf } from '../shell/placement';
@@ -211,11 +212,11 @@ commands.register({
   },
 });
 
-/** Starts or stops the system dictation in the focused field; the prompt box focuses itself first (D-152, D-154). */
+/** Starts the dictation into the session's prompt, or stops it and puts the text there (D-174). */
 commands.register({
   id: 'prompt.dictate',
-  params: z.undefined(),
-  run: () => window.fidget.toggleDictation(),
+  params: z.object({ id: z.string() }),
+  run: ({ id }) => useDictation.getState().toggle(id),
 });
 
 /** A skill runs as a slash command, which the CLI reads only at the start of a message. */

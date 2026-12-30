@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCompletion, filterSuggestions, findCompletionToken } from './completion';
+import { applyCompletion, filterSuggestions, findCompletionToken, insertText } from './completion';
 
 describe('findCompletionToken', () => {
   it('finds a file mention anywhere', () => {
@@ -44,5 +44,13 @@ describe('applyCompletion', () => {
       text: 'see @src/a.ts  now',
       caret: 14,
     });
+  });
+});
+
+describe('insertText', () => {
+  it('keeps the inserted words apart from the text around the caret', () => {
+    expect(insertText('', 0, 'Fix it.')).toEqual({ text: 'Fix it. ', caret: 8 });
+    expect(insertText('Look here', 4, 'right')).toEqual({ text: 'Look right here', caret: 11 });
+    expect(insertText('Look ', 5, 'here')).toEqual({ text: 'Look here ', caret: 10 });
   });
 });

@@ -1,6 +1,11 @@
 # Local planning docs: spec, roadmap, mockups. Not committed for now.
 docs/
 
+# The speech model, downloaded by scripts/speech-model.mjs.
+resources/speech/*.gz
+resources/speech/*.wasm
+*.part
+
 node_modules/
 dist/
 out/

@@ -210,6 +210,18 @@
     "mentionAgent": "Add a subagent",
     "dictate": "Dictate",
     "stopDictation": "Stop dictation",
+    "recognizing": "Recognizing speech…",
+    "dictationLanguage": "Dictation language",
+    "dictationAutoHint": "Finds the language of each phrase. Pause between languages.",
+    "dictationLanguages": {
+      "auto": "Auto",
+      "uk": "Ukrainian",
+      "en": "English",
+      "ru": "Russian"
+    },
+    "microphoneDenied": "Fidget IDE may not use the microphone. Allow it in the system privacy settings.",
+    "dictationEmpty": "No speech was heard.",
+    "dictationFailed": "Dictation did not work. Check the microphone and try again.",
     "agentsLater": "Subagents appear after the first message",
     "subagent": "Subagent",
     "mentionGroup": {

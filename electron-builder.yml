@@ -8,11 +8,17 @@ files:
 # node-pty loads its native module and runs spawn-helper from a real folder, not the asar.
 asarUnpack:
   - node_modules/node-pty/**
+# The speech model of the dictation, read from a real folder (D-174).
+extraResources:
+  - from: resources/speech
+    to: speech
 mac:
   category: public.app-category.developer-tools
   # Unsigned local build; signing is stage 1.0.4.
   identity: null
   target: dir
+  extendInfo:
+    NSMicrophoneUsageDescription: Fidget IDE listens while you dictate a message. The sound is recognized on this computer.
 linux:
   # "New Window" on the app icon; the running app opens it (second-instance).
   # The path is where deb and rpm install the app.

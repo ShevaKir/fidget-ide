@@ -45,3 +45,17 @@ export function applyCompletion(
     caret: token.start + inserted.length,
   };
 }
+
+/** Puts a mention or dictated words at the caret, apart from the words around it. */
+export function insertText(
+  text: string,
+  caret: number,
+  value: string,
+): { text: string; caret: number } {
+  const before = text.slice(0, caret);
+  const gap = before === '' || /\s$/.test(before) ? '' : ' ';
+  return {
+    text: `${before}${gap}${value} ${text.slice(caret).replace(/^ /, '')}`,
+    caret: before.length + gap.length + value.length + 1,
+  };
+}

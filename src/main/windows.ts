@@ -23,8 +23,14 @@ app.on('before-quit', () => {
 });
 
 export function hardenDefaultSession(): void {
-  session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
-    callback(false);
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+    // Only the microphone, for dictation in the app's own page (D-174).
+    const microphone =
+      permission === 'media' &&
+      'mediaTypes' in details &&
+      details.mediaTypes?.length === 1 &&
+      details.mediaTypes[0] === 'audio';
+    callback(microphone && details.isMainFrame && projectPathFor(contents) !== null);
   });
 }
 

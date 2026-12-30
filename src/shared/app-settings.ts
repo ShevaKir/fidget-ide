@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dictationLanguageSchema, type DictationLanguage } from './dictation';
 import { notificationSettingsSchema, type NotificationSettings } from './notifications';
 
 function literals<T extends number>(values: readonly T[]) {
@@ -49,6 +50,8 @@ export interface AppSettings {
   notifications: NotificationSettings;
   terminalFontSize: TerminalFontSize;
   terminalShell: string;
+  /** Chosen next to the microphone, not in the settings tab (D-174). */
+  dictationLanguage: DictationLanguage;
   /** The first-run setup in Launcher was skipped or finished (D-149). */
   setupDismissed: boolean;
 }
@@ -60,6 +63,7 @@ export const appSettingsSchema = z.object({
   notifications: notificationSettingsSchema,
   terminalFontSize: terminalFontSizeSchema,
   terminalShell: terminalShellSchema,
+  dictationLanguage: dictationLanguageSchema,
   setupDismissed: z.boolean(),
 });
 
@@ -69,5 +73,6 @@ export const defaultAppSettings: Omit<AppSettings, 'notifications'> = {
   scrollbarSize: DEFAULT_SCROLLBAR_SIZE,
   terminalFontSize: DEFAULT_TERMINAL_FONT_SIZE,
   terminalShell: '',
+  dictationLanguage: 'en',
   setupDismissed: false,
 };

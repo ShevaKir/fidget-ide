@@ -13,6 +13,7 @@ import type {
 import type { DailySpend } from './agent/spend';
 import type { EnvironmentState, GitIdentity, ToolId, ToolRun, ToolRunKind } from './environment';
 import type { AppSettings } from './app-settings';
+import type { DictationLanguage, DictationStart } from './dictation';
 import type { ClaudeUpdate } from './claude-update';
 import type { Transcript } from './agent/transcript';
 import type {
@@ -156,8 +157,10 @@ export const IpcChannel = {
   OpenExternal: 'app:open-external',
   ListBrowsers: 'app:list-browsers',
   OpenInBrowser: 'app:open-in-browser',
-  ToggleDictation: 'app:toggle-dictation',
-  DictationChanged: 'app:dictation-changed',
+  StartDictation: 'dictation:start',
+  DictationAudio: 'dictation:audio',
+  FinishDictation: 'dictation:finish',
+  CancelDictation: 'dictation:cancel',
   AgentEvent: 'agent:event',
   GetAgentState: 'agent:get-state',
   AgentStateChanged: 'agent:state-changed',
@@ -507,12 +510,16 @@ export interface FidgetApi {
   listBrowsers(): Promise<Browser[]>;
   /** An http(s) link in one browser from `listBrowsers`. */
   openInBrowser(id: string, url: string): Promise<void>;
-  /** The OS can take speech into the focused field: only macOS for now (D-152). */
-  dictationAvailable: boolean;
-  /** Starts the system dictation in the focused field, or stops it; the OS inserts the text. */
-  toggleDictation(): void;
-  /** Whether the system dictation this window started is listening. */
-  onDictationChanged(listener: (active: boolean) => void): () => void;
+  /**
+   * Starts recognizing speech in this window (D-174); an earlier dictation is dropped.
+   * `denied` when the system does not let the app use the microphone.
+   */
+  startDictation(language: DictationLanguage): Promise<DictationStart>;
+  /** Mono sound at `DICTATION_SAMPLE_RATE`, in the order it was recorded. */
+  sendDictationAudio(samples: Float32Array): void;
+  /** Ends the recording and gives its text; empty when nobody spoke. */
+  finishDictation(): Promise<string>;
+  cancelDictation(): void;
   onAgentEvent(listener: (event: SessionEvent) => void): () => void;
   /** Also lets this window open the global instruction files. */
   getAgentState(): Promise<AgentState>;

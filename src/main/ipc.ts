@@ -61,7 +61,13 @@ import { listBrowsers, openInBrowser } from './browsers';
 import { isExternalUrl, isWebUrl } from './external-url';
 import { appSettingsSchema } from '../shared/app-settings';
 import { claudeUpdate, currentInstall } from './agent/claude-update';
-import { toggleDictation } from './dictation';
+import { dictationLanguageSchema, MAX_DICTATION_CHUNK } from '../shared/dictation';
+import {
+  addDictationAudio,
+  cancelDictation,
+  finishDictation,
+  startDictation,
+} from './speech/dictation';
 import { applyMenu } from './menu';
 import { attention } from './notifications/attention';
 import {
@@ -223,6 +229,9 @@ function listen<Args extends unknown[]>(
 /** Project-relative, `''` for the project folder; `resolveInside` checks where it leads. */
 const relativePath = z.string().max(4096);
 const relativePaths = z.array(relativePath).max(10_000);
+const dictationChunk = z
+  .instanceof(Float32Array)
+  .refine((value) => value.length <= MAX_DICTATION_CHUNK);
 
 function requireProject(event: IpcMainEvent | IpcMainInvokeEvent): string {
   const folder = projectPathFor(event.sender);
@@ -670,7 +679,14 @@ export function registerIpc(): void {
     if (!isWebUrl(url)) throw new Error('Only http and https links open in a browser');
     return openInBrowser(z.string().parse(id), url);
   });
-  listen(IpcChannel.ToggleDictation, (event) => toggleDictation(event.sender));
+  handle(IpcChannel.StartDictation, (event, language: unknown) =>
+    startDictation(event.sender, dictationLanguageSchema.parse(language)),
+  );
+  listen(IpcChannel.DictationAudio, (event, samples: unknown) =>
+    addDictationAudio(event.sender, dictationChunk.parse(samples)),
+  );
+  handle(IpcChannel.FinishDictation, (event) => finishDictation(event.sender));
+  listen(IpcChannel.CancelDictation, (event) => cancelDictation(event.sender));
   listen(IpcChannel.SetToolPlacement, (event, value: unknown) => {
     const placement = toolPlacementSchema.parse(value);
     settings.setToolPlacement(placement);

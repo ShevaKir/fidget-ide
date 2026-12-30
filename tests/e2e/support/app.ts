@@ -50,13 +50,15 @@ export function createHarness(): Harness {
 interface LaunchOptions {
   claudePath?: string;
   env?: Record<string, string>;
+  /** Chromium switches, such as a file in place of the microphone. */
+  args?: string[];
   /** Keeps Launcher's first-run setup; other tests start with it skipped (D-149). */
   setup?: boolean;
 }
 
 export async function launch(
   harness: Harness,
-  { claudePath = fakeClaude, env = {}, setup = false }: LaunchOptions = {},
+  { claudePath = fakeClaude, env = {}, args = [], setup = false }: LaunchOptions = {},
 ): Promise<ElectronApplication> {
   const config = path.join(harness.userData, 'config.json');
   if (!setup && !existsSync(config)) {
@@ -64,7 +66,7 @@ export async function launch(
     writeFileSync(config, JSON.stringify({ setupDismissed: true }));
   }
   const app = await electron.launch({
-    args: ['.', `--user-data-dir=${harness.userData}`],
+    args: ['.', `--user-data-dir=${harness.userData}`, ...args],
     env: {
       ...(process.env as Record<string, string>),
       FIDGET_CLAUDE_PATH: claudePath,

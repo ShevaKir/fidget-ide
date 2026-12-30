@@ -1,3 +1,4 @@
+import { app } from 'electron';
 import Store from 'electron-store';
 import { z } from 'zod';
 import { permissionModes, type PermissionMode } from '../shared/agent/events';
@@ -8,7 +9,7 @@ import {
   parseOr,
   type AppSettings,
 } from '../shared/app-settings';
-import type { Language } from '../shared/i18n';
+import { resolveLanguage, type Language } from '../shared/i18n';
 import type { AgentState } from '../shared/ipc';
 import { parseNotificationSettings, type NotificationSettings } from '../shared/notifications';
 import { parseToolPlacement, type Layout, type ToolPlacement } from '../shared/layout';
@@ -42,6 +43,7 @@ interface Settings {
   scrollbarSize?: unknown;
   terminalFontSize?: unknown;
   terminalShell?: unknown;
+  dictationLanguage?: unknown;
   setupDismissed?: unknown;
   /** Quick-session folders waiting for deletion (D-167); parsed on read. */
   scratch?: unknown;
@@ -91,6 +93,12 @@ export const settings = {
         store.get('terminalShell'),
         defaultAppSettings.terminalShell,
       ),
+      // Until the user chooses, people are expected to speak the language they read.
+      dictationLanguage: parseOr(
+        shape.dictationLanguage,
+        store.get('dictationLanguage'),
+        store.get('language') ?? resolveLanguage(app.getLocale()),
+      ),
       setupDismissed: parseOr(
         shape.setupDismissed,
         store.get('setupDismissed'),
@@ -105,6 +113,7 @@ export const settings = {
     store.set('notifications', value.notifications);
     store.set('terminalFontSize', value.terminalFontSize);
     store.set('terminalShell', value.terminalShell);
+    store.set('dictationLanguage', value.dictationLanguage);
     store.set('setupDismissed', value.setupDismissed);
   },
   getRecents: () => store.get('recents'),

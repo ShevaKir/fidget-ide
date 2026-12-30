@@ -1,5 +1,9 @@
-import { expect, test } from '@playwright/test';
-import { createHarness, launch, openTrusted, type Harness } from './support/app';
+import { expect, test, type ElectronApplication } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+import { createHarness, launch, openFromLauncher, openTrusted, type Harness } from './support/app';
+
+/** 11 s of a public-domain speech; Chromium plays it in place of the microphone. */
+const SPEECH = fileURLToPath(new URL('../fixtures/speech/jfk.wav', import.meta.url));
 
 let harness: Harness;
 test.beforeEach(() => {
@@ -7,97 +11,100 @@ test.beforeEach(() => {
 });
 test.afterEach(() => harness.cleanup());
 
-async function open() {
-  const app = await launch(harness);
-  const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
-  return { app, page };
+/** The question of macOS would wait for a person. */
+async function answerMicrophone(app: ElectronApplication, allowed: boolean) {
+  await app.evaluate(({ systemPreferences }, value) => {
+    systemPreferences.askForMediaAccess = () => Promise.resolve(value);
+  }, allowed);
 }
 
-type DictationHooks = { dictationActions?: string[]; fidgetDictationShown?: () => boolean };
-
-/** The real action would open the system dictation; record it and fake the system window. */
-async function recordDictation(app: Awaited<ReturnType<typeof launch>>) {
-  await app.evaluate(({ Menu }) => {
-    const hooks = globalThis as DictationHooks;
-    const sent: string[] = [];
-    hooks.dictationActions = sent;
-    hooks.fidgetDictationShown = () => false;
-    Menu.sendActionToFirstResponder = (action: string) => void sent.push(action);
+async function open(allowed = true) {
+  const app = await launch(harness, {
+    args: [
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-audio-capture=${SPEECH}%noloop`,
+      // Chromium's own sandbox does not let it read the file above.
+      '--no-sandbox',
+    ],
   });
-  return {
-    actions: () => app.evaluate(() => (globalThis as DictationHooks).dictationActions),
-    showSystemWindow: (shown: boolean) =>
-      app.evaluate((_electron, value) => {
-        (globalThis as DictationHooks).fidgetDictationShown = () => value;
-      }, shown),
-  };
+  await answerMicrophone(app, allowed);
+  const page = await openTrusted(app, await app.firstWindow(), harness.folder('project'));
+  return { app, page, prompt: page.getByRole('textbox', { name: 'Message to agent' }) };
 }
 
-test('the mic button starts the macOS dictation in the prompt and keeps the focus there', async () => {
-  test.skip(process.platform !== 'darwin', 'system dictation is macOS only (D-152)');
-  const { app, page } = await open();
-  const dictation = await recordDictation(app);
-  await dictation.showSystemWindow(true);
-
-  const prompt = page.getByRole('textbox', { name: 'Message to agent' });
-  await prompt.fill('fix the test in ');
-  await page.getByRole('button', { name: 'Dictate' }).click();
-
-  await expect.poll(dictation.actions).toEqual(['startDictation:']);
-  await expect(prompt).toBeFocused();
-  await expect(prompt).toHaveValue('fix the test in ');
-});
-
-test('while dictating the mic is a stop button that ends the dictation', async () => {
-  test.skip(process.platform !== 'darwin', 'system dictation is macOS only (D-154)');
-  const { app, page } = await open();
-  const dictation = await recordDictation(app);
-  await dictation.showSystemWindow(true);
+test('dictated speech lands at the caret and waits for Enter', async () => {
+  const { page, prompt } = await open();
+  await prompt.fill('Quote: END');
+  await prompt.evaluate((input: HTMLTextAreaElement) => input.setSelectionRange(7, 7));
 
   await page.getByRole('button', { name: 'Dictate' }).click();
   const stop = page.getByRole('button', { name: 'Stop dictation' });
   await expect(stop).toBeVisible();
-  // Still a stop button after the system window was seen a few times.
-  await page.waitForTimeout(1200);
-  await expect(stop).toBeVisible();
-
+  await page.waitForTimeout(12_000);
   await stop.click();
-  // The stop takes the focus from the field for a moment instead of a second action.
-  await expect(page.getByRole('button', { name: 'Dictate' })).toBeVisible();
-  expect(await dictation.actions()).toEqual(['startDictation:']);
-  await expect(page.getByRole('button', { name: 'Dictate' })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Message to agent' })).toBeFocused();
+
+  await expect(prompt).toHaveValue(
+    /^Quote: .*ask not.*what your country can do for you.*for your country\. END$/i,
+  );
+  await expect(prompt).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Dictate' })).toBeEnabled();
 });
 
-test('the stop button turns back into the mic when the dictation ends by itself', async () => {
-  test.skip(process.platform !== 'darwin', 'system dictation is macOS only (D-154)');
-  const { app, page } = await open();
-  const dictation = await recordDictation(app);
-  await dictation.showSystemWindow(true);
-
+test('Auto finds the language of the speech', async () => {
+  const { page, prompt } = await open();
+  await page.getByRole('button', { name: 'Dictation language' }).click();
+  await page.getByRole('menuitem', { name: 'Auto' }).click();
+  await expect(page.getByRole('button', { name: 'Dictation language' })).toHaveText('Auto');
   await page.getByRole('button', { name: 'Dictate' }).click();
-  await expect(page.getByRole('button', { name: 'Stop dictation' })).toBeVisible();
-  await page.waitForTimeout(700);
-  // Esc, Fn or silence: the system window goes away.
-  await dictation.showSystemWindow(false);
-  await expect(page.getByRole('button', { name: 'Dictate' })).toBeVisible();
-  expect(await dictation.actions()).toEqual(['startDictation:']);
+  const stop = page.getByRole('button', { name: 'Stop dictation' });
+  await expect(stop).toBeVisible();
+  await page.waitForTimeout(11_500);
+  await stop.click();
+  await expect(prompt).toHaveValue(/fellow Americans.*ask not.*for your country\. $/i);
 });
 
-test('the mic comes back when the system does not start the dictation', async () => {
-  test.skip(process.platform !== 'darwin', 'system dictation is macOS only (D-154)');
-  const { app, page } = await open();
-  await recordDictation(app);
-
-  await page.getByRole('button', { name: 'Dictate' }).click();
-  await expect(page.getByRole('button', { name: 'Stop dictation' })).toBeVisible();
-  // Dictation off in the system settings: macOS shows its own dialog and no window.
-  await expect(page.getByRole('button', { name: 'Dictate' })).toBeVisible({ timeout: 6000 });
-});
-
-test('there is no mic button where the OS has no dictation to start', async () => {
-  test.skip(process.platform === 'darwin', 'macOS has the button');
+test('the mic is free again right after a short dictation', async () => {
   const { page } = await open();
-  await expect(page.getByRole('textbox', { name: 'Message to agent' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Dictate' })).toHaveCount(0);
+  const mic = page.getByRole('button', { name: 'Dictate' });
+  const stop = page.getByRole('button', { name: 'Stop dictation' });
+  for (let round = 0; round < 2; round += 1) {
+    await mic.click();
+    await stop.click();
+    await expect(mic).toBeEnabled();
+  }
+});
+
+test('Enter while dictating ends the dictation instead of sending', async () => {
+  const { page, prompt } = await open();
+  await prompt.fill('Listen: ');
+  await page.getByRole('button', { name: 'Dictate' }).click();
+  await expect(page.getByRole('button', { name: 'Stop dictation' })).toBeVisible();
+  await page.waitForTimeout(4_000);
+  await prompt.press('Enter');
+  await expect(prompt).toHaveValue(/^Listen: .*fellow Americans/i);
+});
+
+test('the language next to the mic is remembered', async () => {
+  const { app, page } = await open();
+  const language = page.getByRole('button', { name: 'Dictation language' });
+  await language.click();
+  await page.getByRole('menuitem', { name: 'Ukrainian' }).click();
+  await expect(language).toHaveText('UK');
+  await app.close();
+
+  const again = await launch(harness);
+  const reopened = await openFromLauncher(
+    again,
+    await again.firstWindow(),
+    harness.folder('project'),
+  );
+  await expect(reopened.getByRole('button', { name: 'Dictation language' })).toHaveText('UK');
+});
+
+test('a refused microphone says where to allow it', async () => {
+  test.skip(process.platform !== 'darwin', 'only macOS asks');
+  const { page } = await open(false);
+  await page.getByRole('button', { name: 'Dictate' }).click();
+  await expect(page.getByText('may not use the microphone')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dictate' })).toBeEnabled();
 });
