@@ -59,3 +59,32 @@ export function insertText(
     caret: before.length + gap.length + value.length + 1,
   };
 }
+
+/** Where the dictated words stand in the draft, with the spaces put around them. */
+export interface DictatedSpan {
+  at: number;
+  inserted: string;
+}
+
+/** Puts dictated words into the draft in place of their earlier version (D-176). */
+export function replaceDictated(
+  draft: string,
+  span: DictatedSpan,
+  value: string,
+): { text: string; span: DictatedSpan; caret: number } {
+  let { at, inserted } = span;
+  if (draft.slice(at, at + inserted.length) !== inserted) {
+    // Something else changed the draft meanwhile, such as a mention put before the words.
+    const moved = draft.indexOf(inserted);
+    at = moved === -1 ? draft.length : moved;
+    if (moved === -1) inserted = '';
+  }
+  at = Math.min(at, draft.length);
+  const rest = draft.slice(0, at) + draft.slice(at + inserted.length);
+  const next = insertText(rest, at, value);
+  return {
+    text: next.text,
+    span: { at, inserted: next.text.slice(at, next.caret) },
+    caret: next.caret,
+  };
+}

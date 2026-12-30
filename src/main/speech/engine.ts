@@ -37,6 +37,24 @@ interface Exports {
   tinyasr_file_finish(file: number): void;
   tinyasr_file_next(file: number): number;
   tinyasr_file_free(file: number): void;
+  tinyasr_session_new(
+    models: number,
+    language: number,
+    clock: number,
+    beam: number,
+    lowCpu: number,
+    error: number,
+    errorSize: number,
+  ): number;
+  tinyasr_session_set_context(
+    session: number,
+    title: number,
+    description: number,
+    caption: number,
+    score: number,
+  ): void;
+  tinyasr_session_push(session: number, samples: number, count: number): number;
+  tinyasr_session_free(session: number): void;
   tinylid_load(model: number, size: number): number;
   tinylid_set_vad(detector: number, vad: number, size: number): number;
   tinylid_speech(detector: number, samples: number, count: number, out: number): bigint;
@@ -69,6 +87,16 @@ export interface Word {
 const spokenLanguageSchema = z.enum(spokenLanguages);
 const wordsSchema = z.array(z.object({ text: z.string(), start: z.number(), end: z.number() }));
 
+const textsSchema = z.array(z.object({ text: z.string() }));
+const liveEventsSchema = z.array(
+  z.object({
+    type: z.string(),
+    words: textsSchema.optional(),
+    open: textsSchema.optional(),
+    tail: textsSchema.optional(),
+  }),
+);
+
 const ERROR_SIZE = 512;
 const CODE_SIZE = 32;
 const encoder = new TextEncoder();
@@ -79,6 +107,13 @@ export interface Pass {
   push(samples: Float32Array): Word[];
   /** The last words; the pass cannot be used after it. */
   finish(): Word[];
+}
+
+/** Rough text while the user still speaks; its last words change as more is heard. */
+export interface LivePass {
+  /** Everything heard so far. */
+  push(samples: Float32Array): string;
+  free(): void;
 }
 
 export class SpeechEngine {
@@ -152,6 +187,38 @@ export class SpeechEngine {
         wasm.tinyasr_file_free(file);
         return words;
       },
+    };
+  }
+
+  startLive(language: string, terms: string): LivePass {
+    const { wasm } = this;
+    const session = this.withString(language, (pointer) =>
+      wasm.tinyasr_session_new(this.models, pointer, 0, 1, 0, this.error, ERROR_SIZE),
+    );
+    if (!session) throw new Error(`Speech recognition: ${readString(wasm, this.error)}`);
+    this.withString(terms, (pointer) =>
+      wasm.tinyasr_session_set_context(session, pointer, 0, 0, 0),
+    );
+    const committed: string[] = [];
+    let open: string[] = [];
+    return {
+      push: (samples) => {
+        const bytes = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength);
+        const pointer = copyIn(wasm, bytes);
+        const events = wasm.tinyasr_session_push(session, pointer, samples.length);
+        const parsed = liveEventsSchema.parse(JSON.parse(readString(wasm, events)));
+        wasm.tinyasr_dealloc(pointer, bytes.length);
+        for (const { type, words = [], open: sure = [], tail = [] } of parsed) {
+          if (type === 'commit') {
+            committed.push(...words.map((word) => word.text));
+            open = [];
+          } else if (type === 'partial') {
+            open = [...sure, ...tail].map((word) => word.text);
+          }
+        }
+        return [...committed, ...open].join(' ').trim();
+      },
+      free: () => wasm.tinyasr_session_free(session),
     };
   }
 

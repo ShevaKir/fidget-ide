@@ -40,7 +40,10 @@ test('dictated speech lands at the caret and waits for Enter', async () => {
   await page.getByRole('button', { name: 'Dictate' }).click();
   const stop = page.getByRole('button', { name: 'Stop dictation' });
   await expect(stop).toBeVisible();
-  await page.waitForTimeout(12_000);
+  // Words show up between the text around them while the speech goes on (D-176).
+  await expect(prompt).toHaveValue(/^Quote: .*fellow.* END$/i, { timeout: 8_000 });
+  await expect(stop).toBeVisible();
+  await page.waitForTimeout(9_000);
   await stop.click();
 
   await expect(prompt).toHaveValue(
@@ -107,4 +110,19 @@ test('a refused microphone says where to allow it', async () => {
   await page.getByRole('button', { name: 'Dictate' }).click();
   await expect(page.getByText('may not use the microphone')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dictate' })).toBeEnabled();
+});
+
+test('holding Space dictates until it is let go, a press types a space', async () => {
+  const { page, prompt } = await open();
+  await prompt.fill('Listen:');
+  await prompt.press('Space');
+  await expect(prompt).toHaveValue('Listen: ');
+
+  await page.keyboard.down('Space');
+  await expect(page.getByRole('button', { name: 'Stop dictation' })).toBeVisible();
+  await page.keyboard.down('Space');
+  await expect(prompt).toHaveValue(/^Listen: \S.*fellow/i, { timeout: 8_000 });
+  await page.keyboard.up('Space');
+  await expect(page.getByRole('button', { name: 'Dictate' })).toBeEnabled();
+  await expect(prompt).toHaveValue(/^Listen: \S.*fellow.*\S $/i);
 });

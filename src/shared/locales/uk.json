@@ -209,6 +209,8 @@
     "subagentCallsLabel": "Виклики субагента",
     "mentionAgent": "Додати субагента",
     "dictate": "Диктувати",
+    "dictation": "Диктування",
+    "dictateHint": "Диктувати: клацни або тримай пробіл у полі",
     "stopDictation": "Зупинити диктування",
     "recognizing": "Розпізнаю мовлення…",
     "dictationLanguage": "Мова диктування",

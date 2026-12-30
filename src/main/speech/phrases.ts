@@ -40,6 +40,11 @@ export class PhraseSplitter {
     return this.speech >= MIN_SPEECH_FRAMES && this.quiet >= PAUSE_FRAMES ? this.rest() : null;
   }
 
+  /** Seconds of speech since the last phrase. */
+  get spoken(): number {
+    return this.speech / FRAMES_PER_SECOND;
+  }
+
   /** Everything since the last phrase. */
   rest(): Float32Array {
     const phrase = concat(this.chunks);

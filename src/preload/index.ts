@@ -185,6 +185,11 @@ const api: FidgetApi = {
   openInBrowser: (id, url) => ipcRenderer.invoke(IpcChannel.OpenInBrowser, id, url),
   startDictation: (language) => ipcRenderer.invoke(IpcChannel.StartDictation, language),
   sendDictationAudio: (samples) => ipcRenderer.send(IpcChannel.DictationAudio, samples),
+  onDictationText: (listener) => {
+    const handler = (_event: unknown, text: string) => listener(text);
+    ipcRenderer.on(IpcChannel.DictationText, handler);
+    return () => ipcRenderer.off(IpcChannel.DictationText, handler);
+  },
   finishDictation: () => ipcRenderer.invoke(IpcChannel.FinishDictation),
   cancelDictation: () => ipcRenderer.send(IpcChannel.CancelDictation),
   setLanguage: (language) => ipcRenderer.invoke(IpcChannel.SetLanguage, language),

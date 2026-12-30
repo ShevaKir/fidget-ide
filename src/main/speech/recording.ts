@@ -11,7 +11,7 @@ const LEAD_IN = SAMPLE_RATE * 0.3;
  * Words to write in Latin script when they are heard inside Russian or Ukrainian speech.
  * Short on purpose: with a few hundred terms the hint stops working (D-174).
  */
-const TERMS =
+export const TERMS =
   'commit, push, main, build, pull request, backend, frontend, API, JSON, TypeScript, typecheck, Electron, renderer, preload, useEffect';
 
 function withSilence(samples: Float32Array): Float32Array {

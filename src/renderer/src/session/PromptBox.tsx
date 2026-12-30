@@ -28,6 +28,7 @@ import { ImageThumbnail } from './ImageViewer';
 import styles from './PromptBox.module.css';
 import { QueueBar } from './QueueBar';
 import { SessionControls } from './SessionControls';
+import { useHoldSpace } from './useHoldSpace';
 
 interface PromptBoxProps {
   sessionId: string;
@@ -70,6 +71,7 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
     state.notice?.sessionId === sessionId ? state.notice.kind : null,
   );
   const touched = useRef(false);
+  const holdSpace = useHoldSpace(sessionId, () => setToken(null));
 
   const focusAsked = useSessions((state) => state.focusPrompt === sessionId);
   useEffect(() => {
@@ -83,22 +85,19 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   // The microphone must not listen on behind a tab where its button is not visible.
   useEffect(() => () => useDictation.getState().stop(sessionId), [sessionId]);
 
-  const dictated = useDictation((state) => state.result?.sessionId === sessionId);
+  const dictatedCaret = useDictation((state) =>
+    state.caret?.sessionId === sessionId ? state.caret : null,
+  );
   useEffect(() => {
-    const { result } = useDictation.getState();
     const input = inputRef.current;
-    if (!dictated || !result || !input) return;
-    useDictation.setState({ result: null });
-    const draft = useSessions.getState().sessions[sessionId]?.draft ?? '';
-    // In a box nobody has touched yet the caret stands before the text.
-    const caret = touched.current ? input.selectionStart : draft.length;
-    const next = insertText(draft, caret, result.text);
-    setDraft(sessionId, next.text);
-    requestAnimationFrame(() => {
-      input.focus();
-      input.setSelectionRange(next.caret, next.caret);
-    });
-  }, [dictated, sessionId, setDraft]);
+    if (!dictatedCaret || !input) return;
+    useDictation.setState({ caret: null });
+    // Words that come while the user speaks do not take the focus from another place.
+    if (dictatedCaret.final) input.focus();
+    input.setSelectionRange(dictatedCaret.at, dictatedCaret.at);
+    // The box is two lines high: the newest words stay in sight.
+    if (dictatedCaret.at === input.value.length) input.scrollTop = input.scrollHeight;
+  }, [dictatedCaret]);
 
   useEffect(() => {
     if (token?.kind === 'file' && files === null) {
@@ -222,6 +221,7 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (holdSpace.onKeyDown(event)) return;
     if (handleSuggestionKey(event)) return;
     if (event.key === 'Escape') event.currentTarget.blur();
 
@@ -320,6 +320,8 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
           className={styles.input}
           rows={2}
           value={text}
+          // The words still change while they are heard; typing among them would be lost.
+          readOnly={dictating}
           aria-label={t('session.promptLabel')}
           placeholder={t('session.promptPlaceholder')}
           onChange={(event) => updateText(event.target.value, event.target.selectionStart)}
@@ -327,6 +329,8 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
             touched.current = true;
           }}
           onKeyDown={handleKeyDown}
+          onKeyUp={holdSpace.onKeyUp}
+          onBlur={holdSpace.onBlur}
           onPaste={handlePaste}
         />
         {converting > 0 && <p className={styles.pending}>{t('session.imageConverting')}</p>}
@@ -389,7 +393,11 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
               ])
             )}
           </Menu>
-          <DictationControls sessionId={sessionId} />
+          <DictationControls
+            sessionId={sessionId}
+            // In a box nobody has touched yet the caret stands before the text.
+            caret={() => (touched.current ? inputRef.current?.selectionStart : undefined)}
+          />
           <SessionControls sessionId={sessionId} />
           {busy ? (
             <Button variant="danger" size="sm" onClick={onStop}>

@@ -1,14 +1,21 @@
-import { Mic, Square } from 'lucide-react';
+import { ChevronDown, Mic, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { dictationLanguages } from '../../../shared/dictation';
 import { commands } from '../commands';
 import { useAppSettings } from '../store/appSettings';
 import { useDictation } from '../store/dictation';
-import { Button, IconButton, Menu, MenuItem } from '../ui';
+import { Button, IconButton, Menu, MenuItem, Tooltip } from '../ui';
 import styles from './DictationControls.module.css';
 
 /** The microphone and the language it listens in (D-174). */
-export function DictationControls({ sessionId }: { sessionId: string }) {
+export function DictationControls({
+  sessionId,
+  caret,
+}: {
+  sessionId: string;
+  /** Where the words go; the end of the draft when not known. */
+  caret(): number | undefined;
+}) {
   const { t } = useTranslation();
   const phase = useDictation((state) => state.phase);
   const mine = useDictation((state) => state.sessionId === sessionId);
@@ -22,27 +29,35 @@ export function DictationControls({ sessionId }: { sessionId: string }) {
     mine && phase === 'recognizing' ? 'recognizing' : listening ? 'stopDictation' : 'dictate';
 
   return (
-    <>
-      <IconButton
-        aria-label={t(`session.${label}`)}
-        className={`${styles.dictate} ${listening ? styles.listening : ''} ${waiting ? styles.waiting : ''}`}
-        disabled={phase !== 'idle' && !listening}
-        // Keeps the caret in the prompt, where the text goes.
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => commands.execute('prompt.dictate', { id: sessionId })}
-      >
-        <Mic size={15} aria-hidden className={styles.mic} />
-        <Square size={11} aria-hidden className={styles.stopIcon} />
-      </IconButton>
+    <div
+      role="group"
+      aria-label={t('session.dictation')}
+      className={`${styles.group} ${listening ? styles.listening : ''}`}
+    >
+      <Tooltip content={t(listening ? 'session.stopDictation' : 'session.dictateHint')}>
+        <IconButton
+          aria-label={t(`session.${label}`)}
+          className={`${styles.dictate} ${waiting ? styles.waiting : ''}`}
+          disabled={phase !== 'idle' && !listening}
+          // Keeps the caret in the prompt, where the text goes.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => commands.execute('prompt.dictate', { id: sessionId, at: caret() })}
+        >
+          <Mic size={15} aria-hidden className={styles.mic} />
+          <Square size={11} aria-hidden className={styles.stopIcon} />
+        </IconButton>
+      </Tooltip>
       <Menu
         trigger={
           <Button
             variant="ghost"
             size="sm"
+            className={styles.language}
             aria-label={t('session.dictationLanguage')}
             disabled={phase !== 'idle'}
           >
             {language === 'auto' ? t('session.dictationLanguages.auto') : language.toUpperCase()}
+            <ChevronDown size={12} aria-hidden />
           </Button>
         }
       >
@@ -57,6 +72,6 @@ export function DictationControls({ sessionId }: { sessionId: string }) {
           </MenuItem>
         ))}
       </Menu>
-    </>
+    </div>
   );
 }

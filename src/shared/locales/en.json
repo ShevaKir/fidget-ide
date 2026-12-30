@@ -209,6 +209,8 @@
     "subagentCallsLabel": "Subagent calls",
     "mentionAgent": "Add a subagent",
     "dictate": "Dictate",
+    "dictation": "Dictation",
+    "dictateHint": "Dictate, or hold Space in the prompt",
     "stopDictation": "Stop dictation",
     "recognizing": "Recognizing speech…",
     "dictationLanguage": "Dictation language",

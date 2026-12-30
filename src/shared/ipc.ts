@@ -159,6 +159,8 @@ export const IpcChannel = {
   OpenInBrowser: 'app:open-in-browser',
   StartDictation: 'dictation:start',
   DictationAudio: 'dictation:audio',
+  /** Main sends the words heard so far. */
+  DictationText: 'dictation:text',
   FinishDictation: 'dictation:finish',
   CancelDictation: 'dictation:cancel',
   AgentEvent: 'agent:event',
@@ -517,6 +519,8 @@ export interface FidgetApi {
   startDictation(language: DictationLanguage): Promise<DictationStart>;
   /** Mono sound at `DICTATION_SAMPLE_RATE`, in the order it was recorded. */
   sendDictationAudio(samples: Float32Array): void;
+  /** All the text heard so far, rough; `finishDictation` gives the final one (D-176). */
+  onDictationText(listener: (text: string) => void): () => void;
   /** Ends the recording and gives its text; empty when nobody spoke. */
   finishDictation(): Promise<string>;
   cancelDictation(): void;

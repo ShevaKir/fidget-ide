@@ -3,6 +3,7 @@
 import { app, systemPreferences, type WebContents } from 'electron';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
+import { IpcChannel } from '../../shared/ipc';
 import type { DictationLanguage, DictationStart, SpokenLanguage } from '../../shared/dictation';
 import type { SpeechWorkerInput, SpeechWorkerMessage, SpeechWorkerResult } from './speech-worker';
 import speechWorkerPath from './speech-worker?modulePath';
@@ -42,8 +43,16 @@ export async function startDictation(
 
   const input: SpeechWorkerInput = { folder: modelFolder(), language, previous };
   const worker = new Worker(speechWorkerPath, { workerData: input });
+  const { id } = sender;
   const result = new Promise<string>((resolve, reject) => {
-    worker.once('message', (message: SpeechWorkerResult) => {
+    worker.on('message', (message: SpeechWorkerResult) => {
+      if ('live' in message) {
+        // Words of a dictation that was dropped meanwhile must not reach the next one.
+        if (active.get(id)?.worker === worker && !sender.isDestroyed()) {
+          sender.send(IpcChannel.DictationText, message.live);
+        }
+        return;
+      }
       if ('error' in message) {
         reject(new Error(message.error));
         return;
@@ -57,7 +66,6 @@ export async function startDictation(
   });
   // A failure before the user stops is reported when the renderer asks for the text.
   result.catch(() => undefined);
-  const { id } = sender;
   active.set(id, { worker, result });
   if (!watched.has(sender)) {
     watched.add(sender);

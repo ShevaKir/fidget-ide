@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyCompletion, filterSuggestions, findCompletionToken, insertText } from './completion';
+import {
+  applyCompletion,
+  filterSuggestions,
+  findCompletionToken,
+  insertText,
+  replaceDictated,
+} from './completion';
 
 describe('findCompletionToken', () => {
   it('finds a file mention anywhere', () => {
@@ -52,5 +58,23 @@ describe('insertText', () => {
     expect(insertText('', 0, 'Fix it.')).toEqual({ text: 'Fix it. ', caret: 8 });
     expect(insertText('Look here', 4, 'right')).toEqual({ text: 'Look right here', caret: 11 });
     expect(insertText('Look ', 5, 'here')).toEqual({ text: 'Look here ', caret: 10 });
+  });
+});
+
+describe('replaceDictated', () => {
+  it('puts each version of the words in place of the one before', () => {
+    const first = replaceDictated('ab cd', { at: 2, inserted: '' }, 'my');
+    expect(first.text).toBe('ab my cd');
+    const second = replaceDictated(first.text, first.span, 'my name');
+    expect(second).toMatchObject({ text: 'ab my name cd', caret: 11 });
+  });
+
+  it('finds the words after the draft changed before them', () => {
+    const first = replaceDictated('', { at: 0, inserted: '' }, 'my');
+    expect(replaceDictated(`@a.ts ${first.text}`, first.span, 'your').text).toBe('@a.ts your ');
+  });
+
+  it('adds to the end when the words are gone', () => {
+    expect(replaceDictated('new', { at: 0, inserted: 'old ' }, 'words').text).toBe('new words ');
   });
 });

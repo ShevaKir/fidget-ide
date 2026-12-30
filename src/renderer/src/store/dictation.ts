@@ -5,7 +5,9 @@ import {
   type DictationLanguage,
 } from '../../../shared/dictation';
 import { openMicrophone } from '../dictation/microphone';
+import { replaceDictated, type DictatedSpan } from '../session/completion';
 import { useAppSettings } from './appSettings';
+import { useSessions } from './session';
 
 export type DictationNotice = 'microphoneDenied' | 'dictationEmpty' | 'dictationFailed';
 
@@ -17,21 +19,26 @@ interface DictationState {
   phase: 'idle' | 'starting' | 'recording' | 'recognizing';
   /** Whose prompt the text goes to. */
   sessionId: string | null;
-  /** Waits here until the prompt box of its session takes it. */
-  result: { sessionId: string; text: string } | null;
+  /** Where the prompt box puts its caret after new words; waits until the box is shown. */
+  caret: { sessionId: string; at: number; final: boolean } | null;
   notice: { sessionId: string; kind: DictationNotice } | null;
-  toggle(sessionId: string): void;
+  /** The words go to `at` in the draft, or to its end. */
+  toggle(sessionId: string, at?: number): void;
   /** Ends the recording of this session, if there is one, and recognizes it. */
   stop(sessionId: string): void;
   clearNotice(): void;
 }
 
 let closeMicrophone: (() => void) | null = null;
+let stopLive: (() => void) | null = null;
+let span: DictatedSpan = { at: 0, inserted: '' };
 
 export const useDictation = create<DictationState>((set, get) => {
   const end = (notice: DictationNotice | null) => {
     closeMicrophone?.();
     closeMicrophone = null;
+    stopLive?.();
+    stopLive = null;
     const { sessionId } = get();
     set({
       phase: 'idle',
@@ -40,13 +47,27 @@ export const useDictation = create<DictationState>((set, get) => {
     });
   };
 
-  const start = async (sessionId: string, language: DictationLanguage) => {
+  const write = (sessionId: string, value: string, final: boolean) => {
+    const sessions = useSessions.getState();
+    const next = replaceDictated(sessions.sessions[sessionId]?.draft ?? '', span, value);
+    span = next.span;
+    sessions.setDraft(sessionId, next.text);
+    set({ caret: { sessionId, at: next.caret, final } });
+  };
+
+  const start = async (sessionId: string, language: DictationLanguage, at: number) => {
+    span = { at, inserted: '' };
     set({ phase: 'starting', sessionId, notice: null });
     try {
       if ((await window.fidget.startDictation(language)) === 'denied') {
         end('microphoneDenied');
         return;
       }
+      stopLive = window.fidget.onDictationText((text) => {
+        const state = get();
+        const current = state.phase === 'recording' || state.phase === 'recognizing';
+        if (current && state.sessionId === sessionId) write(sessionId, text, false);
+      });
       let samples = 0;
       closeMicrophone = await openMicrophone((piece) => {
         window.fidget.sendDictationAudio(piece);
@@ -74,8 +95,9 @@ export const useDictation = create<DictationState>((set, get) => {
       closeMicrophone?.();
       closeMicrophone = null;
       const text = await window.fidget.finishDictation();
-      if (text) set({ result: { sessionId, text } });
-      end(text ? null : 'dictationEmpty');
+      if (text) write(sessionId, text, true);
+      // Words already shown stay when the last pass hears nothing.
+      end(text || span.inserted ? null : 'dictationEmpty');
     } catch {
       end('dictationFailed');
     }
@@ -84,11 +106,16 @@ export const useDictation = create<DictationState>((set, get) => {
   return {
     phase: 'idle',
     sessionId: null,
-    result: null,
+    caret: null,
     notice: null,
-    toggle: (sessionId) => {
+    toggle: (sessionId, at) => {
       if (get().phase === 'idle') {
-        void start(sessionId, useAppSettings.getState().value?.dictationLanguage ?? 'en');
+        const draft = useSessions.getState().sessions[sessionId]?.draft ?? '';
+        void start(
+          sessionId,
+          useAppSettings.getState().value?.dictationLanguage ?? 'en',
+          at ?? draft.length,
+        );
       } else {
         get().stop(sessionId);
       }

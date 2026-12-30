@@ -215,8 +215,8 @@ commands.register({
 /** Starts the dictation into the session's prompt, or stops it and puts the text there (D-174). */
 commands.register({
   id: 'prompt.dictate',
-  params: z.object({ id: z.string() }),
-  run: ({ id }) => useDictation.getState().toggle(id),
+  params: z.object({ id: z.string(), at: z.number().optional() }),
+  run: ({ id, at }) => useDictation.getState().toggle(id, at),
 });
 
 /** A skill runs as a slash command, which the CLI reads only at the start of a message. */

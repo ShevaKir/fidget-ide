@@ -1,9 +1,36 @@
-/* The mic turns into a stop button while the dictation listens (D-154). */
-.dictate {
+/* One capsule: the language belongs to the microphone (D-176). */
+.group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 26px;
+  margin: 0 4px;
+  border-radius: var(--radius);
+  background: var(--bg-selected);
   transition:
     background-color 0.2s ease,
-    color 0.2s ease,
     box-shadow 0.2s ease;
+}
+
+.group .dictate {
+  width: 28px;
+  height: 26px;
+}
+
+.group .language {
+  height: 26px;
+  padding: 0 6px 0 2px;
+  gap: 2px;
+}
+
+.group .language:hover:enabled {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+/* The mic turns into a stop button while the dictation listens (D-154). */
+.dictate {
+  transition: color 0.2s ease;
 }
 
 .dictate svg {
@@ -19,17 +46,18 @@
   fill: currentColor;
 }
 
-.listening,
-.listening:hover:enabled {
+.listening {
   background: var(--status-error-bg);
-  color: var(--status-error);
   box-shadow: inset 0 0 0 1px var(--status-error-border);
   animation: pulse 1.6s ease-in-out infinite;
 }
 
-.listening:hover:enabled {
+.listening .dictate {
+  color: var(--status-error);
+}
+
+.listening .dictate:hover:enabled {
   color: var(--text-primary);
-  box-shadow: inset 0 0 0 1px var(--status-error);
 }
 
 .listening .mic {
@@ -56,6 +84,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .group,
   .dictate,
   .dictate svg {
     transition: none;
