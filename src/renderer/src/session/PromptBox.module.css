@@ -46,6 +46,10 @@
   padding: 0 6px 6px;
 }
 
+.stop {
+  margin-left: 6px;
+}
+
 .suggestions {
   position: absolute;
   right: 0;

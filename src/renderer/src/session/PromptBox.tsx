@@ -399,12 +399,8 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
             caret={() => (touched.current ? inputRef.current?.selectionStart : undefined)}
           />
           <SessionControls sessionId={sessionId} />
-          {busy ? (
-            <Button variant="danger" size="sm" onClick={onStop}>
-              <Square size={12} aria-hidden />
-              {t('session.stop')}
-            </Button>
-          ) : (
+          {/* During the turn Send queues the message, so it shows only when there is one. */}
+          {(!busy || canSend) && (
             <Button
               variant="primary"
               size="sm"
@@ -416,6 +412,13 @@ export function PromptBox({ sessionId, busy, onStop }: PromptBoxProps) {
             >
               <ArrowUp size={12} aria-hidden />
               {t('session.send')}
+            </Button>
+          )}
+          {/* Last, so it does not move from under the pointer when Send appears. */}
+          {busy && (
+            <Button variant="danger" size="sm" className={styles.stop} onClick={onStop}>
+              <Square size={12} aria-hidden />
+              {t('session.stop')}
             </Button>
           )}
         </div>

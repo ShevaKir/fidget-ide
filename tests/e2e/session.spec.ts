@@ -314,7 +314,7 @@ test('opens links outside the app only for safe protocols', async () => {
   await app.close();
 });
 
-test('the Send button sends the draft and gives its place to Stop during the turn', async () => {
+test('the Send button sends the draft, and during the turn shows only for a new message', async () => {
   const app = await launch(harness, { env: { FAKE_CLAUDE_MODE: 'hang' } });
   const page = await openTrusted(app, await app.firstWindow(), harness.folder('a'));
   const prompt = page.getByRole('textbox', { name: 'Message to agent' });
@@ -329,7 +329,19 @@ test('the Send button sends the draft and gives its place to Stop during the tur
   await expect(prompt).toBeFocused();
   await expect(sendButton).toBeHidden();
   await expect(stream(page).getByText('working on it')).toBeVisible();
-  await page.getByRole('button', { name: 'Stop' }).click();
+
+  // A message typed during the turn brings Send back; it goes to the queue (D-177).
+  const stopButton = page.getByRole('button', { name: 'Stop' });
+  await prompt.fill('and then this');
+  await expect(stopButton).toBeVisible();
+  await sendButton.click();
+  const queue = page.getByRole('list', { name: 'Next in queue:' });
+  await expect(queue.getByText('and then this')).toBeVisible();
+  await expect(sendButton).toBeHidden();
+  // Left there, it would start the next turn right after Stop.
+  await queue.getByRole('button', { name: 'Remove from queue' }).click();
+
+  await stopButton.click();
   await expect(stream(page).getByText('Stopped')).toBeVisible();
   await expect(sendButton).toBeVisible();
   await app.close();
